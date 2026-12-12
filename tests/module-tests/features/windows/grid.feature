@@ -58,7 +58,7 @@ Feature: Data grid on three pages
       | Booking |
       | Price   |
       | Status  |
-    # Each column is dragged by the pixels under it (not resized to them): 20 makes it 20 px wider, -10 10 px narrower
+    # Each column is dragged by the pixels under it (not resized to them): after 20 it must be wider, after -10 narrower
     When I resize the grid columns by pixels
       | Price | Status |
       | 20    | -10    |

@@ -116,24 +116,36 @@ export class GridActions {
     }
 
     /**
-     * Drags a column's resize handle by `by` px and checks the new width: `before + by`, kept within the column's
-     * limits if given (a drag past `maxWidth` must stop at `maxWidth`).
+     * Drags a column's resize handle by `by` px and checks the new width.
+     *
+     * Without limits, only the direction is checked: a positive `by` must leave the column wider than it was, a
+     * negative one narrower, by any amount. The grid may stop it short (a maxWidth, a minWidth, flex), so the width
+     * it ends at is not checked.
+     *
+     * With limits, the width must be exactly `before + by`, kept within them (a drag past `maxWidth` must stop at
+     * `maxWidth`).
      *
      * @param header - the column
-     * @param by - px to add; negative narrows it
-     * @param limits - the column's minWidth and maxWidth, if it has them
+     * @param by - px to drag; positive widens it, negative narrows it, never 0
+     * @param limits - the column's minWidth and maxWidth, to check the width exactly
      * @returns the width before and after
-     * @throws Error if there is no handle, or the width is not the expected one
+     * @throws Error if `by` is 0, there is no handle, or the width did not change as expected
      *
      * @example
-     * await actions.resizeColumn('Header1', 40);                     // 100 -> 140
-     * await actions.resizeColumn('Header1', 200, { maxWidth: 250 });    // 100 -> 250, not 300
+     * For Header1 90 px wide with a maxWidth of 150,
+     * resizeColumn('Header1', 100) returns { before: 90, after: 150 }, as 150 is wider than 90;
+     * resizeColumn('Header1', 100, { maxWidth: 150 }) returns the same, as 90 + 100 kept within 150 is 150.
+     * For Header1 already 150 px wide, resizeColumn('Header1', 100) fails: it cannot get any wider.
      */
     async resizeColumn(
         header: string,
         by: number,
         limits: ColumnLimits = {},
     ): Promise<{ before: number; after: number }> {
+        const exact = limits.minWidth !== undefined || limits.maxWidth !== undefined;
+        if (!exact && by === 0) {
+            throw new Error(`Resize the column "${header}" by more or less than 0 px: 0 leaves it as it is`);
+        }
         const resize = this.part('headerResize', 'its columns cannot be resized');
         const before = await this.columnWidth(header);
         const { minWidth = 0, maxWidth = Infinity } = limits;
@@ -168,6 +180,22 @@ export class GridActions {
         await mouse.move(x + by, y, { steps: 10 }); // AG Grid resizes on mousemove, so move in steps
         await mouse.up();
 
+        if (!exact) {
+            const wider = by > 0;
+            const changed = (width: number) =>
+                wider ? width > before + WIDTH_TOLERANCE : width < before - WIDTH_TOLERANCE;
+            try {
+                await expect.poll(async () => changed(await this.columnWidth(header))).toBe(true);
+            } catch {
+                throw new Error(
+                    `The column "${header}" of ${this.grid.name()} should be ${wider ? 'wider' : 'narrower'} than ` +
+                        `${before} px after resizing it by ${by} px, but is ${await this.columnWidth(header)} px: ` +
+                        `is it already at its ${wider ? 'maxWidth' : 'minWidth'}, or held by flex?`,
+                );
+            }
+            return { before, after: await this.columnWidth(header) };
+        }
+
         try {
             await expect
                 .poll(async () => Math.abs((await this.columnWidth(header)) - expected) <= WIDTH_TOLERANCE)
@@ -176,9 +204,7 @@ export class GridActions {
             throw new Error(
                 `The column "${header}" of ${this.grid.name()} should be ${expected} px wide (${before} px resized by ` +
                     `${by}${limited}), but is ${await this.columnWidth(header)} px: ` +
-                    (limits.minWidth === undefined && limits.maxWidth === undefined
-                        ? 'a minWidth, maxWidth or flex of the column can stop a resize'
-                        : `is the limit right? (${describeLimits(limits)})`),
+                    `is the limit right? (${describeLimits(limits)})`,
             );
         }
         return { before, after: await this.columnWidth(header) };

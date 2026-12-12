@@ -316,10 +316,23 @@ test.describe('GridActions', () => {
         await expect(actions.verifyMinWidth('Name', 80)).rejects.toThrow(
             'should be 80 px wide (100 px resized by -70, kept within minWidth 80 px), but is 60 px: is the limit right?',
         );
-        // without the limit, a drag past it fails: the grid stopped it
+        // without the limit only the direction is checked: stopped at 250, it is still wider, so it passes
         await page.setContent(AG_GRID);
-        await expect(actions.resizeColumn('Name', 200)).rejects.toThrow(
-            'should be 300 px wide (100 px resized by 200), but is 250 px: a minWidth, maxWidth or flex',
+        expect(await actions.resizeColumn('Name', 200)).toEqual({ before: 100, after: 250 });
+        // but a column already at its maxWidth cannot get wider
+        await expect(actions.resizeColumn('Name', 20)).rejects.toThrow(
+            'should be wider than 250 px after resizing it by 20 px, but is 250 px: is it already at its maxWidth',
+        );
+        await expect(actions.resizeColumn('Name', 0)).rejects.toThrow('0 leaves it as it is');
+    });
+
+    test('a resize without limits checks only the direction: wider or narrower than before', async ({ page }) => {
+        const actions = (await agGrid(page)).actions();
+        expect(await actions.resizeColumn('Name', -30)).toEqual({ before: 100, after: 70 });
+        // 70 - 30 stops at the minWidth 60: still narrower than 70, so it passes
+        expect(await actions.resizeColumn('Name', -30)).toEqual({ before: 70, after: 60 });
+        await expect(actions.resizeColumn('Name', -10)).rejects.toThrow(
+            'should be narrower than 60 px after resizing it by -10 px, but is 60 px: is it already at its minWidth',
         );
     });
 

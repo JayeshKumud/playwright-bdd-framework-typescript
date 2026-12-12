@@ -109,15 +109,16 @@ Then('the grid columns are shown', async ({ windows, data }, table: DataTable) =
     await grid.actions().verifyColumnsVisible(table.raw().map(([header]) => header));
 });
 
-// Resizes a column by that many pixels (negative narrows) and checks the new width. AG Grid only.
+// Resizes a column by that many pixels (negative narrows) and checks it is then wider (or narrower). AG Grid only.
 When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.actions().resizeColumn(header, by);
 });
 
 /*
- * Resizes several columns, each by the pixels under its header (negative narrows), and checks each new width is its
- * old width plus those pixels. Resizes all, then fails once, naming every column that went wrong. AG Grid only.
+ * Resizes several columns, each by the pixels under its header (negative narrows), and checks each is then wider (or
+ * narrower) than it was, by any amount: a maxWidth may stop it short. Resizes all, then fails once, naming every
+ * column that went wrong. AG Grid only.
  *
  * @example
  * For the table

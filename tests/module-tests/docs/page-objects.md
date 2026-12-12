@@ -408,7 +408,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 ```ts
 const grid = await pages.items().grid().waitUntilLoaded();
 await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);       // fails once, naming every missing column
-await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks the new width
+await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks it got wider
 await (await grid.actions().filterButton('Header1')).click();
 await grid.actions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
 await grid.actions().setChecked({ Header1: 'Header1Value' }, true);       // checks, and verifies it
@@ -421,7 +421,7 @@ await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'
 |---|---|
 | `verifyColumnsVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
 | `columnWidth(header)` | the column's width in px |
-| `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks the new width; returns `{ before, after }` |
+| `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks it is then wider (or narrower) than before, by any amount; returns `{ before, after }` |
 | `resizeColumns(byHeader)` | the same for several columns (`{ Header1: 100, Header2: -20 }`), each by its own px; fails once, naming every failure |
 | `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
 | `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
@@ -475,8 +475,10 @@ Filtering failed in 1 of 2 columns of the grid:
 - Header2 = "Header2Value": the column "Header2" of the grid shows other values after filtering by "Header2Value": "Header2Value2" (1 of 3 rows)
 ```
 
-**Resizing.** The number is how far the column's edge is dragged, in px, not the width it ends at: `20` makes it
-20 px wider than it was, `-20` 20 px narrower. The new width must then be the old one plus that, within 1 px.
+**Resizing.** The number is how far the column's edge is dragged, in px, not the width it ends at: `20` drags it
+20 px wider, `-20` 20 px narrower. Only the direction is checked: after a positive number the column must be wider
+than it was, after a negative one narrower, by any amount. So a column 90 px wide with a `maxWidth` of 150, dragged
+by 100, passes at 150; one already at 150 fails, as it cannot get wider. `0` fails: it would check nothing.
 Several columns at once, the headers in the first row and the px under each:
 
 ```gherkin
@@ -486,10 +488,11 @@ When I resize the grid columns by pixels
 ```
 
 **Width limits.** A column with a `maxWidth` (or `minWidth`) in the grid's column definitions stops there however
-far it is dragged. Give the limit and the check expects that:
+far it is dragged. Give the limit and the check is exact: the width must be the old one plus the px, kept within
+the limit, within 1 px:
 
 ```gherkin
-When I resize the grid column "Header1" by 20 pixels                              # must be exactly 20 px wider
+When I resize the grid column "Header1" by 20 pixels                              # must be wider than before
 When I resize the grid column "Header1" by 200 pixels, up to 250 pixels wide      # wider, but at most 250 px
 Then the grid column "Header1" cannot be wider than 250 pixels                    # drags past 250, must stop at 250
 Then the grid column "Header1" cannot be narrower than 60 pixels                  # drags below 60, must stop at 60
