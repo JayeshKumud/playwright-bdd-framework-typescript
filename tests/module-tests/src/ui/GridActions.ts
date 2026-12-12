@@ -260,23 +260,22 @@ export class GridActions {
     async verifyFilter(header: string, value: string): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         const popup = await this.openFilter(header, what);
-        // a value is a checkbox, or a tree item (a tree list filter) or an option, named the value
         const item = filterItem(popup, value);
         const selectAll = (await filterItem(popup, SELECT_ALL).count()) ? filterItem(popup, SELECT_ALL) : null;
         const search = await this.filterSearch(popup);
         try {
             if (selectAll) {
-                // every value ticked at first: tick them all (from part ticked), then untick them all
-                if (!(await isTicked(selectAll))) await toggle(selectAll);
-                await toggle(selectAll);
+                // from all or part ticked: tick them all, then untick them all
+                await setTicked(selectAll, true);
+                await setTicked(selectAll, false);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search) await search.fill(value);
             await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
-            if (!(await isTicked(item))) await toggle(item);
+            await setTicked(item, true);
             await expect
                 .poll(() => isTicked(item), {
-                    message: `the value "${value}" in the filter of ${what} is ticked`,
+                    message: `${quoted(value)} is ticked in the filter of ${what}`,
                     timeout: COLUMN_TIMEOUT,
                 })
                 .toBe(true);
@@ -364,22 +363,11 @@ export class GridActions {
         try {
             await expect(item).toBeVisible({ timeout: COLUMN_TIMEOUT });
         } catch {
-            // each value's name: its aria-label, its label, its text, or the text of the item around it
-            const names = await filterItems(popup).evaluateAll((items) =>
-                items.map(
-                    (item) =>
-                        item.getAttribute('aria-label') ??
-                        (item as HTMLInputElement).labels?.[0]?.innerText ??
-                        ((item as HTMLElement).innerText ||
-                            (
-                                item.closest(
-                                    'label, li, [role=option], [role=treeitem], .ag-set-filter-item',
-                                ) as HTMLElement | null
-                            )?.innerText) ??
-                        '',
-                ),
+            // each value's text as shown: a checkbox's label, else the tree item's or option's own text
+            const texts = await filterItems(popup).evaluateAll((items) =>
+                items.map((item) => ((item as HTMLInputElement).labels?.[0] ?? (item as HTMLElement)).innerText),
             );
-            const shown = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
+            const shown = [...new Set(texts.map((text) => text.trim()).filter(Boolean))];
             throw new Error(
                 `${filter} has no value "${value}"${searched ? ' after searching for it' : ''}` +
                     (shown.length ? `; it shows: ${shown.slice(0, 15).map(quoted).join(', ')}` : ''),
@@ -400,9 +388,8 @@ export class GridActions {
         const opened = selectAll ?? search ?? checkbox;
         if (!(await opened.isVisible())) await (await this.filterButton(header)).click();
         if (search && (await search.inputValue())) await search.fill('');
-        if (selectAll) {
-            if (!(await isTicked(selectAll))) await toggle(selectAll);
-        } else if ((await checkbox.isVisible()) && (await isTicked(checkbox))) await toggle(checkbox);
+        if (selectAll) await setTicked(selectAll, true);
+        else if (await checkbox.isVisible()) await setTicked(checkbox, false);
         const page = this.grid.root().page();
         await page.keyboard.press('Escape');
         // closed, so the next column's filter is the only one open
@@ -710,30 +697,50 @@ export class GridActions {
     }
 }
 
-/** Whether verifySorting got a list of headers, not headers with kinds. */
 /** A filter's checkbox that ticks or unticks every value: AG Grid's "(Select All)". */
 const SELECT_ALL = /select all/i;
 
-/** The roles a filter's values have: a checkbox each, or rows of a tree list or a list. */
-const VALUE_ROLES = ['checkbox', 'treeitem', 'option'] as const;
+/**
+ * Returns a filter's values on screen: checkboxes, tree items (a tree list filter) and options (a list), in the order
+ * they show.
+ */
+function filterItems(where: Locator | Page): Locator {
+    return where
+        .getByRole('checkbox')
+        .or(where.getByRole('treeitem'))
+        .or(where.getByRole('option'))
+        .filter({ visible: true });
+}
 
 /**
- * Returns a filter's values on screen: checkboxes, tree items and options, those named `name` if given (a text
- * matches the whole name).
+ * Returns the first filter value on screen whose text is `name` (the whole text, spaces at the ends aside): the tree
+ * item or option showing that text, or the checkbox labelled with it. Found by the text people see, not by the
+ * accessible name: AG Grid adds "Filter Value" to that name (its tree item 2024 is named "2024 Filter Value").
  *
  * @example
  * For a tree list filter showing 2023 and 2024
- *   filterItems(popup, '2024') returns the tree item 2024
+ *   filterItem(popup, '2024') returns the tree item 2024
  */
-function filterItems(where: Locator | Page, name?: string | RegExp): Locator {
-    const options = name === undefined ? {} : typeof name === 'string' ? { name, exact: true } : { name };
-    const [first, ...rest] = VALUE_ROLES.map((role) => where.getByRole(role, options));
-    return rest.reduce((all, role) => all.or(role), first).filter({ visible: true });
+function filterItem(where: Locator | Page, name: string | RegExp): Locator {
+    const page = 'page' in where ? where.page() : where;
+    const wholeText = typeof name === 'string' ? new RegExp(`^\\s*${escapeRegExp(name)}\\s*$`) : name;
+    const rows = where.getByRole('treeitem').or(where.getByRole('option'));
+    return rows
+        .filter({ hasText: wholeText })
+        .or(rows.filter({ has: page.getByText(name, { exact: true }) }))
+        .or(where.getByRole('checkbox', { name, exact: true }))
+        .filter({ visible: true })
+        .first();
 }
 
-/** Returns the first of a filter's values named `name` on screen. */
-function filterItem(where: Locator | Page, name: string | RegExp): Locator {
-    return filterItems(where, name).first();
+/** Returns the text with every regular expression character escaped, so a RegExp matches it as it is. */
+function escapeRegExp(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Ticks a filter value (on true) or unticks it (on false), clicking it only if it is not that way yet. */
+async function setTicked(item: Locator, on: boolean): Promise<void> {
+    if ((await isTicked(item)) !== on) await toggle(item);
 }
 
 /** Ticks or unticks a filter value: clicks the checkbox inside it if it has one shown, else the value itself. */
@@ -814,6 +821,7 @@ function notRead(values: readonly string[], kind: SortKind, order?: DateOrder): 
     return '';
 }
 
+/** Whether verifySorting got a list of headers, not headers with kinds. */
 function isHeaderList(
     columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
 ): columns is readonly string[] {

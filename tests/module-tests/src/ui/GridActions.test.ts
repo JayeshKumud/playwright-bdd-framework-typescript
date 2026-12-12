@@ -88,11 +88,13 @@ const FILTER_GRID = `
       const listed = window.selectAll ? all.filter((v) => v.includes(searched)).slice(0, searched ? undefined : 1) : all;
       const part = chosen[k].size > 0 && chosen[k].size < all.length;
       if (window.tree) {
-        const state = (on) => '" aria-checked="' + on + '">';
+        // as AG Grid: each tree item named its text and "Filter Value", its text in a label inside it
+        const item = (data, on, text) => '<div role="treeitem" ' + data + ' aria-checked="' + on +
+          '" aria-label="' + text + ' Filter Value"><span class="ag-icon"></span><span>' + text + '</span></div>';
         popup.querySelector('.list').innerHTML =
           '<div role="tree">' +
-          '<div role="treeitem" data-all="yes' + state(part ? 'mixed' : chosen[k].size === all.length) + '(Select All)</div>' +
-          listed.map((v) => '<div role="treeitem" data-v="' + v + state(chosen[k].has(v)) + v + '</div>').join('') +
+          item('data-all="yes"', part ? 'mixed' : chosen[k].size === all.length, '(Select All)') +
+          listed.map((v) => item('data-v="' + v + '"', chosen[k].has(v), v)).join('') +
           '</div>';
         return;
       }
@@ -141,7 +143,8 @@ const SELECT_ALL_GRID = '<script>window.selectAll = true;</script>' + FILTER_GRI
 
 /**
  * {@link SELECT_ALL_GRID} as a tree list filter: its values, and "(Select All)", are tree items (role treeitem) with
- * aria-checked, and no checkbox.
+ * aria-checked, and no checkbox. As AG Grid, each is named its text and "Filter Value" ("09:15 Filter Value"), its
+ * text in a label inside it.
  */
 const TREE_GRID = '<script>window.selectAll = true; window.tree = true;</script>' + FILTER_GRID;
 
@@ -358,7 +361,7 @@ test.describe('GridActions', () => {
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
 
-    test('a tree list filter: its values are tree items, ticked by a click', async ({ page }) => {
+    test('a tree list filter: its values are tree items, found by their text, ticked by a click', async ({ page }) => {
         await page.setContent(TREE_GRID);
         const grid = await new GridLibrary(page).waitUntilLoaded();
         await expect(page.getByRole('checkbox')).toHaveCount(0);
@@ -368,6 +371,10 @@ test.describe('GridActions', () => {
         await (await grid.actions().filterButton('Time')).click();
         await expect(page.getByRole('treeitem', { name: '(Select All)' })).toHaveAttribute('aria-checked', 'true');
         await page.keyboard.press('Escape');
+        // a missing value: the filter's values named by their text, without "Filter Value"
+        await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
+            'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
+        );
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
