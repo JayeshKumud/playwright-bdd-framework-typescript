@@ -163,6 +163,60 @@ const TREE_GRID = '<script>window.selectAll = true; window.tree = true;</script>
  */
 const TREE_CHECKBOX_GRID = '<script>window.treeCheckbox = true;</script>' + TREE_GRID;
 
+/**
+ * A grid whose Created column holds dates (22/03/2024) and whose filter is AG Grid's tree list by year: "(Select
+ * All)", 2023 and 2024 as tree items, each ticked only by the checkbox "Press SPACE to toggle" inside it. Ticking a
+ * year shows the rows of that year; when every year listed is ticked, "(Select All)" shows ticked too.
+ */
+const DATE_TREE_GRID = `
+  <div class="ag-root-wrapper">
+    <div class="ag-header">${['Name', 'Created'].map(filterHeader).join('')}</div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <div class="ag-filter" hidden></div>
+  <script>
+    const rows = [['Ada', '22/03/2024'], ['Alan', '05/01/2023'], ['Grace', '14/07/2024']];
+    const years = ['2023', '2024'];
+    let chosen = new Set(years);
+    let searched = '';
+    const year = (date) => date.slice(-4);
+    const render = () => {
+      document.querySelector('.ag-center-cols-container').innerHTML = rows
+        .filter(([, created]) => chosen.has(year(created)))
+        .map(([name, created], i) => '<div class="ag-row" row-index="' + i + '"><div class="ag-cell" col-id="name">' +
+          name + '</div><div class="ag-cell" col-id="created">' + created + '</div></div>')
+        .join('');
+    };
+    const popup = document.querySelector('.ag-filter');
+    const item = (data, text, on) => '<div role="treeitem" ' + data + ' aria-label="' + text + ' Filter Value"><span>' +
+      text + '</span><input type="checkbox" aria-label="Press SPACE to toggle"' + (on ? ' checked' : '') + '></div>';
+    const draw = () => {
+      const listed = years.filter((y) => y.includes(searched));
+      popup.querySelector('.list').innerHTML = '<div role="tree">' +
+        item('data-all="yes"', '(Select All)', listed.every((y) => chosen.has(y))) +
+        listed.map((y) => item('data-v="' + y + '"', y, chosen.has(y))).join('') + '</div>';
+    };
+    document.querySelector('[col-id=created] .ag-header-cell-filter-button').addEventListener('click', () => {
+      searched = '';
+      popup.innerHTML = '<div class="ag-mini-filter"><input placeholder="Search..."></div><div class="list"></div>';
+      popup.querySelector('.ag-mini-filter input').oninput = (e) => { searched = e.target.value; draw(); };
+      popup.onchange = (e) => {
+        const target = e.target.closest('[data-v], [data-all]');
+        if (!target) return;
+        const listed = years.filter((y) => y.includes(searched));
+        for (const y of target.dataset.all ? listed : [target.dataset.v]) {
+          if (e.target.checked) chosen.add(y); else chosen.delete(y);
+        }
+        draw();
+        render();
+      };
+      draw();
+      popup.hidden = false;
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
+    render();
+  </script>`;
+
 /** A header cell of {@link SORTABLE_GRID}, unsorted. */
 const sortableHeader = (header: string) =>
     `<div class="ag-header-cell" col-id="${header.toLowerCase()}" aria-sort="none">` +
@@ -403,6 +457,17 @@ test.describe('GridActions', () => {
             page.getByRole('treeitem', { name: '(Select All) Filter Value' }).getByLabel('Press SPACE to toggle'),
         ).toBeChecked();
         await page.keyboard.press('Escape');
+    });
+
+    test('a date tree list filter: a year ticked, each cell holds the year', async ({ page }) => {
+        await page.setContent(DATE_TREE_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
+        await grid.actions().verifyFilter('Created', '2024');
+        await grid.actions().verifyFilter('Created', '2023');
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+        // a value is still a whole word: 202 is in no cell as one
+        await expect(grid.actions().verifyFilter('Created', '202')).rejects.toThrow('has no value "202"');
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {

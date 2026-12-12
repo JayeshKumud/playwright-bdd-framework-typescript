@@ -273,7 +273,9 @@ export class GridActions {
             if (search) await search.fill(value);
             await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
             await setTicked(item, true, value);
-            await this.verifyOnly(header, value);
+            // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
+            const tree = await item.evaluate((element) => element.getAttribute('role') === 'treeitem');
+            await this.verifyOnly(header, value, tree ? holdsWord : sameValue);
         } finally {
             // back to the whole grid; a failure here must not hide the check's own
             await this.undoFilter(header, item, selectAll, search).catch((error: Error) =>
@@ -314,8 +316,15 @@ export class GridActions {
         return this;
     }
 
-    /** Waits until the column shows the value in every row, and at least one row; fails naming what it shows. */
-    private async verifyOnly(header: string, value: string): Promise<void> {
+    /**
+     * Waits until every row's cell in the column matches the value (by `matches`), and the column shows at least one
+     * row; fails naming what it shows.
+     */
+    private async verifyOnly(
+        header: string,
+        value: string,
+        matches: (cell: string, value: string) => boolean,
+    ): Promise<void> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         let last = '';
         try {
@@ -323,7 +332,7 @@ export class GridActions {
                 .poll(
                     async () => {
                         const values = (await this.grid.columnValues(header)).filter((v) => v.trim());
-                        const others = values.filter((v) => !sameValue(v, value));
+                        const others = values.filter((v) => !matches(v, value));
                         if (values.length === 0) last = `${what} shows no rows after filtering by ${quoted(value)}`;
                         else if (others.length) {
                             const listed = [...new Set(others)].slice(0, 5).map(quoted).join(', ');
@@ -728,6 +737,19 @@ function filterItem(where: Locator | Page, name: string | RegExp): Locator {
         .or(where.getByRole('checkbox', { name, exact: true }))
         .filter({ visible: true })
         .first();
+}
+
+/**
+ * Returns whether a cell holds the value as a whole word: not inside a longer number or word.
+ *
+ * @example
+ * For the value 2024
+ *   holdsWord('22/03/2024', '2024') returns true
+ *   holdsWord('12024', '2024') returns false
+ */
+function holdsWord(cell: string, value: string): boolean {
+    const word = escapeRegExp(value.trim());
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${word}($|[^\\p{L}\\p{N}])`, 'iu').test(cell);
 }
 
 /** Returns the text with every regular expression character escaped, so a RegExp matches it as it is. */
