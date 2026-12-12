@@ -58,8 +58,10 @@ Feature: Data grid on three pages
       | Booking |
       | Price   |
       | Status  |
-    When I resize the grid column "Price" by 20 pixels
-    And I resize the grid column "Price" by -10 pixels
+    # Each column is dragged by the pixels under it (not resized to them): 20 makes it 20 px wider, -10 10 px narrower
+    When I resize the grid columns by pixels
+      | Price | Status |
+      | 20    | -10    |
 
   @PRGBATR-1020
   Scenario: Price Booking grid - sorting

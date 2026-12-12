@@ -185,6 +185,40 @@ export class GridActions {
     }
 
     /**
+     * Resizes several columns in turn, each by its own px (negative narrows), and checks each new width as
+     * {@link resizeColumn} does. Resizes all, then fails once, naming every column that went wrong.
+     *
+     * @param byHeader - px to add to each column, by header
+     * @returns each column's width before and after, by header
+     * @throws Error naming every column that could not be resized or has the wrong width
+     *
+     * @example
+     * For Header1 100 px wide and Header2 120 px wide,
+     * resizeColumns({ Header1: 40, Header2: -20 }) returns
+     * { Header1: { before: 100, after: 140 }, Header2: { before: 120, after: 100 } }
+     */
+    async resizeColumns(
+        byHeader: Readonly<Record<string, number>>,
+    ): Promise<Record<string, { before: number; after: number }>> {
+        const widths: Record<string, { before: number; after: number }> = {};
+        const failures: string[] = [];
+        for (const [header, by] of Object.entries(byHeader)) {
+            try {
+                widths[header] = await this.resizeColumn(header, by);
+            } catch (error) {
+                failures.push((error as Error).message);
+            }
+        }
+        if (failures.length > 0) {
+            throw new Error(
+                `${failures.length} of the ${Object.keys(byHeader).length} columns of ${this.grid.name()} ` +
+                    `were not resized:\n- ${failures.join('\n- ')}`,
+            );
+        }
+        return widths;
+    }
+
+    /**
      * Checks that a column cannot be made wider than `maxWidth`: drags it 50 px past it, and checks it stops at
      * `maxWidth`. A column already wider fails.
      *

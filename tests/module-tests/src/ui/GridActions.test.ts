@@ -295,6 +295,17 @@ test.describe('GridActions', () => {
         );
     });
 
+    test('resizes several columns, each by its own px, and names every one that failed', async ({ page }) => {
+        const actions = (await agGrid(page)).actions();
+        expect(await actions.resizeColumns({ Name: 40 })).toEqual({ Name: { before: 100, after: 140 } });
+        expect(await actions.resizeColumns({ Name: -20 })).toEqual({ Name: { before: 140, after: 120 } });
+        await expect(actions.resizeColumns({ Name: 10, Email: 40, Phone: 10 })).rejects.toThrow(
+            '2 of the 3 columns of the grid were not resized:\n- The column "Email" of the grid has no resize handle',
+        );
+        // the column that could be resized still was
+        expect(await actions.columnWidth('Name')).toBe(130);
+    });
+
     test('a column with a maxWidth or minWidth stops there', async ({ page }) => {
         const actions = (await agGrid(page)).actions();
         expect(await actions.resizeColumn('Name', 200, { maxWidth: 250 })).toEqual({ before: 100, after: 250 });

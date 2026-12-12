@@ -17,6 +17,9 @@ import { expect, Then, When } from '../../fixtures/test';
  *     | Header1 |
  *     | Header2 |
  *   When I resize the grid column "Header1" by 20 pixels
+ *   When I resize the grid columns by pixels                (each by the px under it; negative narrows)
+ *     | Header1 | Header2 |
+ *     | 100     | -20     |
  *   When I resize the grid column "Header1" by 200 pixels, up to 250 pixels wide
  *   Then the grid column "Header1" cannot be wider than 250 pixels
  *   When I click the filter button of grid column "Header1"
@@ -110,6 +113,21 @@ Then('the grid columns are shown', async ({ windows, data }, table: DataTable) =
 When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.actions().resizeColumn(header, by);
+});
+
+/*
+ * Resizes several columns, each by the pixels under its header (negative narrows), and checks each new width is its
+ * old width plus those pixels. Resizes all, then fails once, naming every column that went wrong. AG Grid only.
+ *
+ * @example
+ * For the table
+ *   | Header1 | Header2 |
+ *   | 100     | -20     |
+ * Header1 is made 100 px wider and Header2 20 px narrower.
+ */
+When('I resize the grid columns by pixels', async ({ windows, data }, table: DataTable) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().resizeColumns(headersWithPixels(table));
 });
 
 // The same for a column with a maxWidth: the width must be before + by, but never more than the maximum.
@@ -303,6 +321,30 @@ function headersWithValues(current: CurrentGrid, table: DataTable): Record<strin
         );
     }
     return Object.fromEntries(headers.map((header, i) => [header, current.shown(header, values[i].trim())]));
+}
+
+/**
+ * Returns each header of a resize table with the pixels under it, as a number.
+ *
+ * @throws Error if a header has no whole number of pixels under it
+ *
+ * @example
+ * For the table
+ *   | Header1 | Header2 |
+ *   | 100     | -20     |
+ * headersWithPixels(table) returns
+ *   { Header1: 100, Header2: -20 }
+ */
+function headersWithPixels(table: DataTable): Record<string, number> {
+    const [headers, values = []] = table.raw();
+    const wrong = headers.filter((_, i) => !/^[+-]?\d+$/.test((values[i] ?? '').trim()));
+    if (wrong.length) {
+        throw new Error(
+            `Give a whole number of pixels under each header, in a second row (100 widens, -20 narrows); ` +
+                `none under: ${wrong.join(', ')}`,
+        );
+    }
+    return Object.fromEntries(headers.map((header, i) => [header.trim(), Number(values[i].trim())]));
 }
 
 /** A | header | value | table as a grid row match, values as the grid shows them. */

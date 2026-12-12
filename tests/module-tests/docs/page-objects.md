@@ -422,6 +422,7 @@ await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'
 | `verifyColumnsVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
 | `columnWidth(header)` | the column's width in px |
 | `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks the new width; returns `{ before, after }` |
+| `resizeColumns(byHeader)` | the same for several columns (`{ Header1: 100, Header2: -20 }`), each by its own px; fails once, naming every failure |
 | `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
 | `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
 | `verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
@@ -472,6 +473,16 @@ value is easy to spot. All the columns are checked, then the step fails once:
 ```
 Filtering failed in 1 of 2 columns of the grid:
 - Header2 = "Header2Value": the column "Header2" of the grid shows other values after filtering by "Header2Value": "Header2Value2" (1 of 3 rows)
+```
+
+**Resizing.** The number is how far the column's edge is dragged, in px, not the width it ends at: `20` makes it
+20 px wider than it was, `-20` 20 px narrower. The new width must then be the old one plus that, within 1 px.
+Several columns at once, the headers in the first row and the px under each:
+
+```gherkin
+When I resize the grid columns by pixels
+  | Header1 | Header2 |
+  | 100     | -20     |
 ```
 
 **Width limits.** A column with a `maxWidth` (or `minWidth`) in the grid's column definitions stops there however
