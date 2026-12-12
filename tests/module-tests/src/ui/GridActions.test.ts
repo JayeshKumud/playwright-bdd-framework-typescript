@@ -73,7 +73,9 @@ const FILTER_GRID = `
     const chosen = {};
     for (const k of keys) chosen[k] = new Set(window.selectAll ? valuesOf(k) : []);
     const render = () => {
-      const shown = rows.filter((r) => keys.every((k) => (window.selectAll ? chosen[k].has(r[k]) : chosen[k].size === 0 || chosen[k].has(r[k]))));
+      // broken: the grid ignores the Count filter, whatever its checkboxes say
+      const filtered = keys.filter((k) => !(k === 'count' && window.broken));
+      const shown = rows.filter((r) => filtered.every((k) => (window.selectAll ? chosen[k].has(r[k]) : chosen[k].size === 0 || chosen[k].has(r[k]))));
       document.querySelector('.ag-center-cols-container').innerHTML = shown
         .map((r, i) => '<div class="ag-row" row-index="' + i + '">' +
           keys.map((k) => '<div class="ag-cell" col-id="' + k + '">' + r[k] + '</div>').join('') +
@@ -88,14 +90,22 @@ const FILTER_GRID = `
       const listed = window.selectAll ? all.filter((v) => v.includes(searched)).slice(0, searched ? undefined : 1) : all;
       const part = chosen[k].size > 0 && chosen[k].size < all.length;
       if (window.tree) {
-        // as AG Grid: each tree item named its text and "Filter Value", its text in a label inside it
+        // as AG Grid: each tree item named its text and "Filter Value", its text in a label inside it; with
+        // treeCheckbox, also a checkbox "Press SPACE to toggle" inside it, the only thing that ticks it
+        const box = window.treeCheckbox
+          ? '<input type="checkbox" aria-label="Press SPACE to toggle" style="opacity: 0">' : '';
         const item = (data, on, text) => '<div role="treeitem" ' + data + ' aria-checked="' + on +
-          '" aria-label="' + text + ' Filter Value"><span class="ag-icon"></span><span>' + text + '</span></div>';
+          '" aria-label="' + text + ' Filter Value"><span class="ag-icon"></span><span>' + text + '</span>' + box + '</div>';
         popup.querySelector('.list').innerHTML =
           '<div role="tree">' +
           item('data-all="yes"', part ? 'mixed' : chosen[k].size === all.length, '(Select All)') +
           listed.map((v) => item('data-v="' + v + '"', chosen[k].has(v), v)).join('') +
           '</div>';
+        for (const input of popup.querySelectorAll('[role=treeitem] input')) {
+          const state = input.closest('[role=treeitem]').getAttribute('aria-checked');
+          input.checked = state === 'true';
+          input.indeterminate = state === 'mixed';
+        }
         return;
       }
       popup.querySelector('.list').innerHTML =
@@ -118,7 +128,6 @@ const FILTER_GRID = `
         if (search) search.oninput = () => { searched = search.value; draw(k); };
         draw(k);
         const set = (target, on) => {
-          if (k === 'count' && window.broken) return;
           if (target.dataset.all) chosen[k] = new Set(on ? valuesOf(k) : []);
           else if (on) chosen[k].add(target.dataset.v);
           else chosen[k].delete(target.dataset.v);
@@ -126,11 +135,11 @@ const FILTER_GRID = `
           render();
         };
         popup.onchange = (e) => {
-          if (e.target.matches('input[type=checkbox]')) set(e.target, e.target.checked);
+          if (e.target.matches('input[type=checkbox]')) set(e.target.closest('[data-v], [data-all]'), e.target.checked);
         };
         popup.onclick = (e) => {
           const item = e.target.closest('[role=treeitem]');
-          if (item) set(item, item.getAttribute('aria-checked') !== 'true');
+          if (item && !window.treeCheckbox) set(item, item.getAttribute('aria-checked') !== 'true');
         };
         popup.hidden = false;
       });
@@ -147,6 +156,12 @@ const SELECT_ALL_GRID = '<script>window.selectAll = true;</script>' + FILTER_GRI
  * text in a label inside it.
  */
 const TREE_GRID = '<script>window.selectAll = true; window.tree = true;</script>' + FILTER_GRID;
+
+/**
+ * {@link TREE_GRID} as AG Grid builds it: each tree item holds a checkbox labelled "Press SPACE to toggle", and only
+ * a click on that checkbox ticks or unticks the item (a click on its text does nothing).
+ */
+const TREE_CHECKBOX_GRID = '<script>window.treeCheckbox = true;</script>' + TREE_GRID;
 
 /** A header cell of {@link SORTABLE_GRID}, unsorted. */
 const sortableHeader = (header: string) =>
@@ -375,6 +390,19 @@ test.describe('GridActions', () => {
         await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
             'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
         );
+    });
+
+    test('a tree list filter as AG Grid: the checkbox inside each tree item clicked', async ({ page }) => {
+        await page.setContent(TREE_CHECKBOX_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+        // put back: (Select All) ticked again
+        await (await grid.actions().filterButton('Time')).click();
+        await expect(
+            page.getByRole('treeitem', { name: '(Select All) Filter Value' }).getByLabel('Press SPACE to toggle'),
+        ).toBeChecked();
+        await page.keyboard.press('Escape');
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {

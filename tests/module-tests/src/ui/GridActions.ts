@@ -266,19 +266,13 @@ export class GridActions {
         try {
             if (selectAll) {
                 // from all or part ticked: tick them all, then untick them all
-                await setTicked(selectAll, true);
-                await setTicked(selectAll, false);
+                await setTicked(selectAll, true, SELECT_ALL_TEXT);
+                await setTicked(selectAll, false, SELECT_ALL_TEXT);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search) await search.fill(value);
             await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
-            await setTicked(item, true);
-            await expect
-                .poll(() => isTicked(item), {
-                    message: `${quoted(value)} is ticked in the filter of ${what}`,
-                    timeout: COLUMN_TIMEOUT,
-                })
-                .toBe(true);
+            await setTicked(item, true, value);
             await this.verifyOnly(header, value);
         } finally {
             // back to the whole grid; a failure here must not hide the check's own
@@ -388,8 +382,8 @@ export class GridActions {
         const opened = selectAll ?? search ?? checkbox;
         if (!(await opened.isVisible())) await (await this.filterButton(header)).click();
         if (search && (await search.inputValue())) await search.fill('');
-        if (selectAll) await setTicked(selectAll, true);
-        else if (await checkbox.isVisible()) await setTicked(checkbox, false);
+        if (selectAll) await setTicked(selectAll, true, SELECT_ALL_TEXT);
+        else if (await checkbox.isVisible()) await setTicked(checkbox, false, 'the value');
         const page = this.grid.root().page();
         await page.keyboard.press('Escape');
         // closed, so the next column's filter is the only one open
@@ -700,6 +694,9 @@ export class GridActions {
 /** A filter's checkbox that ticks or unticks every value: AG Grid's "(Select All)". */
 const SELECT_ALL = /select all/i;
 
+/** How {@link SELECT_ALL} is named in failures. */
+const SELECT_ALL_TEXT = '(Select All)';
+
 /**
  * Returns a filter's values on screen: checkboxes, tree items (a tree list filter) and options (a list), in the order
  * they show.
@@ -738,16 +735,36 @@ function escapeRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** Ticks a filter value (on true) or unticks it (on false), clicking it only if it is not that way yet. */
-async function setTicked(item: Locator, on: boolean): Promise<void> {
+/**
+ * Ticks a filter value (on true) or unticks it (on false), clicking it only if it is not that way yet, and waits
+ * until it is.
+ *
+ * @throws Error naming the value, if the click does not tick or untick it
+ *
+ * @example
+ * For the tree item (Select All), all its values ticked
+ *   await setTicked(selectAll, false, '(Select All)') clicks the checkbox inside it, then waits until it is unticked
+ */
+async function setTicked(item: Locator, on: boolean, name: string): Promise<void> {
     if ((await isTicked(item)) !== on) await toggle(item);
+    await expect
+        .poll(() => isTicked(item), {
+            message: `${quoted(name)} is ${on ? 'ticked' : 'unticked'} in the filter after a click`,
+            timeout: COLUMN_TIMEOUT,
+        })
+        .toBe(on);
 }
 
-/** Ticks or unticks a filter value: clicks the checkbox inside it if it has one shown, else the value itself. */
+/**
+ * Ticks or unticks a filter value with one click: on the checkbox inside it if it has one (AG Grid's tree item holds
+ * a checkbox labelled "Press SPACE to toggle", and only that ticks it), else on the value itself. A checkbox AG Grid
+ * hides behind its own tick mark gets the click event directly.
+ */
 async function toggle(item: Locator): Promise<void> {
-    const inner = item.locator("input[type='checkbox'], [role='checkbox']").first();
-    if ((await inner.count()) && (await inner.isVisible())) await inner.click();
-    else await item.click();
+    const inner = item.getByRole('checkbox').first();
+    if (!(await inner.count())) await item.click();
+    else if (await inner.isVisible()) await inner.click();
+    else await inner.dispatchEvent('click');
 }
 
 /**
