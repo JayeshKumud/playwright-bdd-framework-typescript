@@ -51,16 +51,22 @@ export class WindowNavigator {
     }
 
     /**
-     * WHICH WINDOW AM I ON: the current window's page object (the last one opened or switched to, else Home). Never
-     * opens or switches.
+     * WHICH WINDOW AM I ON: the current window's page object (the last one opened or switched to, else Home, also
+     * when that window has been closed since). Never opens or switches.
      */
     current(): PageComponent {
+        if (this.currentPage?.window().isClosed()) {
+            log.info('The current window was closed; the home page is current again');
+            this.currentPage = undefined;
+            this.ui.current = this.first;
+        }
         return this.currentPage ?? this.pages.home();
     }
 
     /**
-     * GO TO AN APP WINDOW BY NAME, OPENING IT IF NEEDED: switches to a window of Window.ts; one not open yet is opened
-     * from the current window's dropdown and checked (title, verifyDisplayed). What the steps use.
+     * GO TO AN APP WINDOW BY NAME, OPENING IT IF NEEDED: switches to a window of Window.ts. A window already showing
+     * its title (opened by the navigator, other code or the app) is reused without touching the dropdown; one not open
+     * yet is opened from the current window's dropdown. Either is checked (verifyDisplayed). What the steps use.
      *
      * @returns the window's page object, now current
      * @throws Error if a check fails, or the window can't be opened
@@ -69,6 +75,15 @@ export class WindowNavigator {
         if (window === Window.HOME) return (await this.makeCurrent(this.pages.home())) as PageComponent as T;
         let target = this.opened.get(window);
         if (!target || target.window().isClosed()) {
+            this.opened.delete(window);
+            const alreadyOpen = await this.openWindowTitled(window);
+            if (alreadyOpen) {
+                log.info('"{}" is already open: going to it instead of opening it again', window);
+                this.windows.set(window, alreadyOpen);
+                target = await this.pageObjectOf(alreadyOpen);
+                await target.verifyDisplayed();
+                return (await this.makeCurrent(target)) as T;
+            }
             const from = this.current();
             const shown = await this.openWindow(
                 () => from.selectDropdownOption(window),
@@ -122,6 +137,16 @@ export class WindowNavigator {
     async window(title: string): Promise<Page> {
         const known = this.windows.get(title);
         return known && !known.isClosed() ? known : findByTitle(this.first.context().pages(), title);
+    }
+
+    /** AN OPEN WINDOW SHOWING THIS TITLE, else undefined. */
+    private async openWindowTitled(title: string): Promise<Page | undefined> {
+        const known = this.windows.get(title);
+        if (known && !known.isClosed() && (await titleOf(known)) === title) return known;
+        for (const page of this.first.context().pages()) {
+            if (!page.isClosed() && (await titleOf(page)) === title) return page;
+        }
+        return undefined;
     }
 
     /** MAKE THIS PAGE OBJECT'S WINDOW CURRENT: brings it to the front; no lookup, no checks. */

@@ -59,7 +59,8 @@ await windows.current().agGrid().waitUntilLoaded();   // the Price grid
 
 What the steps use, for the windows listed in [`Window.ts`](../src/pages/window/Window.ts).
 
-1. **Already open?** It just switches: no click.
+1. **Already open?** It just switches: no click. That includes a window opened by other code or the app: any open
+   window showing the title is reused. If the current window was closed, `current()` is the home page again.
 2. **Not open?** It opens it from the **current window's** dropdown, waits for it and checks it (its title, then
    its page object's `verifyDisplayed()`).
 3. Either way the window becomes current, and you get its page object.

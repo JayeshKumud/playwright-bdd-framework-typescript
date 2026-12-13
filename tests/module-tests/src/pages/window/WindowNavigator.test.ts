@@ -4,6 +4,7 @@ import { HomePage } from '../fe-module/HomePage';
 import { PricePage } from '../fe-module/PricePage';
 import { Pages } from '../Pages';
 import { CustomersPage } from '../sample/CustomersPage';
+import { UniquePage } from '../fe-module/UniquePage';
 import { Window } from './Window';
 import { GenericPage } from '../GenericPage';
 import { UiState, WindowNavigator } from './WindowNavigator';
@@ -46,8 +47,8 @@ test.describe('WindowNavigator.open waits until the next page has loaded', () =>
 const SEARCH_DATA = `<button type="button" data-testid="search"><div>Search Data</div></button>`;
 const HOME_WITH_DROPDOWN =
     `<title>${HomePage.TITLE}</title><h1>Home</h1>` +
-    `<button data-testid="dropdown-menu-home" onclick="document.getElementById('menu').hidden = false">Add tool</button>` +
-    `<ul aria-label="Dropdown Menu" id="menu" hidden><li onclick="openPrice()"><span>Price Booking</span></li></ul>` +
+    `<button data-testid="dropdown-menu-button" onclick="document.getElementById('menu').hidden = false">Add tool</button>` +
+    `<ul aria-label="Dropdown Menu" id="menu" hidden><li role="option" onclick="openPrice()"><span>Price Booking</span></li></ul>` +
     `<script>window.opened = 0; function openPrice() { window.opened++; const w = window.open('', '_blank'); ` +
     `w.document.title = 'Price Booking'; ${LOAD('w.document', SEARCH_DATA)} }</script>`;
 
@@ -99,8 +100,8 @@ test.describe('WindowNavigator.makeCurrent', () => {
 /** The Price window as opened by its URL, with a dropdown that opens another window. */
 const PRICE_BY_URL =
     `<title>${PricePage.TITLE}</title>${SEARCH_DATA}` +
-    `<button data-testid="dropdown-menu-price" onclick="document.getElementById('menu').hidden = false">Price Booking</button>` +
-    `<ul aria-label="Dropdown Menu" id="menu" hidden><li onclick="openCustomer()"><span>Customer Window</span></li></ul>` +
+    `<button data-testid="dropdown-menu-button" onclick="document.getElementById('menu').hidden = false">Price Booking</button>` +
+    `<ul aria-label="Dropdown Menu" id="menu" hidden><li role="option" onclick="openCustomer()"><span>Customer Window</span></li></ul>` +
     `<script>window.opened = 0; function openCustomer() { window.opened++; const w = window.open('', '_blank'); ` +
     `w.document.title = 'Customer Window'; ${LOAD('w.document')} }</script>`;
 
@@ -139,5 +140,27 @@ test.describe('WindowNavigator with a window opened without it (page.goto)', () 
         expect(price.window()).toBe(tab);
         expect(await windows.switchToWindow(Window.HOME)).toBe(pages.home());
         expect(await windows.switchToWindow(Window.PRICE_BOOKING), 'switchToWindow, without a click').toBe(price);
+    });
+
+    test('switchToWindow reuses a window other code opened, even after the current window closed', async ({
+        page,
+        context,
+    }) => {
+        await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`); // no dropdown: a click would fail
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+        const report = await context.newPage();
+        await report.setContent('<title>Report</title><p>Report</p>');
+        await windows.switchTo('Report');
+        const unique = await context.newPage(); // opened by other code: the navigator was not told
+        await unique.setContent(`<title>${UniquePage.TITLE}</title><p>Unique</p>`);
+        await report.close();
+        expect(windows.current(), 'the closed window is no longer current').toBe(pages.home());
+
+        const uniquePage = await windows.switchToWindow(Window.UNIQUE_WINDOW);
+        expect(uniquePage).toBeInstanceOf(UniquePage);
+        expect(uniquePage.window()).toBe(unique);
+        expect(windows.current()).toBe(uniquePage);
+        expect(context.pages().length, 'no window opened').toBe(2);
     });
 });

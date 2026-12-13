@@ -75,9 +75,12 @@ const APP = `
   <button aria-label="Help center">?</button>
   <button type="button" data-testid="button"><div>Log Out</div></button>
   <button type="button" data-testid="button"><div>Log Out now</div></button>
-  <button data-testid="dropdown-menu-price">Price Booking</button>
+  <button data-testid="dropdown-menu-button">Price Booking</button>
+  <button data-testid="dropdown-menu-button-old">Price Booking</button>
   <div data-testid="dropdown-menu-list">
-    <ul aria-label="Dropdown Menu"><li><span>Price Booking</span></li><li><span>Price Booking Copy</span></li></ul>
+    <ul aria-label="Dropdown Menu">
+      <li role="option"><span>Price Booking</span></li><li role="option"><span>Price Booking Copy</span></li>
+    </ul>
   </div>
   <div class="main-heading_filter_item">
     <div class="dropdownV2-container"><p class="dropdownV2-label">TEST1</p><input data-testid="dropdown-v2-input"></div>
@@ -104,11 +107,11 @@ test.describe('SharedComponents locators', () => {
             shared.buttons().text('Log Out'),
             "button[type='button'][data-testid='button']:has(div:text-is('Log Out'))",
         );
-        await expectSameElement(page, shared.dropdowns().menuButton(), "button[data-testid^='dropdown-menu']");
+        await expectSameElement(page, shared.dropdowns().menuButton(), "button[data-testid='dropdown-menu-button']");
         await expectSameElement(
             page,
             shared.dropdowns().option('Price Booking'),
-            "ul[aria-label='Dropdown Menu'] li span:text-is('Price Booking')",
+            "ul[aria-label='Dropdown Menu'] li[role='option']:has(span:text-is('Price Booking'))",
         );
         await expectSameElement(
             page,
@@ -117,17 +120,71 @@ test.describe('SharedComponents locators', () => {
         );
     });
 
-    test('heal, named after their component and the value they were given', async ({ page }) => {
+    test('heal, named after their component and the value they were given; dropdown options never heal', async ({
+        page,
+    }) => {
         const shared = new SharedComponents(page);
         await shared.buttons().text('Log Out').click();
-        await shared.dropdowns().option('Price Booking').click();
+        await shared.dropdowns().menuButton().click();
+        await shared.dropdowns().option('Price Booking').click(); // plain: not looked up
         const healer = Healer.of(page);
-        const code = [
-            "getByRole('button', { name: 'Log Out', exact: true })",
-            "getByRole('list', { name: 'Dropdown Menu' }).getByText('Price Booking', { exact: true })",
-        ];
+        const code = ["getByRole('button', { name: 'Log Out', exact: true })", "getByTestId('dropdown-menu-button')"];
         expect(healer.lookups().map((l) => l.key)).toEqual([`Buttons > ${code[0]}`, `Dropdowns > ${code[1]}`]);
         // without describe(), reports name an element by its code
         expect(healer.lookups().map((l) => l.description)).toEqual(code);
+    });
+});
+
+/**
+ * A dropdown menu whose open list sits in a wrapper covering the page, like the app's: while it is open the menu
+ * button cannot be clicked. `closeFirst` makes the list close right after its first opening.
+ */
+const MENU = `
+  <title>Home</title>
+  <style>.dropdown-menu-wrapper { position: fixed; inset: 0; }</style>
+  <p id="picked"></p>
+  <button data-testid="dropdown-menu-button" onclick="openMenu()">Menu</button>
+  <div id="wrapper"></div>
+  <script>
+    window.opened = 0;
+    function openMenu() {
+      window.opened++;
+      document.getElementById('wrapper').innerHTML = '<div class="dropdown-menu-wrapper"><ul aria-label="Dropdown Menu">' +
+        '<li role="option" onclick="pick(\\'Item A\\')"><span>Item A</span></li>' +
+        '<li role="option" onclick="pick(\\'Item B\\')"><span>Item B</span></li></ul></div>';
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); }, { once: true });
+      if (window.closeFirst && window.opened === 1) closeMenu();
+    }
+    function closeMenu() { document.getElementById('wrapper').innerHTML = ''; }
+    function pick(text) { document.getElementById('picked').textContent = text; closeMenu(); }
+  </script>`;
+
+test.describe('Dropdowns.select', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setContent(MENU);
+    });
+
+    test('selects an option', async ({ page }) => {
+        await new SharedComponents(page).dropdowns().select('Item B');
+        await expect(page.locator('#picked')).toHaveText('Item B');
+    });
+
+    test('reopens the menu once when the list closed by itself', async ({ page }) => {
+        await page.evaluate(() => ((window as unknown as { closeFirst: boolean }).closeFirst = true));
+        await new SharedComponents(page).dropdowns().select('Item A');
+        await expect(page.locator('#picked')).toHaveText('Item A');
+        expect(await page.evaluate(() => (window as unknown as { opened: number }).opened)).toBe(2);
+    });
+
+    test('fails at once when the option is not there, and closes the menu', async ({ page }) => {
+        const dropdowns = new SharedComponents(page).dropdowns();
+        const start = Date.now();
+        await expect(dropdowns.select('Item C')).rejects.toThrow(
+            'The dropdown menu has no option "Item C". Options: ["Item A","Item B"]',
+        );
+        expect(Date.now() - start, 'no long retries').toBeLessThan(15_000);
+        await expect(dropdowns.menuList(), 'the menu was closed').toBeHidden();
+        await dropdowns.select('Item A'); // the menu button can be clicked again
+        await expect(page.locator('#picked')).toHaveText('Item A');
     });
 });

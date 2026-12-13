@@ -56,7 +56,7 @@ test.describe('HomePage locators', () => {
 
     test('verifyDisplayed checks the title on the healing page', async ({ page }) => {
         const home = new HomePage(page);
-        await page.setContent(`${HOME}<button data-testid="dropdown-menu-tools">Tools</button>`);
+        await page.setContent(`${HOME}<button data-testid="dropdown-menu-button">Tools</button>`);
         await home.verifyDisplayed();
     });
 });

@@ -276,8 +276,10 @@ is also its title.
 
 `switchToWindow` opens a window: it checks the current page
 (`verifyDisplayed()`), then [`Dropdowns.select`](../src/pages/components/shared/Dropdowns.ts) clicks
-the dropdown button and the option (`menuButton()` and `option()`; if the list
-closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
+the dropdown button and the option (`menuButton()`, `getByTestId('dropdown-menu-button')`, and `option()`,
+`getByRole('option', { name, exact: true })` inside the menu list, which never heals). If the list closes by itself it
+reopens the menu once; if the list is open without the option it closes the menu (Escape) and fails at once, listing
+the options shown. `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
 the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/window/Window.ts)) on the new window,
 keeps it and checks it (`verifyDisplayed()`).
