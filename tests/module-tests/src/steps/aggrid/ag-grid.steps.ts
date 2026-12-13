@@ -47,7 +47,7 @@ import { expect, Then, When } from '../../fixtures/test';
  *   Then the grid displays row details                      (first column finds each row, the others are checked)
  *     | Header1      | Header2      |
  *     | Header1Value | Header2Value |
- *   Then the grid rows by "Header1" show                    (the same, with a blank top-left cell)
+ *   Then the grid displays row details identified by "Header1"     (the same, with a blank top-left cell)
  *     |              | Header2      |
  *     | Header1Value | Header2Value |
  *   When I check the grid rows matching
@@ -229,24 +229,27 @@ Then('the grid displays row details', async ({ windows, data }, table: DataTable
 // Like "the grid displays row details", for a table whose top-left cell is empty: `keyHeader` is the grid column the first
 // table column finds rows by. Each table row is checked by rowActions().verifyRow.
 //
-//   Then the grid rows by "Item" show
+//   Then the grid displays row details identified by "Item"
 //     |        | Header1 | Header2 |
 //     | Item A | 100     | 20      |
 //     | Item B | 20      | 200     |
 //
 // The row whose Item is Item A must show 100 in Header1 and 20 in Header2; the Item B row 20 and 200.
-Then('the grid rows by {string} show', async ({ windows, data }, keyHeader: string, table: DataTable) => {
-    const current = await currentGrid(windows, data);
-    const grid = await current.grid.waitUntilLoaded();
-    for (const line of table.hashes()) {
-        const row: RowMatch = {};
-        for (const [header, value] of Object.entries(line)) {
-            const name = header.trim() === '' ? keyHeader : header; // the blank top-left cell -> keyHeader
-            row[name] = current.shown(name, value);
+Then(
+    'the grid displays row details identified by {string}',
+    async ({ windows, data }, keyHeader: string, table: DataTable) => {
+        const current = await currentGrid(windows, data);
+        const grid = await current.grid.waitUntilLoaded();
+        for (const line of table.hashes()) {
+            const row: RowMatch = {};
+            for (const [header, value] of Object.entries(line)) {
+                const name = header.trim() === '' ? keyHeader : header; // the blank top-left cell -> keyHeader
+                row[name] = current.shown(name, value);
+            }
+            await grid.rowActions().verifyRow(row);
         }
-        await grid.rowActions().verifyRow(row);
-    }
-});
+    },
+);
 
 When('I check the grid rows matching', async ({ windows, data }, table: DataTable) => {
     await setChecked(await currentGrid(windows, data), table, true);

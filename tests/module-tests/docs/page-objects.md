@@ -614,7 +614,7 @@ Then in the grid rows matching, "Header3" is "Header3Value"
 Then the grid displays row details
   | Header1      | Header2      | Header3      |
   | Header1Value | Header2Value | Header3Value |
-Then the grid rows by "Header1" show
+Then the grid displays row details identified by "Header1"
   |              | Header2      | Header3      |
   | Header1Value | Header2Value | Header3Value |
 When I check the grid rows matching

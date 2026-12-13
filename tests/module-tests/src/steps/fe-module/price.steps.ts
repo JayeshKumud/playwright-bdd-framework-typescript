@@ -97,20 +97,23 @@ Then('the Price grid displays row details', async ({ pages }, table: DataTable) 
 // Like "the Price grid displays row details", for a table whose top-left cell is empty: `keyHeader` is the Price grid column
 // the first table column finds rows by.
 //
-//   Then the Price grid rows by "Item" show
+//   Then the Price grid displays row details identified by "Item"
 //     |        | Header1 | Header2 |
 //     | Item A | 100     | 20      |
 //     | Item B | 20      | 200     |
-Then('the Price grid rows by {string} show', async ({ pages }, keyHeader: string, table: DataTable) => {
-    const grid = await pages.price().agGrid().waitUntilLoaded();
-    for (const line of table.hashes()) {
-        const row: RowMatch = {};
-        for (const [header, value] of Object.entries(line)) {
-            row[header.trim() === '' ? keyHeader : header] = value; // the blank top-left cell -> keyHeader
+Then(
+    'the Price grid displays row details identified by {string}',
+    async ({ pages }, keyHeader: string, table: DataTable) => {
+        const grid = await pages.price().agGrid().waitUntilLoaded();
+        for (const line of table.hashes()) {
+            const row: RowMatch = {};
+            for (const [header, value] of Object.entries(line)) {
+                row[header.trim() === '' ? keyHeader : header] = value; // the blank top-left cell -> keyHeader
+            }
+            await grid.rowActions().verifyRow(row);
         }
-        await grid.rowActions().verifyRow(row);
-    }
-});
+    },
+);
 
 // Ticks a column's checkbox in each unit's row whose Price cell has a div with that class; other units are skipped.
 When(
