@@ -94,6 +94,24 @@ Then('the Price grid rows show', async ({ pages }, table: DataTable) => {
     for (const row of table.hashes()) await grid.rowActions().verifyRow(row);
 });
 
+// Like "the Price grid rows show", for a table whose top-left cell is empty: `keyHeader` is the Price grid column
+// the first table column finds rows by.
+//
+//   Then the Price grid rows by "Item" show
+//     |        | Header1 | Header2 |
+//     | Item A | 100     | 20      |
+//     | Item B | 20      | 200     |
+Then('the Price grid rows by {string} show', async ({ pages }, keyHeader: string, table: DataTable) => {
+    const grid = await pages.price().agGrid().waitUntilLoaded();
+    for (const line of table.hashes()) {
+        const row: RowMatch = {};
+        for (const [header, value] of Object.entries(line)) {
+            row[header.trim() === '' ? keyHeader : header] = value; // the blank top-left cell -> keyHeader
+        }
+        await grid.rowActions().verifyRow(row);
+    }
+});
+
 // Ticks a column's checkbox in each unit's row whose Price cell has a div with that class; other units are skipped.
 When(
     'I check {string} in the Price grid rows with a {string} Price div for the units',

@@ -613,6 +613,9 @@ Then in the grid rows matching, "Header3" is "Header3Value"
 Then the grid rows show
   | Header1      | Header2      | Header3      |
   | Header1Value | Header2Value | Header3Value |
+Then the grid rows by "Header1" show
+  |              | Header2      | Header3      |
+  | Header1Value | Header2Value | Header3Value |
 When I check the grid rows matching
 When I uncheck the grid rows matching
 When I check "Header4" in the grid rows matching
