@@ -1,6 +1,6 @@
 /**
  * How values compare when checking a grid column's sorting. No browser: pure functions, used by
- * {@link GridActions.verifySorted}.
+ * {@link AgGridSorting.verifySorted}.
  *
  * | Kind      | For                                                   | Compares                                     |
  * |-----------|-------------------------------------------------------|----------------------------------------------|

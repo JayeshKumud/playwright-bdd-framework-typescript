@@ -7,7 +7,7 @@ import { WindowNavigator } from '../../pages/window/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
 /*
- * Steps for the current page's data grid: AgGrid finds and reads it, GridActions acts on it. Columns are named
+ * Steps for the current page's data grid: AgGrid finds and reads it; its columns(), filters(), sorting() and rowActions() act on it. Columns are named
  * by header text; numbers compare by value (70 is 70.00). A page whose table is not an AG Grid overrides agGrid(); its
  * uniqueColumns get the scenario's suffix.
  *
@@ -106,13 +106,13 @@ Then('the grid column {string} shows', async ({ windows, data }, header: string,
 // Every header must be shown; fails once, naming all missing ones.
 Then('the grid columns are shown', async ({ windows, data }, table: DataTable) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().verifyColumnsVisible(table.raw().map(([header]) => header));
+    await grid.columns().verifyVisible(table.raw().map(([header]) => header));
 });
 
 // Resizes a column by that many pixels (negative narrows) and checks it is then wider (or narrower). AG Grid only.
 When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().resizeColumn(header, by);
+    await grid.columns().resize(header, by);
 });
 
 /*
@@ -128,7 +128,7 @@ When('I resize the grid column {string} by {int} pixels', async ({ windows, data
  */
 When('I resize the grid columns by pixels', async ({ windows, data }, table: DataTable) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().resizeColumns(headersWithPixels(table));
+    await grid.columns().resizeAll(headersWithPixels(table));
 });
 
 // The same for a column with a maxWidth: the width must be before + by, but never more than the maximum.
@@ -136,7 +136,7 @@ When(
     'I resize the grid column {string} by {int} pixels, up to {int} pixels wide',
     async ({ windows, data }, header: string, by: number, maxWidth: number) => {
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().resizeColumn(header, by, { maxWidth });
+        await grid.columns().resize(header, by, { maxWidth });
     },
 );
 
@@ -145,7 +145,7 @@ Then(
     'the grid column {string} cannot be wider than {int} pixels',
     async ({ windows, data }, header: string, maxWidth: number) => {
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().verifyMaxWidth(header, maxWidth);
+        await grid.columns().verifyMaxWidth(header, maxWidth);
     },
 );
 
@@ -154,7 +154,7 @@ Then(
     'the grid column {string} cannot be narrower than {int} pixels',
     async ({ windows, data }, header: string, minWidth: number) => {
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().verifyMinWidth(header, minWidth);
+        await grid.columns().verifyMinWidth(header, minWidth);
     },
 );
 
@@ -169,7 +169,7 @@ Then(
 Then('verify the grid headers sorting functionality', async ({ windows, data }, table: DataTable) => {
     const { columns, dateOrder } = headersWithKinds(table);
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().verifySorting(columns, { dateOrder });
+    await grid.sorting().verify(columns, { dateOrder });
 });
 
 /*
@@ -181,12 +181,12 @@ Then('verify the grid headers sorting functionality', async ({ windows, data }, 
 Then('verify grid header filter feature', async ({ windows, data }, table: DataTable) => {
     const current = await currentGrid(windows, data);
     const grid = await current.grid.waitUntilLoaded();
-    await grid.actions().verifyFilters(headersWithValues(current, table));
+    await grid.filters().verifyAll(headersWithValues(current, table));
 });
 
 When('I click the filter button of grid column {string}', async ({ windows, data }, header: string) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await (await grid.actions().filterButton(header)).click();
+    await (await grid.filters().button(header)).click();
 });
 
 Then(
@@ -195,7 +195,7 @@ Then(
         const current = await currentGrid(windows, data);
         const grid = await current.grid.waitUntilLoaded();
         await grid
-            .actions()
+            .rowActions()
             .verifyValues(rowMatch(current, table), targetHeader, current.shown(targetHeader, expected));
     },
 );
@@ -228,7 +228,7 @@ When(
     async ({ windows, data }, targetHeader: string, table: DataTable) => {
         const current = await currentGrid(windows, data);
         const grid = await current.grid.waitUntilLoaded();
-        await grid.actions().clickCell(rowMatch(current, table), targetHeader);
+        await grid.rowActions().clickCell(rowMatch(current, table), targetHeader);
     },
 );
 
@@ -237,7 +237,7 @@ When(
     async ({ windows, data }, elementType: string, table: DataTable) => {
         const current = await currentGrid(windows, data);
         const grid = await current.grid.waitUntilLoaded();
-        await grid.actions().clickElement(rowMatch(current, table), elementType);
+        await grid.rowActions().clickElement(rowMatch(current, table), elementType);
     },
 );
 
@@ -246,7 +246,7 @@ When(
     async ({ windows, data }, elementType: string, targetHeader: string, table: DataTable) => {
         const current = await currentGrid(windows, data);
         const grid = await current.grid.waitUntilLoaded();
-        await grid.actions().clickElement(rowMatch(current, table), elementType, targetHeader);
+        await grid.rowActions().clickElement(rowMatch(current, table), elementType, targetHeader);
     },
 );
 
@@ -266,13 +266,13 @@ async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promi
 /** Checks or unchecks the matching rows' checkboxes (in a column, if given), and verifies them. */
 async function setChecked(current: CurrentGrid, table: DataTable, checked: boolean, header?: string): Promise<void> {
     const grid = await current.grid.waitUntilLoaded();
-    await grid.actions().setChecked(rowMatch(current, table), checked, header);
+    await grid.rowActions().setChecked(rowMatch(current, table), checked, header);
 }
 
 /** Verifies the matching rows' checkboxes are checked, or not. */
 async function verifyChecked(current: CurrentGrid, table: DataTable, checked: boolean): Promise<void> {
     const grid = await current.grid.waitUntilLoaded();
-    await grid.actions().verifyChecked(rowMatch(current, table), checked);
+    await grid.rowActions().verifyChecked(rowMatch(current, table), checked);
 }
 
 /**

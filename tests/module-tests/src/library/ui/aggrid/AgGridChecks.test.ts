@@ -277,61 +277,61 @@ async function agGrid(page: Page): Promise<AgGrid> {
 
 const ada = { Name: 'Ada Lovelace' };
 
-test.describe('GridActions', () => {
+test.describe('AgGrid columns, filters, sorting and rows', () => {
     test('columns: shown, or every missing one named once', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        await actions.verifyColumnsVisible(['Name', 'Email']);
-        await expect(actions.verifyColumnsVisible(['Name', 'Phone'])).rejects.toThrow(
+        const columns = (await agGrid(page)).columns();
+        await columns.verifyVisible(['Name', 'Email']);
+        await expect(columns.verifyVisible(['Name', 'Phone'])).rejects.toThrow(
             '1 of the 2 columns are not shown in the grid: ["Phone"]',
         );
     });
 
     test('resizes a column by dragging its handle, and checks the new width', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        expect(await actions.columnWidth('Name')).toBe(100);
-        expect(await actions.resizeColumn('Name', 40)).toEqual({ before: 100, after: 140 });
-        await expect(actions.resizeColumn('Email', 40)).rejects.toThrow(
+        const columns = (await agGrid(page)).columns();
+        expect(await columns.width('Name')).toBe(100);
+        expect(await columns.resize('Name', 40)).toEqual({ before: 100, after: 140 });
+        await expect(columns.resize('Email', 40)).rejects.toThrow(
             'The column "Email" of the grid has no resize handle: is it resizable?',
         );
     });
 
     test('resizes several columns, each by its own px, and names every one that failed', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        expect(await actions.resizeColumns({ Name: 40 })).toEqual({ Name: { before: 100, after: 140 } });
-        expect(await actions.resizeColumns({ Name: -20 })).toEqual({ Name: { before: 140, after: 120 } });
-        await expect(actions.resizeColumns({ Name: 10, Email: 40, Phone: 10 })).rejects.toThrow(
+        const columns = (await agGrid(page)).columns();
+        expect(await columns.resizeAll({ Name: 40 })).toEqual({ Name: { before: 100, after: 140 } });
+        expect(await columns.resizeAll({ Name: -20 })).toEqual({ Name: { before: 140, after: 120 } });
+        await expect(columns.resizeAll({ Name: 10, Email: 40, Phone: 10 })).rejects.toThrow(
             '2 of the 3 columns of the grid were not resized:\n- The column "Email" of the grid has no resize handle',
         );
         // the column that could be resized still was
-        expect(await actions.columnWidth('Name')).toBe(130);
+        expect(await columns.width('Name')).toBe(130);
     });
 
     test('a column with a maxWidth or minWidth stops there', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        expect(await actions.resizeColumn('Name', 200, { maxWidth: 250 })).toEqual({ before: 100, after: 250 });
-        expect(await actions.verifyMaxWidth('Name', 250)).toEqual({ before: 250, after: 250 });
-        expect(await actions.verifyMinWidth('Name', 60)).toEqual({ before: 250, after: 60 });
+        const columns = (await agGrid(page)).columns();
+        expect(await columns.resize('Name', 200, { maxWidth: 250 })).toEqual({ before: 100, after: 250 });
+        expect(await columns.verifyMaxWidth('Name', 250)).toEqual({ before: 250, after: 250 });
+        expect(await columns.verifyMinWidth('Name', 60)).toEqual({ before: 250, after: 60 });
         // a wrong limit: the column stops at 60, not 80
         await page.setContent(AG_GRID);
-        await expect(actions.verifyMinWidth('Name', 80)).rejects.toThrow(
+        await expect(columns.verifyMinWidth('Name', 80)).rejects.toThrow(
             'should be 80 px wide (100 px resized by -70, kept within minWidth 80 px), but is 60 px: is the limit right?',
         );
         // without the limit only the direction is checked: stopped at 250, it is still wider, so it passes
         await page.setContent(AG_GRID);
-        expect(await actions.resizeColumn('Name', 200)).toEqual({ before: 100, after: 250 });
+        expect(await columns.resize('Name', 200)).toEqual({ before: 100, after: 250 });
         // but a column already at its maxWidth cannot get wider
-        await expect(actions.resizeColumn('Name', 20)).rejects.toThrow(
+        await expect(columns.resize('Name', 20)).rejects.toThrow(
             'should be wider than 250 px after resizing it by 20 px, but is 250 px: is it already at its maxWidth',
         );
-        await expect(actions.resizeColumn('Name', 0)).rejects.toThrow('0 leaves it as it is');
+        await expect(columns.resize('Name', 0)).rejects.toThrow('0 leaves it as it is');
     });
 
     test('a resize without limits checks only the direction: wider or narrower than before', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        expect(await actions.resizeColumn('Name', -30)).toEqual({ before: 100, after: 70 });
+        const columns = (await agGrid(page)).columns();
+        expect(await columns.resize('Name', -30)).toEqual({ before: 100, after: 70 });
         // 70 - 30 stops at the minWidth 60: still narrower than 70, so it passes
-        expect(await actions.resizeColumn('Name', -30)).toEqual({ before: 70, after: 60 });
-        await expect(actions.resizeColumn('Name', -10)).rejects.toThrow(
+        expect(await columns.resize('Name', -30)).toEqual({ before: 70, after: 60 });
+        await expect(columns.resize('Name', -10)).rejects.toThrow(
             'should be narrower than 60 px after resizing it by -10 px, but is 60 px: is it already at its minWidth',
         );
     });
@@ -339,25 +339,25 @@ test.describe('GridActions', () => {
     test('sorting: each kind of column, both ways, read in row-index order', async ({ page }) => {
         await page.setContent(SORTABLE_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
-        await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
-        await grid.actions().sortColumn('Code', 'asc');
+        await grid.sorting().verify(['Id', 'Created', 'Name', 'Code']);
+        await grid.sorting().sort('Code', 'asc');
         // the row elements never moved: the order comes from row-index
         expect(await grid.columnValues('Code')).toEqual(['A1:3', 'A1:21', 'C3:55', 'C10:1']);
-        await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
+        await grid.sorting().verify({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
 
         // one direction: sortColumn and verifySorted
-        await grid.actions().sortColumn('Code', 'desc');
-        await grid.actions().verifySorted('Code', 'desc');
+        await grid.sorting().sort('Code', 'desc');
+        await grid.sorting().verifySorted('Code', 'desc');
         expect(await grid.columnValues('Code')).toEqual(['C10:1', 'C3:55', 'A1:21', 'A1:3']);
     });
 
     test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {
         await page.setContent(SORTABLE_GRID);
-        const actions = (await new AgGrid(page).waitUntilLoaded()).actions();
-        await actions.sortColumn('Code', 'asc');
+        const sorting = (await new AgGrid(page).waitUntilLoaded()).sorting();
+        await sorting.sort('Code', 'asc');
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
         // the two values out of order, then the whole column as sorted, the two marked
-        await expect(actions.verifySorted('Code', 'asc', { kind: 'text' })).rejects.toThrow(
+        await expect(sorting.verifySorted('Code', 'asc', { kind: 'text' })).rejects.toThrow(
             'the column "Code" of the grid is not sorted ascending (as texts): value 1 "A1:3" comes before "A1:21"\n' +
                 'Every value shown, top to bottom:\n' +
                 '  1. "A1:3"   <- out of order\n' +
@@ -365,38 +365,38 @@ test.describe('GridActions', () => {
                 '  3. "C3:55"\n' +
                 '  4. "C10:1"',
         );
-        await expect(actions.verifySorted('Name', 'asc')).rejects.toThrow('is not sorted ascending');
+        await expect(sorting.verifySorted('Name', 'asc')).rejects.toThrow('is not sorted ascending');
         // in verifySorting, each failure keeps its list, indented
-        await actions.sortColumn('Code', 'desc');
-        await expect(actions.verifySorting({ Code: 'text' })).rejects.toThrow(
+        await sorting.sort('Code', 'desc');
+        await expect(sorting.verify({ Code: 'text' })).rejects.toThrow(
             /- Code ascending: [^\n]+\n {2}Every value shown, top to bottom:\n {4}1\. "A1:3"   <- out of order\n/,
         );
-        await expect(actions.verifySorting({ Id: 'date' })).rejects.toThrow(
+        await expect(sorting.verify({ Id: 'date' })).rejects.toThrow(
             /Sorting failed in 2 of 2 checks of the grid:\n- Id ascending: "[^"]+" is not a date\n- Id descending: /,
         );
     });
 
     test("clicks a column's filter button", async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        await (await actions.filterButton('Name')).click();
+        const filters = (await agGrid(page)).filters();
+        await (await filters.button('Name')).click();
         await expect(page.locator("[col-id='name'] .ag-header-cell-filter-button")).toHaveAttribute(
             'data-clicked',
             'yes',
         );
-        await expect(await actions.filterButton('Email')).toBeVisible();
+        await expect(await filters.button('Email')).toBeVisible();
     });
 
     test('filters each column by a value, checks it, and clears the filter', async ({ page }) => {
         await page.setContent(FILTER_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
-        await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
+        await grid.filters().verifyAll({ Time: '21:01', Count: '251' });
         // each filter cleared: the whole grid again, the popup closed
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         await expect(page.locator('.ag-filter')).toBeHidden();
 
         // a value with no checkbox, and a filter that does not filter: both named, once
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
-        await expect(grid.actions().verifyFilters({ Time: '23:59', Count: '251' })).rejects.toThrow(
+        await expect(grid.filters().verifyAll({ Time: '23:59', Count: '251' })).rejects.toThrow(
             /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": the filter of the column "Time" of the grid has no value "23:59"; it shows: "21:01", "09:15"\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
         );
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
@@ -405,28 +405,28 @@ test.describe('GridActions', () => {
     test('a filter with (Select All): unticked first, the value ticked, then all ticked again', async ({ page }) => {
         await page.setContent(SELECT_ALL_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
-        await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
+        await grid.filters().verifyAll({ Time: '21:01', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
         // part ticked when the check starts, and a value the list shows only when searched for
-        await (await grid.actions().filterButton('Time')).click();
+        await (await grid.filters().button('Time')).click();
         await expect(page.getByRole('checkbox', { name: '09:15', exact: true })).toBeHidden();
         await page.getByRole('checkbox', { name: '21:01', exact: true }).click();
         await page.keyboard.press('Escape');
         expect(await grid.columnValues('Name')).toEqual(['Alan']);
-        await grid.actions().verifyFilter('Time', '09:15');
+        await grid.filters().verify('Time', '09:15');
         // the search box emptied, every value ticked again
-        await (await grid.actions().filterButton('Time')).click();
+        await (await grid.filters().button('Time')).click();
         await expect(page.locator('.ag-mini-filter input')).toHaveValue('');
         await page.keyboard.press('Escape');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
         // a filter that does not filter: the value's rows and others still shown
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
-        await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
+        await expect(grid.filters().verify('Time', '23:59')).rejects.toThrow(
             'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
         );
-        await expect(grid.actions().verifyFilter('Count', '300')).rejects.toThrow(
+        await expect(grid.filters().verify('Count', '300')).rejects.toThrow(
             'the column "Count" of the grid shows other values after filtering by "300": "251" (2 of 3 rows)',
         );
     });
@@ -443,14 +443,14 @@ test.describe('GridActions', () => {
                 '<div class="ag-filter"><label><input type="checkbox">Stale</label></div>',
             ),
         );
-        await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
+        await grid.filters().verifyAll({ Time: '21:01', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
         // the popup without the .ag-filter class: looked for on the whole window
         await page.evaluate(() => {
             document.querySelectorAll('.ag-filter').forEach((e) => e.classList.replace('ag-filter', 'ag-menu'));
         });
-        await grid.actions().verifyFilter('Time', '09:15');
+        await grid.filters().verify('Time', '09:15');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
 
@@ -458,14 +458,14 @@ test.describe('GridActions', () => {
         await page.setContent(TREE_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
         await expect(page.getByRole('checkbox')).toHaveCount(0);
-        await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
+        await grid.filters().verifyAll({ Time: '09:15', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // put back: (Select All) ticked again
-        await (await grid.actions().filterButton('Time')).click();
+        await (await grid.filters().button('Time')).click();
         await expect(page.getByRole('treeitem', { name: '(Select All)' })).toHaveAttribute('aria-checked', 'true');
         await page.keyboard.press('Escape');
         // a missing value: the filter's values named by their text, without "Filter Value"
-        await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
+        await expect(grid.filters().verify('Time', '23:59')).rejects.toThrow(
             'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
         );
     });
@@ -473,10 +473,10 @@ test.describe('GridActions', () => {
     test('a tree list filter as AG Grid: the checkbox inside each tree item clicked', async ({ page }) => {
         await page.setContent(TREE_CHECKBOX_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
-        await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
+        await grid.filters().verifyAll({ Time: '09:15', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // put back: (Select All) ticked again
-        await (await grid.actions().filterButton('Time')).click();
+        await (await grid.filters().button('Time')).click();
         await expect(
             page.getByRole('treeitem', { name: '(Select All) Filter Value' }).getByLabel('Press SPACE to toggle'),
         ).toBeChecked();
@@ -487,40 +487,40 @@ test.describe('GridActions', () => {
         await page.setContent(DATE_TREE_GRID);
         const grid = await new AgGrid(page).waitUntilLoaded();
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
-        await grid.actions().verifyFilter('Created', '2024');
-        await grid.actions().verifyFilter('Created', '2023');
+        await grid.filters().verify('Created', '2024');
+        await grid.filters().verify('Created', '2023');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // a value is still a whole word: 202 is in no cell as one
-        await expect(grid.actions().verifyFilter('Created', '202')).rejects.toThrow('has no value "202"');
+        await expect(grid.filters().verify('Created', '202')).rejects.toThrow('has no value "202"');
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
         await page.setContent(TABLE);
-        const actions = (await new AgGrid(page, 'grid.customers-table').waitUntilLoaded()).actions();
-        await actions.verifyColumnsVisible(['Name', 'Email']);
-        await expect(actions.filterButton('Name')).rejects.toThrow(
+        const grid = await new AgGrid(page, 'grid.customers-table').waitUntilLoaded();
+        await grid.columns().verifyVisible(['Name', 'Email']);
+        await expect(grid.filters().button('Name')).rejects.toThrow(
             'The grid locator file of the grid has no "headerFilterButton": its columns have no filter button',
         );
-        await expect(actions.resizeColumn('Name', 10)).rejects.toThrow(
+        await expect(grid.columns().resize('Name', 10)).rejects.toThrow(
             'has no "headerResize": its columns cannot be resized',
         );
     });
 
     test('rows: values, checkboxes and clicks in the rows matching', async ({ page }) => {
-        const actions = (await agGrid(page)).actions();
-        await actions.verifyValues(ada, 'Email', 'ada@example.com');
-        await expect(actions.verifyValues(ada, 'Email', 'alan@example.com')).rejects.toThrow(
+        const rows = (await agGrid(page)).rowActions();
+        await rows.verifyValues(ada, 'Email', 'ada@example.com');
+        await expect(rows.verifyValues(ada, 'Email', 'alan@example.com')).rejects.toThrow(
             '"Email" in the rows of the grid matching "Name" is "Ada Lovelace" shows "ada@example.com"',
         );
 
-        await actions.setChecked(ada, true);
-        await actions.verifyChecked(ada, true);
-        await actions.verifyChecked({ Name: 'Alan Turing' }, false);
-        await actions.setChecked(ada, false, 'Select');
-        await actions.verifyChecked(ada, false);
+        await rows.setChecked(ada, true);
+        await rows.verifyChecked(ada, true);
+        await rows.verifyChecked({ Name: 'Alan Turing' }, false);
+        await rows.setChecked(ada, false, 'Select');
+        await rows.verifyChecked(ada, false);
 
-        await actions.clickElement(ada, 'link', 'Email');
+        await rows.clickElement(ada, 'link', 'Email');
         await expect(page.locator("a[href='#ada']")).toHaveAttribute('data-clicked', 'yes');
-        await actions.clickCell({ Name: 'Alan Turing' }, 'Name');
+        await rows.clickCell({ Name: 'Alan Turing' }, 'Name');
     });
 });

@@ -80,7 +80,7 @@ export class PricePage extends PageComponent {
     /** Checks that the grid shows every header of {@link GRID_HEADERS}; fails once, naming all missing ones. */
     async verifyGridHeadersShown(): Promise<this> {
         const grid = await this.agGrid().waitUntilLoaded();
-        await grid.actions().verifyColumnsVisible(PricePage.GRID_HEADERS);
+        await grid.columns().verifyVisible(PricePage.GRID_HEADERS);
         return this;
     }
 

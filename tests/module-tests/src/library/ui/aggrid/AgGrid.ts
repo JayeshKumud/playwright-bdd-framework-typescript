@@ -1,6 +1,9 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { plainLocator } from '../../healing/HealingLocator';
-import { GridActions } from './GridActions';
+import { AgGridColumns } from './AgGridColumns';
+import { AgGridFilters } from './AgGridFilters';
+import { AgGridRowActions } from './AgGridRowActions';
+import { AgGridSorting } from './AgGridSorting';
 import { LocatorFile, PageElements } from '../locators/PageElements';
 
 /** AG Grid's locator file, the default. */
@@ -33,7 +36,8 @@ export type GridPick = string | GridContainer | undefined;
  * as their field's value; values compare by {@link sameValue} ("70" matches "70.00"). Lookups stay inside one grid,
  * and look once: look again after the grid refreshes. Selectors come from a grid locator file: AG Grid's by default;
  * a plain table works too with its own file (CustomersPage uses grid.customers-table).
- * What a test does to it (resize, filter, check, click) is in {@link GridActions}: `grid.actions()`.
+ * What a test does to it is in one class per part: `columns()` (shown, width, resize), `filters()`, `sorting()` and
+ * `rowActions()` (values, checkboxes, clicks).
  *
  * @example
  * const grid = await pages.price().agGrid().waitUntilLoaded();
@@ -120,9 +124,24 @@ export class AgGrid {
         return this.label;
     }
 
-    /** What a test does to this grid: resize, filter, check, click ({@link GridActions}). */
-    actions(): GridActions {
-        return new GridActions(this);
+    /** This grid's columns: shown, width, resize, min/max width ({@link AgGridColumns}). */
+    columns(): AgGridColumns {
+        return new AgGridColumns(this);
+    }
+
+    /** This grid's header filters ({@link AgGridFilters}). */
+    filters(): AgGridFilters {
+        return new AgGridFilters(this);
+    }
+
+    /** This grid's sorting ({@link AgGridSorting}). */
+    sorting(): AgGridSorting {
+        return new AgGridSorting(this);
+    }
+
+    /** What a test does to rows: check values, tick checkboxes, click cells or elements ({@link AgGridRowActions}). */
+    rowActions(): AgGridRowActions {
+        return new AgGridRowActions(this);
     }
 
     /** A column's header cell. */
