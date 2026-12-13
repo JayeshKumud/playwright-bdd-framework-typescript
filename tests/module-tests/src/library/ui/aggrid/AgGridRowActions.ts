@@ -53,9 +53,43 @@ export class AgGridRowActions {
      */
     async verifyRow(row: RowMatch): Promise<this> {
         const [[keyHeader, keyValue], ...checked] = Object.entries(row);
+        if (keyHeader.trim() === '') return this.verifyRowWhoseKeyColumnHasNoHeader(row);
         for (const [header, expected] of checked) {
             await this.verifyValues({ [keyHeader]: keyValue }, header, expected);
         }
+        return this;
+    }
+
+    /**
+     * ONE ROW, WHEN THE COLUMN THAT NAMES THE ROW HAS NO HEADER TEXT. {@link verifyRow} finds a row by a column's
+     * header, so it cannot use a column whose header is empty (columns are found by their header text). Here the
+     * first entry has no column name (a Cucumber table whose top-left cell is empty), so the row is found the other
+     * way round: the row showing every other value is found, and it must show the first value somewhere.
+     * {@link verifyRow} calls this for such a row, so steps need not choose. If the first value is empty too, the row
+     * showing the other values is enough.
+     *
+     * The other values should pick out one row: if two rows show them all, one showing the first value is enough.
+     * An empty value matches an empty cell or "-" ({@link EMPTY_CELL}).
+     *
+     * @throws Error if no row shows the other values, or that row does not show the first value
+     *
+     * @example
+     * // the Item column has no header: the row whose Header1 is 100 and Header2 is 20 must show Item A
+     * await grid.rowActions().verifyRowWhoseKeyColumnHasNoHeader({ '': 'Item A', Header1: '100', Header2: '20' });
+     * // as a Cucumber table, for "the grid displays row details"
+     * //   |        | Header1 | Header2 |
+     * //   | Item A | 100     | 20      |
+     * //   | Item B | 20      | -       |
+     */
+    async verifyRowWhoseKeyColumnHasNoHeader(row: RowMatch): Promise<this> {
+        const [[, key], ...rest] = Object.entries(row);
+        const values: RowMatch = Object.fromEntries(rest);
+        const found = await this.grid.rows(values); // fails if no row shows all of them
+        if (key.trim() === '') return this; // no name to look for: the row showing the values is enough
+        await expect(
+            found.getByText(key, { exact: true }).first(),
+            `"${key}" in the row of ${this.grid.name()} where ${describeMatch(values)}`,
+        ).toBeVisible();
         return this;
     }
 

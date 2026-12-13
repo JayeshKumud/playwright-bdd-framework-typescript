@@ -528,3 +528,42 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         await rows.clickCell({ Name: 'Alan Turing' }, 'Name');
     });
 });
+
+/** A grid whose Item column has no header text and which shows "-" for no value; Item B has two rows. */
+const ITEMS = `
+  <div class="ag-root-wrapper">
+    <div class="ag-header">
+      <div class="ag-header-cell" col-id="item"><span class="ag-header-cell-text"></span></div>
+      <div class="ag-header-cell" col-id="h1"><span class="ag-header-cell-text">Header1</span></div>
+      <div class="ag-header-cell" col-id="h2"><span class="ag-header-cell-text">Header2</span></div>
+    </div>
+    <div class="ag-center-cols-container">
+      <div class="ag-row" row-index="0"><div class="ag-cell" col-id="item">Item A</div>
+        <div class="ag-cell" col-id="h1">100</div><div class="ag-cell" col-id="h2">20</div></div>
+      <div class="ag-row" row-index="1"><div class="ag-cell" col-id="item">Item B</div>
+        <div class="ag-cell" col-id="h1">20</div><div class="ag-cell" col-id="h2">-</div></div>
+      <div class="ag-row" row-index="2"><div class="ag-cell" col-id="item">Item B</div>
+        <div class="ag-cell" col-id="h1"></div><div class="ag-cell" col-id="h2">200</div></div>
+    </div>
+  </div>`;
+
+test.describe('AgGrid rows with a headerless first column', () => {
+    test('an empty top-left cell finds each row by its other values; empty and "-" are the same', async ({ page }) => {
+        await page.setContent(ITEMS);
+        const rows = (await new AgGrid(page).waitUntilLoaded()).rowActions();
+        // |        | Header1 | Header2 |   as table.hashes() gives it: the empty cells are ""
+        // | Item A | 100     | 20      |
+        // | Item B | 20      |         |
+        // | Item B | -       | 200     |
+        await rows.verifyRow({ '': 'Item A', Header1: '100', Header2: '20' });
+        await rows.verifyRow({ '': 'Item B', Header1: '20', Header2: '' });
+        await rows.verifyRow({ '': 'Item B', Header1: '-', Header2: '200' });
+        await rows.verifyRow({ '': '', Header1: '20', Header2: '-' }); // no item: the row is enough
+
+        await expect(rows.verifyRow({ '': 'Item A', Header1: '20', Header2: '' })).rejects.toThrow(
+            '"Item A" in the row of the grid where "Header1" is "20" and "Header2" is ""',
+        );
+        await expect(rows.verifyRow({ '': 'Item A', Header1: '100', Header2: '' })).rejects.toThrow(); // shows 20
+        await expect(rows.verifyRow({ '': 'Item B', Header1: '20', Header2: '5' })).rejects.toThrow(); // shows -
+    });
+});

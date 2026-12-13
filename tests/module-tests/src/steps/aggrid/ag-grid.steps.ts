@@ -44,7 +44,7 @@ import { expect, Then, When } from '../../fixtures/test';
  *
  *   Then in the grid rows matching, "Header2" is "Header2Value"
  *     | Header1 | Header1Value |
- *   Then the grid rows show                                 (first column finds each row, the others are checked)
+ *   Then the grid displays row details                      (first column finds each row, the others are checked)
  *     | Header1      | Header2      |
  *     | Header1Value | Header2Value |
  *   Then the grid rows by "Header1" show                    (the same, with a blank top-left cell)
@@ -209,13 +209,13 @@ Then(
 // Several rows, several columns: each table row is checked by rowActions().verifyRow, where its first column finds
 // the grid row and every other column must show its value. Stops at the first difference.
 //
-//   Then the grid rows show
+//   Then the grid displays row details
 //     | Header1 | Header2 | Header3 |
 //     | Item A  | 100     | 20      |
 //     | Item B  | 20      | 200     |
 //
 // The row whose Header1 is Item A must show 100 in Header2 and 20 in Header3; the Item B row 20 and 200.
-Then('the grid rows show', async ({ windows, data }, table: DataTable) => {
+Then('the grid displays row details', async ({ windows, data }, table: DataTable) => {
     const current = await currentGrid(windows, data);
     const grid = await current.grid.waitUntilLoaded();
     for (const row of table.hashes()) {
@@ -226,7 +226,7 @@ Then('the grid rows show', async ({ windows, data }, table: DataTable) => {
     }
 });
 
-// Like "the grid rows show", for a table whose top-left cell is empty: `keyHeader` is the grid column the first
+// Like "the grid displays row details", for a table whose top-left cell is empty: `keyHeader` is the grid column the first
 // table column finds rows by. Each table row is checked by rowActions().verifyRow.
 //
 //   Then the grid rows by "Item" show

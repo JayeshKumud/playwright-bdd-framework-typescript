@@ -9,7 +9,7 @@ import { expect, Then, When } from '../../fixtures/test';
 //   When I check the Price grid rows matching
 //     | Status | Open |
 //   Then in the Price grid rows matching, "Range" contains "TESTRANGE"
-//   Then the Price grid rows show
+//   Then the Price grid displays row details
 //     | Header1 | Header2 |
 //     | Item A  | 100     |
 //   When I check "Unique" in the Price grid rows with a "PRICE1" Price div for the units
@@ -83,18 +83,18 @@ Then(
 // Several Price grid rows, several columns: each table row is checked by rowActions().verifyRow, where its first
 // column finds the grid row and every other column must show its value. Stops at the first difference.
 //
-//   Then the Price grid rows show
+//   Then the Price grid displays row details
 //     | Header1 | Header2 | Header3 |
 //     | Item A  | 100     | 20      |
 //     | Item B  | 20      | 200     |
 //
 // The row whose Header1 is Item A must show 100 in Header2 and 20 in Header3; the Item B row 20 and 200.
-Then('the Price grid rows show', async ({ pages }, table: DataTable) => {
+Then('the Price grid displays row details', async ({ pages }, table: DataTable) => {
     const grid = await pages.price().agGrid().waitUntilLoaded();
     for (const row of table.hashes()) await grid.rowActions().verifyRow(row);
 });
 
-// Like "the Price grid rows show", for a table whose top-left cell is empty: `keyHeader` is the Price grid column
+// Like "the Price grid displays row details", for a table whose top-left cell is empty: `keyHeader` is the Price grid column
 // the first table column finds rows by.
 //
 //   Then the Price grid rows by "Item" show

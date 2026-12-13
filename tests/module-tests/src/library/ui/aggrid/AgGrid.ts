@@ -413,14 +413,23 @@ export function describeMatch(match: RowMatch): string {
         .join(' and ');
 }
 
+/** What the grid shows in a cell with no value; compared as "" (empty). */
+export const EMPTY_CELL = '-';
+
 /**
- * Whether a cell's value is the expected one: same text (whitespace collapsed), or same number ("70" = "70.00").
+ * Whether a cell's value is the expected one: same text (whitespace collapsed), or same number ("70" = "70.00"). An
+ * empty expected value (an empty Cucumber table cell) matches only an empty cell: '', spaces, or {@link EMPTY_CELL}
+ * ("-", how the grid shows no value); a cell showing anything else does not match.
  *
  * @example
  * sameValue('70.00', '70');   // true
+ * sameValue('-', '');         // true
  */
 export function sameValue(actual: string, expected: string): boolean {
-    const norm = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const norm = (s: string) => {
+        const text = (s ?? '').replace(/\s+/g, ' ').trim();
+        return text === EMPTY_CELL ? '' : text;
+    };
     const number = (s: string) =>
         /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
     const a = norm(actual);
@@ -448,7 +457,10 @@ function scanCells(
     cells: Element[],
     { rootSelector, rowSelector, want }: { rootSelector: string; rowSelector: string; want: string | null },
 ): ScannedCell[] {
-    const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const norm = (s: string | null) => {
+        const text = (s ?? '').replace(/\s+/g, ' ').trim();
+        return text === '-' ? '' : text; // '-' is EMPTY_CELL (this code runs in the page, so it cannot import it)
+    };
     const number = (s: string) =>
         /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
     const target = norm(want);
