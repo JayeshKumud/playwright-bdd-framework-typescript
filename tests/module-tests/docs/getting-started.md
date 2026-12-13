@@ -54,7 +54,7 @@ How one line of a scenario runs:
 
 ```mermaid
 flowchart LR
-    F["Feature line<br/>When I search the items page for that item"] --> S["Step definition<br/>src/steps/ui/items.steps.ts"]
+    F["Feature line<br/>When I search the items page for that item"] --> S["Step definition<br/>src/steps/sample/items.steps.ts"]
     S --> D["data<br/>(what earlier steps stored)"]
     S --> P["Page object<br/>pages.items().search(name)"]
     P --> L["Locators<br/>in the page object"]
@@ -173,7 +173,7 @@ useful).
 
 ## 7. Write a step
 
-When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/ui/items.steps.ts` for
+When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/sample/items.steps.ts` for
 the items page, and so on). A step is a function:
 
 ```ts
@@ -395,7 +395,7 @@ More in [api.md](api.md).
 
 ### Putting it together: the orders steps
 
-`src/steps/ui/orders.steps.ts`, using the page, the client and the key from above:
+`src/steps/sample/orders.steps.ts`, using the page, the client and the key from above:
 
 ```ts
 import { Keys } from '../../core/keys';

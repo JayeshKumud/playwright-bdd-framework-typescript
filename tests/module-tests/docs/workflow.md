@@ -58,10 +58,10 @@ GLUE          │ src/fixtures/test.ts: fixtures (one set per scenario), Given /
 FRAMEWORK     │ src/pages/               │  │ src/api/                 │  │ src/core/                │
               │ page objects, Pages,     │  │ ItemsApi, ApiClient      │  │ ScenarioState + Keys     │
               │ WindowNavigator          │  │ (the "api" fixture),     │  │ (data between steps),    │
-              │ src/ui/                  │  │ ApiLog: sends,           │  │ Cleanup, unique,         │
+              │ src/library/ui/          │  │ ApiLog: sends,           │  │ Cleanup, unique,         │
               │ PageElements,            │  │ logs and attaches        │  │ variables, log,          │
-              │ AgGrid              │  │ each call                │  │ RequestTemplate          │
-              │ src/healing/             │  └──────────────────────────┘  └──────────────────────────┘
+              │ AgGrid                   │  │ each call                │  │ RequestTemplate          │
+              │ src/library/healing/     │  └──────────────────────────┘  └──────────────────────────┘
               │ self-healing             │
               └──────────────────────────┘
                             │ Locator                     │ context.request (same
@@ -84,7 +84,7 @@ REPORTING     │ src/reporting/: ExtentReporter, SummaryReporter, HealingReport
 | Specification | `features/` | what is tested, in Gherkin, with tags for selection and execution mode | code |
 | Runner | `playwright.config.ts`, `src/config/`, `.features-gen/` | where features and steps are, workers, retries, timeouts, browser options, reporters; the generated tests | test logic |
 | Glue | `src/fixtures/test.ts`, `src/steps/` | creates what a scenario uses (fixtures) and cleans it up; turns each Gherkin line into calls | selectors, URLs, HTTP details |
-| Framework: GUI | `src/pages/`, `src/ui/`, `src/healing/` | page objects per window, locator files by name, windows, grids, self-healing locators | Gherkin |
+| Framework: GUI | `src/pages/`, `src/library/ui/`, `src/library/healing/` | page objects per window, locator files by name, windows, grids, self-healing locators | Gherkin |
 | Framework: API | `src/api/` | API clients on the scenario's `context.request`; `ApiLog` sends, logs and attaches each call | page actions |
 | Framework: data | `src/core/` | data shared between steps (`ScenarioState` + `Keys`), clean-up, unique names, `${variables}`, the logger, request templates | |
 | Reporting | `src/reporting/` | the Extent-style report, the run summary, the healing report, publishing | |
@@ -206,7 +206,7 @@ sequential                                       ██ ██ ██   (alone, 
                                 │
                                 ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ b. Before hooks whose tags match (steps/ui/common.steps.ts)  │
+│ b. Before hooks whose tags match (steps/common/common.steps.ts)  │
 │    @windows: skip unless REAL_APP=true, open home, sign in   │ ── skipped ──► (g)
 │    @klm / @gsn: skip unless their URL is set                 │
 └──────────────────────────────────────────────────────────────┘
@@ -323,7 +323,7 @@ sequential                                       ██ ██ ██   (alone, 
 | `Pages`, `PageComponentFactory` | `src/pages/Pages.ts`, `src/pages/PageComponentFactory.ts` | one page object per type and scenario; [page-objects.md](page-objects.md) |
 | page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `agGrid()`, `window()` |
 | `PageElements` | `src/library/ui/locators/PageElements.ts`, `src/pages/locators/grid.*.json` | the grids' locator files, found by name; [locators.md](locators.md) |
-| healing | `src/healing/` | [healing.md](healing.md) |
+| healing | `src/library/healing/` | [healing.md](healing.md) |
 | grids | `src/library/ui/aggrid/AgGrid.ts` | `windows.current().agGrid()`; [multiple-grids.md](multiple-grids.md) |
 
 ## 6. Inside an API step

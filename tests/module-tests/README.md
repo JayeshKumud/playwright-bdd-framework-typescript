@@ -75,13 +75,18 @@ tests/module-tests/
 ├── features/                     Gherkin, by area: ui/ api/ e2e/ windows/ (real application)
 ├── src/
 │   ├── fixtures/test.ts          test.extend: every fixture, Given/When/Then, step screenshot hook
-│   ├── steps/                    step definitions, by area
-│   ├── pages/                    page objects, one folder per module; Pages, Window, grids (the lists)
-│   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
+│   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, sample, modules
+│   ├── pages/                    page objects, one folder per module; PageComponent, Pages (the lists), GenericPage
+│   │   ├── components/           shared(): Help, Dropdown, FilterDropdown, Buttons, Loading
+│   │   ├── window/               Window, WindowNavigator
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
-│   ├── ui/                       AgGrid (finds and reads grids), GridActions (acts on them), PageElements
-│   ├── api/                      API clients (ItemsApi) and the scenario's API log
-│   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
+│   ├── library/                  the parts that know nothing of the application
+│   │   ├── ui/aggrid/            AgGrid (finds and reads grids): columns(), filters(), sorting(), rowActions()
+│   │   ├── ui/locators/          PageElements (reads the locator files)
+│   │   ├── ui/browser/           maximize
+│   │   ├── api/                  ApiClient and the scenario's API log
+│   │   └── healing/              self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
+│   ├── api/                      the application's API clients (ItemsApi)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
 │   ├── core/                     ScenarioState + typed keys, Cleanup, unique names, ${variables}
 │   └── config/env.ts             typed settings from env/*.env
@@ -147,11 +152,12 @@ await grid.columnValues('Name');
 ```
 
 Every function returns all matching rows; add `.first()` or `.nth(i)` for one of them. What a test does to a grid
-(resize, filter, check, click) is in `grid.actions()`, a `GridActions`:
+is one class per part: `grid.columns()` (shown, width, resize), `grid.filters()`, `grid.sorting()` and
+`grid.rowActions()` (values, checkboxes, clicks):
 
 ```ts
-await grid.actions().resizeColumn('Name', 20);
-await grid.actions().setChecked({ Item: 'Item A' }, true);
+await grid.columns().resize('Name', 20);
+await grid.rowActions().setChecked({ Item: 'Item A' }, true);
 ```
 
 `locators/grid.ag-grid.json` is for AG Grid. `grid.items-table.json` shows how to describe a plain HTML table.

@@ -32,9 +32,9 @@ Folders are lowercase nouns, in the plural when they hold many things of a kind 
 
 | Folder | What goes there | Named after |
 |---|---|---|
-| `src/pages/<module>/` | page objects | the module: `fe-module/`, `klm/`, `module01/`, `sample/`; what the modules share: `shared/` ([page-objects.md](page-objects.md#where-the-files-are)) |
-| `src/ui/` | the framework's UI building blocks | — |
-| `src/steps/<layer>/` | step definitions | the layer: `api/`, `ui/`, `core/` (steps that are neither) |
+| `src/pages/<module>/` | page objects | the module: `fe-module/`, `klm/`, `module01/`, `sample/`; what the modules share: `components/`, `window/` ([page-objects.md](page-objects.md#where-the-files-are)) |
+| `src/library/` | the framework's building blocks: `ui/` (`aggrid/`, `locators/`, `browser/`), `api/`, `healing/` | what they work on |
+| `src/steps/<area>/` | step definitions | the area: `common/`, `aggrid/`, `api/`, `data/`, `fe-module/`, `sample/`, `modules/` |
 | `features/<layer>/` | feature files | the layer or test type: `api/`, `ui/`, `e2e/`, `windows/` (the real application) |
 | `testdata/requests/` | request templates | — |
 
@@ -47,7 +47,7 @@ rather than `src/pages/module01/`.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `HomePage.ts` (`class HomePage`), `Window.ts` (`enum Window`), `CommonActions.ts` (`const CommonActions`) |
+| its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `HomePage.ts` (`class HomePage`), `Window.ts` (`enum Window`) |
 | it holds functions, settings or several small exports | `lowercase.ts`, one word if it can be | `env.ts`, `urls.ts`, `log.ts`, `keys.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, the area in kebab-case | `common.steps.ts`, `test-data.steps.ts` |
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |

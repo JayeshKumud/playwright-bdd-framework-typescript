@@ -104,8 +104,8 @@ the same `ScenarioState`:
 
 ```gherkin
 Given an item named "Ada Lovelace" exists                       # steps/api/items.steps.ts
-When I search the items page for that item                 # steps/ui/items.steps.ts
-Then the results show only that item with status "active"      # steps/ui/items.steps.ts
+When I search the items page for that item                 # steps/sample/items.steps.ts
+Then the results show only that item with status "active"      # steps/sample/items.steps.ts
 ```
 
 ```ts

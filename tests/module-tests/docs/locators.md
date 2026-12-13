@@ -4,7 +4,7 @@ Elements are found in one of two ways:
 
 | | Where the locators are | Used by |
 |---|---|---|
-| [In the page object](#locators-in-page-objects), with Playwright's own methods | `this.page.getByRole(...)` in the class | every page object, and `SharedElements` |
+| [In the page object](#locators-in-page-objects), with Playwright's own methods | `this.page.getByRole(...)` in the class | every page object, and the shared components (`pages/components/`) |
 | [In a JSON locator file](#locators-in-json-files), looked up by name | `src/pages/locators/grid.<kind>.json` | the grids only (`AgGrid`) |
 
 Page object locators heal themselves ([healing.md](healing.md)); grid locators never do. Steps never see either:
@@ -51,8 +51,8 @@ export class SignInPage extends PageComponent {
 - **`this.plainPage`** for elements that may legitimately be missing (an error message, result rows, a banner that
   comes and goes): a heal there could find a look-alike and make a check pass that should fail. Counts, `not.`
   checks and "hidden" checks never heal on `this.page` either.
-- **Values are parameters**: where a locator file has a placeholder (`textButton` with `TEXT`), the method takes the
-  value (`textButton(text)`). Each value is its own element for healing, so `textButton('Admin')` never heals to
+- **Values are parameters**: where a locator file has a placeholder (`text` with `TEXT`), the method takes the
+  value (`buttons().text(text)`). Each value is its own element for healing, so `text('Admin')` never heals to
   the "Log Out" button.
 - **Keep it short: one call, two at most.** `getByRole('button', { name: 'Search Data', exact: true })` rather than
   `locator(...).and(...).filter(...)`. A second call is for scoping: the input inside the dropdown with a label,
@@ -65,8 +65,8 @@ export class SignInPage extends PageComponent {
 - **Elements inside an iframe** (`this.page.frameLocator(...)`) work, but do not heal: healing scans the main frame.
 - **Typos are type errors**: `npm run bdd:typecheck` checks every locator, unlike element names in a locator file.
 
-Other classes that are not page objects (like `SharedElements`) get the same with
-`healingPage(page, 'SharedElements')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
+Other classes that are not page objects (like the shared components in `pages/components/`) get the same with
+`healingPage(page, 'Buttons')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
 ## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
 (`grid.ag-grid.json`, `grid.customers-table.json`), which [`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) reads with

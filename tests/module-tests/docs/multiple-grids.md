@@ -15,7 +15,7 @@ They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
 
 The scenario has a **current window**: the one it last opened or switched to
 ([`WindowNavigator`](../src/pages/window/WindowNavigator.ts)). Every general grid step of
-[`grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts) works on the grid of that window, `windows.current().agGrid()`,
+[`ag-grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts) works on the grid of that window, `windows.current().agGrid()`,
 so to work on another window's grid, switch to it first:
 
 ```gherkin
@@ -72,7 +72,7 @@ const grid = await windows.current().agGrid().waitUntilLoaded();              //
 
 const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // or keep the page object
 await price.verifyGridHeadersShown();
-await (await price.agGrid().waitUntilLoaded()).actions().setChecked({ Item: 'Item A' }, true);
+await (await price.agGrid().waitUntilLoaded()).rowActions().setChecked({ Item: 'Item A' }, true);
 ```
 
 In your own steps or page objects, `pages.price().agGrid()` always means the Price window's grid, whichever window is
@@ -104,7 +104,7 @@ When('the Price grid shows all its headers', async ({ pages }) => {
     await pages.price().verifyGridHeadersShown();                                   // the Price window's grid
 });
 
-await (await pages.price().agGrid().waitUntilLoaded()).actions().verifyColumnsVisible(PricePage.GRID_HEADERS);
+await (await pages.price().agGrid().waitUntilLoaded()).columns().verifyVisible(PricePage.GRID_HEADERS);
 await (await pages.home().agGrid().waitUntilLoaded()).columnValues('Name');      // the Home window's grid
 ```
 
@@ -168,7 +168,7 @@ picked grid.
 | `When I use the grid in "itemsGrid"` | picks the grid in an element of the window: `itemsGrid` is a locator property of the current window's page object ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
 | `When I use the only grid` | goes back to the window's single grid (clears a column or a container choice) |
 
-All are in [`grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
+All are in [`ag-grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
 `AgGrid` created for **that window** is the picked grid:
 
 - the Price grid steps ([`price.steps.ts`](../src/steps/fe-module/price.steps.ts)): `the Price grid is loaded`, `I check

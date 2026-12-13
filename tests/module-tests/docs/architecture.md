@@ -39,7 +39,7 @@ flowchart TB
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · AgGrid · GridActions"]
+        PG["pages/<br/>ItemsPage · PricePage · components/ · window/<br/>library/healing/: HealingPage<br/>library/ui/: PageElements · AgGrid"]
         LOC["pages/locators/grid.*.json"]
         API["api/<br/>ItemsApi · ApiLog"]
         ENV["config/env.ts"]
@@ -73,7 +73,7 @@ flowchart TB
 | Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `BeforeStep` data table, the `AfterStep` screenshot |
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
-| GUI                | `src/pages/`, `src/ui/`     | page objects by module, locator files, windows; the building blocks in `src/ui/` (page-objects.md) |
+| GUI                | `src/pages/`, `src/library/` | page objects by module, locator files, windows; the building blocks in `src/library/ui/` (page-objects.md) |
 | API                | `src/api/`                  | API clients on `context.request`, the API call log                                   |
 | Config             | `src/config/env.ts`, `env/` | typed settings from env files and environment variables                              |
 
@@ -129,13 +129,20 @@ classDiagram
         +values(match, targetHeader)
         +elements(match, type, targetHeader)
         +columnValues(header)
-        +actions() GridActions
+        +columns() AgGridColumns
+        +filters() AgGridFilters
+        +sorting() AgGridSorting
+        +rowActions() AgGridRowActions
     }
-    class GridActions {
-        +verifyColumnsVisible(headers)
-        +resizeColumn(header, by)
-        +filterButton(header)
-        +verifyFilters(columns)
+    class AgGridColumns {
+        +verifyVisible(headers)
+        +resize(header, by)
+    }
+    class AgGridFilters {
+        +button(header)
+        +verifyAll(columns)
+    }
+    class AgGridRowActions {
         +setChecked(match, checked)
         +clickElement(match, type, targetHeader)
     }
@@ -151,7 +158,9 @@ classDiagram
     WindowNavigator --> PageComponent : current page
     ItemsPage --> AgGrid
     AgGrid --> PageElements
-    GridActions --> AgGrid
+    AgGridColumns --> AgGrid
+    AgGridFilters --> AgGrid
+    AgGridRowActions --> AgGrid
 ```
 
 ## Workflow: what happens on `npm run bdd:test`
@@ -205,7 +214,7 @@ sequenceDiagram
 3. **Wiring.** When a hook or step needs a fixture, Playwright creates it and everything it depends on, once per
    scenario. `browser` is created once per worker.
 4. **Before.** `Before` hooks whose tags match run: `@windows` skips unless `REAL_APP=true`, then opens the home
-   page and signs in; `@klm` / `@gsn` skip unless their URL is set (`steps/ui/common.steps.ts`).
+   page and signs in; `@klm` / `@gsn` skip unless their URL is set (`steps/common/common.steps.ts`).
 5. **Steps.** Steps call page objects and API clients, and store what later steps need in
    `data`. After each step the `AfterStep` hook screenshots the current window, if a page is open.
 6. **After.** `After` hooks run. Then the fixtures are torn down, newest first and never before what they depend

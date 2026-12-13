@@ -20,7 +20,7 @@ exactly what to fix. The [worked examples](#worked-examples) show how it scores.
 | [`healing/FingerprintStore.ts`](../src/library/healing/FingerprintStore.ts) | The baseline of the environment, [`healing/fingerprints.dev-z.json`](../healing/fingerprints.dev-z.json) or [`fingerprints.kt-1.json`](../healing/fingerprints.kt-1.json): read by every worker, merged after the run. |
 | [`healing/HealEvent.ts`](../src/library/healing/HealEvent.ts) | The record of one heal: element, where it is written, old and new selector, score, runner-up score, URL, time, scenario. |
 | [`reporting/HealingReporter.ts`](../src/reporting/HealingReporter.ts) | Writes the healing report and merges the run's fingerprints into the baseline. |
-| [`steps/ui/healing.steps.ts`](../src/steps/common/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
+| [`steps/common/healing.steps.ts`](../src/steps/common/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
 
 ## Configuration
 
@@ -47,7 +47,7 @@ readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none
 ```
 
 - **Key:** `<page class> > <locator code>`: `CustomersPage > locator('#search-input')`. The value of a method is in
-  the code, so `textButton('Admin')` and `textButton('Log Out')` are two elements, each with its own fingerprint,
+  the code, so `buttons().text('Admin')` and `buttons().text('Log Out')` are two elements, each with its own fingerprint,
   and a heal never returns another option. The key follows the code: change a locator (or the value passed to it)
   and it starts over without a baseline; the next passing run captures it. The old one stays in
   the baseline until removed.

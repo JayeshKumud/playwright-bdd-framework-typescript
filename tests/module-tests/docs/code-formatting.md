@@ -57,7 +57,7 @@ they only apply to the framework's files, not to the application's.
 | `/healing/` | the self-healing baseline, written by the framework in its own format; formatting it would make every run show a diff |
 | `*.md` | the docs keep their hand-made tables and line breaks |
 
-The leading `/` matters: `/healing/` is only the top-level `healing/` folder. Without it, `src/healing/` (the
+The leading `/` matters: `/healing/` is only the top-level `healing/` folder. Without it, `src/library/healing/` (the
 healing engine) would be skipped too.
 
 ### `.editorconfig`: indentation while you type

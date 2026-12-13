@@ -15,13 +15,14 @@ When('I search the items page for that item', async ({ pages, data }) => {
 ## Where the files are
 
 `src/pages/` holds the application's page objects, one folder per module, and the three lists you edit when you
-add something. The framework parts that know nothing of the application are in `src/ui/`.
+add something. The framework parts that know nothing of the application are in `src/library/`.
 
 | Where | What | Files |
 |---|---|---|
-| `src/ui/` | the framework's building blocks, for any page | `AgGrid` (finds and reads data grids), `GridActions` (acts on them) and `PageElements`, which reads its locator files |
-| `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `Window` (every window and its page object) |
-| `src/pages/shared/` | what the application's windows share | `SharedElements` (dropdown, help), `CommonActions` (help, shortcuts, log out), `WindowNavigator` (switching between windows), `GenericPage` (a window with no page object of its own) |
+| `src/library/ui/` | the framework's building blocks, for any page | `aggrid/`: `AgGrid` (finds and reads data grids) with `AgGridColumns`, `AgGridFilters`, `AgGridSorting` and `AgGridRowActions` (act on them); `locators/`: `PageElements`, which reads its locator files; `browser/`: `maximize` |
+| `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `GenericPage` (a window with no page object of its own) |
+| `src/pages/components/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Help` (button, open), `Dropdown` (button, option, select), `FilterDropdown` (input, open, value), `Buttons` (text, keyboard shortcuts, log out), `Loading` (waitUntilReady) |
+| `src/pages/window/` | the windows | `Window` (every window and its page object), `WindowNavigator` (switching between windows) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
 | `src/pages/module01/`, `src/pages/module02/` | dev-z's front-end modules (FE_MODULE01, FE_MODULE02) | `Module01Page`, `Module02Page`, and the module's next pages |
@@ -35,7 +36,7 @@ Playwright's own methods on `this.page`: every `getBy*()` and
 `locator()` on it, and everything chained on them, heals itself ([locators.md](locators.md#locators-in-page-objects),
 [healing.md](healing.md)). Elements that may legitimately be missing go on `this.plainPage`, which never heals.
 [`HomePage`](../src/pages/fe-module/HomePage.ts), [`PricePage`](../src/pages/fe-module/PricePage.ts),
-[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedElements`](../src/pages/components/SharedElements.ts)
+[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedComponents`](../src/pages/components/SharedComponents.ts)
 are written this way, with one locator call each, two at most. `UniquePage` starts with an example property for
 almost every locator method and chain, for reference:
 
@@ -64,7 +65,7 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `window()` | the Playwright `Page` the page object works on (the plain one) |
 | `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
-| `shared()` | the shared elements of its window ([`SharedElements`](../src/pages/components/SharedElements.ts)) |
+| `shared()` | the shared components of its window ([`SharedComponents`](../src/pages/components/SharedComponents.ts)): `help()`, `dropdown()`, `filterDropdown(label)`, `buttons()`, `loading()` |
 | `agGrid(column?)`, `agGridIn(container)` | its data grid (AG Grid; override `agGrid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
@@ -114,7 +115,7 @@ order:
 |---|---|---|
 | 1 | `toHaveTitle(TITLE)` | the wrong page, or the old page still showing (when the title changes) |
 | 2 | one element only this page has, `toBeVisible()` | the old screen still showing when the title stays the same |
-| 3 | [`SharedElements.waitUntilReady()`](../src/pages/components/SharedElements.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+| 3 | [`Loading.waitUntilReady()`](../src/pages/components/Loading.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
 
 Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
 visible either, so only step 2 proves the new screen is there. Each wait lasts up to `GUI_OPEN_TIMEOUT_MS`, and passes
@@ -128,7 +129,7 @@ It works whichever way the next page opens:
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` |
 
-**The loading indicators** are `LOADING_INDICATORS` in [`SharedElements`](../src/pages/components/SharedElements.ts): one
+**The loading indicators** are `Loading.INDICATORS` in [`Loading`](../src/pages/components/Loading.ts): one
 selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`,
 `.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
 loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
@@ -273,8 +274,8 @@ is also its title.
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
 `switchToWindow` opens a window: it checks the current page
-(`verifyDisplayed()`), then [`SharedElements.selectDropdownOption`](../src/pages/components/SharedElements.ts) clicks
-the dropdown button and the option (`dropdownButton()` and `dropdownOption()`; if the list
+(`verifyDisplayed()`), then [`Dropdown.select`](../src/pages/components/Dropdown.ts) clicks
+the dropdown button and the option (`button()` and `option()`; if the list
 closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
 the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/window/Window.ts)) on the new window,
@@ -315,7 +316,7 @@ The pages of the real application:
 |---|---|---|
 | [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `agGrid()` |
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
-| [`CommonActions`](../src/pages/components/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
+| [`SharedComponents`](../src/pages/components/SharedComponents.ts) | `shared().help().open()`, `shared().buttons().openKeyboardShortcuts()`, `shared().buttons().logout()` | help, keyboard shortcuts, log out; the current window stays the same |
 
 [`UniquePage`](../src/pages/fe-module/UniquePage.ts) is the Unique window. Its locators are written in the class;
 the properties at its top are examples of almost every locator method, to copy from.
@@ -400,40 +401,44 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `elements(match, type)` | the elements of a type anywhere in those rows: `checkbox`, `radio`, `button`, `link`, `input`, `dropdown`, `image`, or a CSS selector |
 | `elements(match, type, targetHeader)` | the same, in column `targetHeader` |
 
-### Acting on a grid: `GridActions`
+### Acting on a grid: `columns()`, `filters()`, `sorting()`, `rowActions()`
 
 `AgGrid` finds a grid and reads it. What a test **does** to it, and the checks that go with that, are in
-[`GridActions`](../src/library/ui/aggrid/GridActions.ts): `grid.actions()` gives them for the same grid, with its own locator file.
+one class per part, each for the same grid with its own locator file: `grid.columns()`
+([`AgGridColumns`](../src/library/ui/aggrid/AgGridColumns.ts)), `grid.filters()`
+([`AgGridFilters`](../src/library/ui/aggrid/AgGridFilters.ts)), `grid.sorting()`
+([`AgGridSorting`](../src/library/ui/aggrid/AgGridSorting.ts)) and `grid.rowActions()`
+([`AgGridRowActions`](../src/library/ui/aggrid/AgGridRowActions.ts)).
 
 ```ts
 const grid = await pages.items().agGrid().waitUntilLoaded();
-await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);       // fails once, naming every missing column
-await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks it got wider
-await (await grid.actions().filterButton('Header1')).click();
-await grid.actions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
-await grid.actions().setChecked({ Header1: 'Header1Value' }, true);       // checks, and verifies it
-await grid.actions().verifyChecked({ Header1: 'Header1Value' }, true);
-await grid.actions().clickCell({ Header1: 'Header1Value' }, 'Header3');
-await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'); // in the first matching row
+await grid.columns().verifyVisible(['Header1', 'Header2']);             // fails once, naming every missing column
+await grid.columns().resize('Header1', 20);                             // drags the handle, checks it got wider
+await (await grid.filters().button('Header1')).click();
+await grid.rowActions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
+await grid.rowActions().setChecked({ Header1: 'Header1Value' }, true);   // checks, and verifies it
+await grid.rowActions().verifyChecked({ Header1: 'Header1Value' }, true);
+await grid.rowActions().clickCell({ Header1: 'Header1Value' }, 'Header3');
+await grid.rowActions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'); // in the first matching row
 ```
 
 | Function | Does |
 |---|---|
-| `verifyColumnsVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
-| `columnWidth(header)` | the column's width in px |
-| `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks it is then wider (or narrower) than before, by any amount; returns `{ before, after }` |
-| `resizeColumns(byHeader)` | the same for several columns (`{ Header1: 100, Header2: -20 }`), each by its own px; fails once, naming every failure |
-| `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
-| `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
-| `verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
-| `sortColumn(header, direction)` | clicks the header until the column is sorted `'asc'` or `'desc'` |
-| `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
-| `verifySorting(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
-| `filterButton(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
-| `verifyFilter(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, then puts the filter back and closes it |
-| `verifyFilters(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
-| `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
-| `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
+| `columns().verifyVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
+| `columns().width(header)` | the column's width in px |
+| `columns().resize(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks it is then wider (or narrower) than before, by any amount; returns `{ before, after }` |
+| `columns().resizeAll(byHeader)` | the same for several columns (`{ Header1: 100, Header2: -20 }`), each by its own px; fails once, naming every failure |
+| `columns().resize(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
+| `columns().verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
+| `columns().verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
+| `sorting().sort(header, direction)` | clicks the header until the column is sorted `'asc'` or `'desc'` |
+| `sorting().verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
+| `sorting().verify(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
+| `filters().button(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
+| `filters().verify(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, then puts the filter back and closes it |
+| `filters().verifyAll(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
+| `rowActions().verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
+| `rowActions().setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
 | `verifyChecked(match, checked)` | every matching row's checkbox is checked, or not |
 | `clickCell(match, targetHeader)` | clicks that column's cell in the first matching row |
 | `clickElement(match, type, targetHeader?)` | clicks an element of a type (as `elements`) in the first matching row |
@@ -451,7 +456,7 @@ Then verify grid header filter feature
 
 Each column in turn:
 
-1. its filter button is clicked (`filterButton(header)`, then `.click()`);
+1. its filter button is clicked (`filters().button(header)`, then `.click()`);
 2. if the filter has a "(Select All)" checkbox (AG Grid's set filter, every value ticked at first), it is unticked,
    so no value is ticked;
 3. if the filter has a search box (`filterSearch`, AG Grid's `.ag-mini-filter input`), the value is typed in it: a
@@ -499,8 +504,8 @@ Then the grid column "Header1" cannot be narrower than 60 pixels                
 ```
 
 ```ts
-await grid.actions().resizeColumn('Header1', 200, { maxWidth: 250 });
-await grid.actions().verifyMaxWidth('Header1', 250);
+await grid.columns().resize('Header1', 200, { maxWidth: 250 });
+await grid.columns().verifyMaxWidth('Header1', 250);
 ```
 
 **Sorting.** A click on a header sorts its column; AG Grid goes none → ascending → descending → none, and says
@@ -546,10 +551,10 @@ In code, `verifySorting` checks both directions; for one, a step of your own cal
 with `'asc'` or `'desc'`:
 
 ```ts
-await grid.actions().verifySorting(['Header1', 'Header2', 'Header3', 'Header4']);
-await grid.actions().verifySorting({ Header1: 'number', Header2: 'date', Header3: 'text', Header4: 'natural' });
-await grid.actions().sortColumn('Header2', 'desc');
-await grid.actions().verifySorted('Header2', 'desc', { kind: 'date', dateOrder: 'MDY' });
+await grid.sorting().verify(['Header1', 'Header2', 'Header3', 'Header4']);
+await grid.sorting().verify({ Header1: 'number', Header2: 'date', Header3: 'text', Header4: 'natural' });
+await grid.sorting().sort('Header2', 'desc');
+await grid.sorting().verifySorted('Header2', 'desc', { kind: 'date', dateOrder: 'MDY' });
 ```
 
 A failure names the two values out of order, then lists the whole column as the grid sorted it:
@@ -580,13 +585,13 @@ would leave it fails at once, saying so; and any selected text is cleared first,
 selected text drags the text instead.
 
 A function that finds or reads goes in `AgGrid`; one that clicks, types, drags or checks a result goes in
-`GridActions`, built on `AgGrid`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
+`AgGridColumns`, `AgGridFilters`, `AgGridSorting` or `AgGridRowActions`, built on `AgGrid`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
 
 The grid steps work on the grid of the **current window**: the one the scenario last opened or switched to. With
 several windows open, write `When I switch to the "Price Item" window` before steps for the Price grid
 ([several windows, each with a grid](multiple-grids.md#several-windows-open-each-with-a-grid)).
 
-In a feature ([`grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts), which calls `AgGrid` and `GridActions`), a row step ends
+In a feature ([`ag-grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts), which calls `AgGrid` and its parts), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
 uncheck and the checks work on every matching row and fail if the rows have no checkbox; a click clicks the first:
 
@@ -713,7 +718,7 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
    }
    ```
 3. A popup window: its option text in `Window` and `OrdersPage` in `WINDOW_PAGES` ([`Window.ts`](../src/pages/window/Window.ts)).
-4. Steps in `src/steps/ui/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
+4. Steps in `src/steps/sample/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
 
 A page on **another application** opens with its full URL (`page.goto('https://other.example.com/...')`)
 instead of a path relative to `BASE_URL`.

@@ -1,7 +1,7 @@
 # Sharing data between steps: `data` and `Keys`
 
 Steps of one scenario often live in different files: the API step that creates an item is in
-`steps/api/items.steps.ts`, the GUI step that searches for it is in `steps/ui/items.steps.ts`. They
+`steps/api/items.steps.ts`, the GUI step that searches for it is in `steps/sample/items.steps.ts`. They
 share values through the **`data` fixture**, a [`ScenarioState`](../src/core/ScenarioState.ts), and every value
 is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.ts).
 
@@ -10,7 +10,7 @@ is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.t
 // steps/api/items.steps.ts: an API step stores the item it created
 data.put(Keys.ITEM, await itemsApi.create({ ... }));
 
-// steps/ui/items.steps.ts: a GUI step of the same scenario reads it
+// steps/sample/items.steps.ts: a GUI step of the same scenario reads it
 await pages.items().search(data.get(Keys.ITEM).name);
 ```
 

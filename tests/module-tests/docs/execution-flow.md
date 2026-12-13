@@ -111,7 +111,7 @@ any test):
 |---|---|---|---|---|
 | 1 | **Automatic fixtures** | `scenarioLog` starts collecting this scenario's log lines | `fixtures/test.ts` | **fixture** marked `{ auto: true }`: Playwright creates it for every test, nobody has to ask |
 | 2 | **Fixtures of the `Before` hooks** | e.g. `page` and `pages` for a `@windows` scenario | the hooks' `({ ... })` | **fixture**: the hook asks for them |
-| 3 | **`Before` hooks** | `@windows`: skip unless `REAL_APP=true`, then open the home page and sign in; `@klm` / `@gsn`: skip unless their URL is set | `steps/ui/common.steps.ts` | **hook**: `Before({ tags: '@windows' }, ...)`; playwright-bdd runs it when the scenario has the tag |
+| 3 | **`Before` hooks** | `@windows`: skip unless `REAL_APP=true`, then open the home page and sign in; `@klm` / `@gsn`: skip unless their URL is set | `steps/common/common.steps.ts` | **hook**: `Before({ tags: '@windows' }, ...)`; playwright-bdd runs it when the scenario has the tag |
 | 4 | **The scenario's fixtures** | every fixture any of its steps asks for, dependencies first (below) | `fixtures/test.ts` | **fixture**: the generated test asks for them (**playwright-bdd** wrote the list from the steps' `({ ... })`) |
 | 5 | **The steps**, in order | each step's code | `steps/**/*.steps.ts` | **playwright-bdd**: the generated test calls `When('...')` for each line, which finds and runs the matching step |
 | 5a | after each step: **`AfterStep`** | a screenshot of the current window, attached to the step | `fixtures/test.ts` | **hook**: `AfterStep(...)`; **config**: only when `SCREENSHOT_EVERY_STEP=true` and a page is open |
