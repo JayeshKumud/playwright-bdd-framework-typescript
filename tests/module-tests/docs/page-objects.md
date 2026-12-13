@@ -419,6 +419,7 @@ await grid.columns().verifyVisible(['Header1', 'Header2']);             // fails
 await grid.columns().resize('Header1', 20);                             // drags the handle, checks it got wider
 await (await grid.filters().button('Header1')).click();
 await grid.rowActions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
+await grid.rowActions().verifyRow({ Header1: 'Header1Value', Header2: 'Header2Value', Header3: 'Header3Value' }); // one row, several cells
 await grid.rowActions().setChecked({ Header1: 'Header1Value' }, true);   // checks, and verifies it
 await grid.rowActions().verifyChecked({ Header1: 'Header1Value' }, true);
 await grid.rowActions().clickCell({ Header1: 'Header1Value' }, 'Header3');
@@ -440,7 +441,8 @@ await grid.rowActions().clickElement({ Header1: 'Header1Value' }, 'link', 'Heade
 | `filters().button(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
 | `filters().verify(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, then puts the filter back and closes it |
 | `filters().verifyAll(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
-| `rowActions().verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
+| `rowActions().verifyValues(match, targetHeader, expected)` | **one cell**: every matching row shows `expected` in that column (`70` is `70.00`); fails if the rows show no such cell |
+| `rowActions().verifyRow(row)` | **one row, several cells**: the first entry finds the row, each other entry is checked with `verifyValues`. The steps "the grid rows show" and "the Price grid rows show" call it for each table row |
 | `rowActions().setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
 | `verifyChecked(match, checked)` | every matching row's checkbox is checked, or not |
 | `clickCell(match, targetHeader)` | clicks that column's cell in the first matching row |
@@ -608,6 +610,9 @@ Then the grid column "Header1" shows
 Then in the grid rows matching, "Header3" is "Header3Value"
   | Header1 | Header1Value |
   | Header2 | Header2Value |
+Then the grid rows show
+  | Header1      | Header2      | Header3      |
+  | Header1Value | Header2Value | Header3Value |
 When I check the grid rows matching
 When I uncheck the grid rows matching
 When I check "Header4" in the grid rows matching

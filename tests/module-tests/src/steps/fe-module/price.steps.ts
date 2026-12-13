@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { RowMatch, sameValue } from '../../library/ui/aggrid/AgGrid';
+import { RowMatch } from '../../library/ui/aggrid/AgGrid';
 import { expect, Then, When } from '../../fixtures/test';
 
 // Steps for the Price window's grid, whichever window is current (the Price window must be open). Rows are found by
@@ -9,6 +9,9 @@ import { expect, Then, When } from '../../fixtures/test';
 //   When I check the Price grid rows matching
 //     | Status | Open |
 //   Then in the Price grid rows matching, "Range" contains "TESTRANGE"
+//   Then the Price grid rows show
+//     | Header1 | Header2 |
+//     | Item A  | 100     |
 //   When I check "Unique" in the Price grid rows with a "PRICE1" Price div for the units
 //     | TEST1 |
 //   Then the "Price" cells of the Price grid rows matching show the "TEST1" selection
@@ -72,21 +75,24 @@ Then('the Price grid rows matching are not checked', async ({ pages }, table: Da
 Then(
     'in the Price grid rows matching, {string} is {string}',
     async ({ pages }, targetHeader: string, expected: string, table: DataTable) => {
-        const match = rowMatch(table);
         const grid = await pages.price().agGrid().waitUntilLoaded();
-        const values = await grid.values(match, targetHeader);
-        expect(
-            values.length,
-            `a "${targetHeader}" cell in the Price grid rows matching ${describe(match)}`,
-        ).toBeGreaterThan(0);
-        for (const actual of values) {
-            expect(
-                sameValue(actual, expected),
-                `"${targetHeader}" in the Price grid rows matching ${describe(match)} shows "${actual}", expected "${expected}"`,
-            ).toBe(true);
-        }
+        await grid.rowActions().verifyValues(rowMatch(table), targetHeader, expected);
     },
 );
+
+// Several Price grid rows, several columns: each table row is checked by rowActions().verifyRow, where its first
+// column finds the grid row and every other column must show its value. Stops at the first difference.
+//
+//   Then the Price grid rows show
+//     | Header1 | Header2 | Header3 |
+//     | Item A  | 100     | 20      |
+//     | Item B  | 20      | 200     |
+//
+// The row whose Header1 is Item A must show 100 in Header2 and 20 in Header3; the Item B row 20 and 200.
+Then('the Price grid rows show', async ({ pages }, table: DataTable) => {
+    const grid = await pages.price().agGrid().waitUntilLoaded();
+    for (const row of table.hashes()) await grid.rowActions().verifyRow(row);
+});
 
 // Ticks a column's checkbox in each unit's row whose Price cell has a div with that class; other units are skipped.
 When(

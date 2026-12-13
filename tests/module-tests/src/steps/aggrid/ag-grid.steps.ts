@@ -44,6 +44,9 @@ import { expect, Then, When } from '../../fixtures/test';
  *
  *   Then in the grid rows matching, "Header2" is "Header2Value"
  *     | Header1 | Header1Value |
+ *   Then the grid rows show                                 (first column finds each row, the others are checked)
+ *     | Header1      | Header2      |
+ *     | Header1Value | Header2Value |
  *   When I check the grid rows matching
  *   When I click the "link" in column "Header3" of the grid rows matching
  *
@@ -199,6 +202,26 @@ Then(
             .verifyValues(rowMatch(current, table), targetHeader, current.shown(targetHeader, expected));
     },
 );
+
+// Several rows, several columns: each table row is checked by rowActions().verifyRow, where its first column finds
+// the grid row and every other column must show its value. Stops at the first difference.
+//
+//   Then the grid rows show
+//     | Header1 | Header2 | Header3 |
+//     | Item A  | 100     | 20      |
+//     | Item B  | 20      | 200     |
+//
+// The row whose Header1 is Item A must show 100 in Header2 and 20 in Header3; the Item B row 20 and 200.
+Then('the grid rows show', async ({ windows, data }, table: DataTable) => {
+    const current = await currentGrid(windows, data);
+    const grid = await current.grid.waitUntilLoaded();
+    for (const row of table.hashes()) {
+        const shown = Object.fromEntries(
+            Object.entries(row).map(([header, value]) => [header, current.shown(header, value)]),
+        );
+        await grid.rowActions().verifyRow(shown);
+    }
+});
 
 When('I check the grid rows matching', async ({ windows, data }, table: DataTable) => {
     await setChecked(await currentGrid(windows, data), table, true);

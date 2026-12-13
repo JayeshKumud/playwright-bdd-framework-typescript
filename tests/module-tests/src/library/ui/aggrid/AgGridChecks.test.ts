@@ -512,6 +512,10 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         await expect(rows.verifyValues(ada, 'Email', 'alan@example.com')).rejects.toThrow(
             '"Email" in the rows of the grid matching "Name" is "Ada Lovelace" shows "ada@example.com"',
         );
+        await rows.verifyRow({ Name: 'Alan Turing', Email: 'alan@example.com' }); // the first entry finds the row
+        await expect(rows.verifyRow({ Name: 'Alan Turing', Email: 'ada@example.com' })).rejects.toThrow(
+            '"Email" in the rows of the grid matching "Name" is "Alan Turing" shows "alan@example.com"',
+        );
 
         await rows.setChecked(ada, true);
         await rows.verifyChecked(ada, true);

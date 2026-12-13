@@ -16,9 +16,16 @@ export class AgGridRowActions {
     constructor(private readonly grid: AgGrid) {}
 
     /**
-     * Checks that every row matching shows `expected` in a column (as {@link sameValue}: "70" is "70.00").
+     * ONE CELL: checks that every row matching shows `expected` in a column (as {@link sameValue}: "70" is "70.00",
+     * spaces ignored). To check several columns of a row, use {@link verifyRow}.
      *
-     * @throws Error if no row matches, or one shows another value
+     * @throws Error if no row matches, the rows show no such cell (a column out of view), or one shows another value
+     *
+     * @example
+     * // the row whose Header1 is Item A must show 100 in Header2
+     * await grid.rowActions().verifyValues({ Header1: 'Item A' }, 'Header2', '100');
+     * // match on two columns
+     * await grid.rowActions().verifyValues({ Header1: 'Item A', Header3: '20' }, 'Header2', '100');
      */
     async verifyValues(match: RowMatch, targetHeader: string, expected: string): Promise<this> {
         const values = await this.grid.values(match, targetHeader);
@@ -26,6 +33,28 @@ export class AgGridRowActions {
         expect(values.length, `a ${where}`).toBeGreaterThan(0);
         for (const actual of values) {
             expect(sameValue(actual, expected), `${where} shows "${actual}", expected "${expected}"`).toBe(true);
+        }
+        return this;
+    }
+
+    /**
+     * ONE ROW, SEVERAL CELLS: the first entry of `row` finds the row, and every other entry is a column it must show,
+     * each checked by {@link verifyValues}. Stops at the first difference. Keys keep the order they were written in
+     * (a table row from `table.hashes()` keeps the table's column order), so write the finding column first.
+     *
+     * @throws Error if no row matches, or a column shows another value
+     *
+     * @example
+     * // the row whose Header1 is Item A must show 100 in Header2 and 20 in Header3
+     * await grid.rowActions().verifyRow({ Header1: 'Item A', Header2: '100', Header3: '20' });
+     * // the same as
+     * await grid.rowActions().verifyValues({ Header1: 'Item A' }, 'Header2', '100');
+     * await grid.rowActions().verifyValues({ Header1: 'Item A' }, 'Header3', '20');
+     */
+    async verifyRow(row: RowMatch): Promise<this> {
+        const [[keyHeader, keyValue], ...checked] = Object.entries(row);
+        for (const [header, expected] of checked) {
+            await this.verifyValues({ [keyHeader]: keyValue }, header, expected);
         }
         return this;
     }
