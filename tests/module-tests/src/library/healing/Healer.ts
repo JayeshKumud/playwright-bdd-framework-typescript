@@ -18,7 +18,7 @@ export interface ElementDefinition {
     description: string;
     /** The selector to try first; for a page object's locator, its code. */
     selector: string;
-    /** Where to fix it: a locator file, or a page object's line (`src/pages/components/Dropdown.ts:23`). */
+    /** Where to fix it: a locator file, or a page object's line (`src/pages/components/shared/Dropdowns.ts:28`). */
     file: string;
     /** false for elements that may be missing. */
     heal: boolean;

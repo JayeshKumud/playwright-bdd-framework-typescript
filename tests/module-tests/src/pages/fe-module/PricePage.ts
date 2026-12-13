@@ -73,7 +73,7 @@ export class PricePage extends PageComponent {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(PricePage.TITLE);
         await expect(this.searchDataButton, 'the Search Data button of the Price window').toBeVisible();
-        await this.shared().loading().waitUntilReady();
+        await this.shared().pageLoad().waitUntilReady();
         return this;
     }
 

@@ -45,8 +45,8 @@ export class HomePage extends PageComponent {
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(HomePage.TITLE);
-        await expect(this.shared().dropdown().button(), "the home page's dropdown button").toBeVisible();
-        await this.shared().loading().waitUntilReady();
+        await expect(this.shared().dropdowns().menuButton(), "the home page's dropdown button").toBeVisible();
+        await this.shared().pageLoad().waitUntilReady();
         return this;
     }
 

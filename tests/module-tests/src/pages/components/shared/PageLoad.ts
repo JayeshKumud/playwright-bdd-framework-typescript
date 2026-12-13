@@ -1,14 +1,16 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { env } from '../../config/env';
-import { plainPage } from '../../library/healing/HealingPage';
+import { env } from '../../../config/env';
+import { plainPage } from '../../../library/healing/HealingPage';
 
 /**
- * The window's load state and loading indicators.
+ * Whether a window has finished loading, and clicks that wait for it. Never healed: a loading indicator may rightly be
+ * missing.
  *
  * @example
- * await this.shared().loading().waitUntilReady();
+ * await this.shared().pageLoad().waitUntilReady();
+ * await windows.current().shared().pageLoad().clickAndWait(link);
  */
-export class Loading {
+export class PageLoad {
     /** Anything that shows a window is still loading. Add the app's own loader here. */
     static readonly INDICATORS =
         "[aria-busy='true'], mat-spinner, mat-progress-spinner, mat-progress-bar, .spinner, .loading, .loader, " +
@@ -26,7 +28,18 @@ export class Loading {
 
     /** The visible loading indicators; never healed. */
     indicators(): Locator {
-        return this.plainPage.locator(Loading.INDICATORS).filter({ visible: true });
+        return this.plainPage.locator(PageLoad.INDICATORS).filter({ visible: true });
+    }
+
+    /**
+     * Clicks an element that loads a page (a link, a menu option, a Save that reloads) and waits until the window has
+     * finished loading, as {@link waitUntilReady}.
+     *
+     * @param element - what to click
+     */
+    async clickAndWait(element: Locator): Promise<void> {
+        await element.click();
+        await this.waitUntilReady();
     }
 
     /**

@@ -21,7 +21,8 @@ add something. The framework parts that know nothing of the application are in `
 |---|---|---|
 | `src/library/ui/` | the framework's building blocks, for any page | `aggrid/`: `AgGrid` (finds and reads data grids) with `AgGridColumns`, `AgGridFilters`, `AgGridSorting` and `AgGridRowActions` (act on them); `locators/`: `PageElements`, which reads its locator files; `browser/`: `maximize` |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `GenericPage` (a window with no page object of its own) |
-| `src/pages/components/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Help` (button, open), `Dropdown` (button, option, select), `FilterDropdown` (input, open, value), `Buttons` (text, keyboard shortcuts, log out), `Loading` (waitUntilReady) |
+| `src/pages/components/` | the application's own components (one module's, like a zone picker) | |
+| `src/pages/components/shared/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Buttons` (text, help, keyboard shortcuts, log out, clickAndWait), `Dropdowns` (the menu: menuButton, option, select, selectAndWait; the filter dropdowns: filterInput, openFilter, filterValue), `PageLoad` (waitUntilReady, clickAndWait) |
 | `src/pages/window/` | the windows | `Window` (every window and its page object), `WindowNavigator` (switching between windows) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
@@ -36,7 +37,7 @@ Playwright's own methods on `this.page`: every `getBy*()` and
 `locator()` on it, and everything chained on them, heals itself ([locators.md](locators.md#locators-in-page-objects),
 [healing.md](healing.md)). Elements that may legitimately be missing go on `this.plainPage`, which never heals.
 [`HomePage`](../src/pages/fe-module/HomePage.ts), [`PricePage`](../src/pages/fe-module/PricePage.ts),
-[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedComponents`](../src/pages/components/SharedComponents.ts)
+[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedComponents`](../src/pages/components/shared/SharedComponents.ts)
 are written this way, with one locator call each, two at most. `UniquePage` starts with an example property for
 almost every locator method and chain, for reference:
 
@@ -65,7 +66,7 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `window()` | the Playwright `Page` the page object works on (the plain one) |
 | `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
-| `shared()` | the shared components of its window ([`SharedComponents`](../src/pages/components/SharedComponents.ts)): `help()`, `dropdown()`, `filterDropdown(label)`, `buttons()`, `loading()` |
+| `shared()` | the shared components of its window ([`SharedComponents`](../src/pages/components/shared/SharedComponents.ts)): `buttons()`, `dropdowns()`, `pageLoad()` |
 | `agGrid(column?)`, `agGridIn(container)` | its data grid (AG Grid; override `agGrid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
@@ -115,7 +116,7 @@ order:
 |---|---|---|
 | 1 | `toHaveTitle(TITLE)` | the wrong page, or the old page still showing (when the title changes) |
 | 2 | one element only this page has, `toBeVisible()` | the old screen still showing when the title stays the same |
-| 3 | [`Loading.waitUntilReady()`](../src/pages/components/Loading.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+| 3 | [`PageLoad.waitUntilReady()`](../src/pages/components/shared/PageLoad.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
 
 Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
 visible either, so only step 2 proves the new screen is there. Each wait lasts up to `GUI_OPEN_TIMEOUT_MS`, and passes
@@ -129,7 +130,7 @@ It works whichever way the next page opens:
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` |
 
-**The loading indicators** are `Loading.INDICATORS` in [`Loading`](../src/pages/components/Loading.ts): one
+**The loading indicators** are `PageLoad.INDICATORS` in [`PageLoad`](../src/pages/components/shared/PageLoad.ts): one
 selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`,
 `.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
 loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
@@ -274,8 +275,8 @@ is also its title.
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
 `switchToWindow` opens a window: it checks the current page
-(`verifyDisplayed()`), then [`Dropdown.select`](../src/pages/components/Dropdown.ts) clicks
-the dropdown button and the option (`button()` and `option()`; if the list
+(`verifyDisplayed()`), then [`Dropdowns.select`](../src/pages/components/shared/Dropdowns.ts) clicks
+the dropdown button and the option (`menuButton()` and `option()`; if the list
 closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
 the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/window/Window.ts)) on the new window,
@@ -316,7 +317,7 @@ The pages of the real application:
 |---|---|---|
 | [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `agGrid()` |
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
-| [`SharedComponents`](../src/pages/components/SharedComponents.ts) | `shared().help().open()`, `shared().buttons().openKeyboardShortcuts()`, `shared().buttons().logout()` | help, keyboard shortcuts, log out; the current window stays the same |
+| [`SharedComponents`](../src/pages/components/shared/SharedComponents.ts) | `shared().buttons().openHelp()`, `shared().buttons().openKeyboardShortcuts()`, `shared().buttons().logout()` | help, keyboard shortcuts, log out; the current window stays the same |
 
 [`UniquePage`](../src/pages/fe-module/UniquePage.ts) is the Unique window. Its locators are written in the class;
 the properties at its top are examples of almost every locator method, to copy from.

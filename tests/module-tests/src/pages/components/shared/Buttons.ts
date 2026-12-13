@@ -1,10 +1,12 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { healingPage, plainPage } from '../../library/healing/HealingPage';
+import { healingPage, plainPage } from '../../../library/healing/HealingPage';
+import { PageLoad } from './PageLoad';
 
 /**
- * The window's buttons: any button by its text, keyboard shortcuts, log out.
+ * The window's buttons: help, keyboard shortcuts, log out, any button by its text.
  *
  * @example
+ * await windows.current().shared().buttons().verifyHelp('Price - Help Guide');
  * await expect(pages.home().shared().buttons().text('Admin')).toBeVisible();
  * await pages.home().shared().buttons().logout();
  */
@@ -34,6 +36,11 @@ export class Buttons {
         return this.page.getByRole('button', { name: text, exact: true });
     }
 
+    /** The help button; it opens the help page in a new window. */
+    help(): Locator {
+        return this.page.getByRole('button', { name: 'Help', exact: true });
+    }
+
     /** The keyboard shortcuts button. */
     keyboardShortcutsButton(): Locator {
         return this.page.getByRole('button', { name: 'Keyboard shortcuts', exact: true });
@@ -42,6 +49,37 @@ export class Buttons {
     /** The log out button of the home page: `text(Buttons.LOG_OUT)`. */
     logoutButton(): Locator {
         return this.text(Buttons.LOG_OUT);
+    }
+
+    /**
+     * Clicks the button with this text, then waits until the window has finished loading ({@link PageLoad}).
+     *
+     * @param text - the button's text
+     */
+    async clickAndWait(text: string): Promise<void> {
+        await new PageLoad(this.plainPage).clickAndWait(this.text(text));
+    }
+
+    /** Clicks the help button and returns the help window it opens, loaded. The current window stays current. */
+    async openHelp(): Promise<Page> {
+        const [helpPage] = await Promise.all([this.plainPage.waitForEvent('popup'), this.help().click()]);
+        await helpPage.waitForLoadState();
+        return helpPage;
+    }
+
+    /**
+     * Opens help, checks the help page's h1 shows `expectedHeader` (for example "Price - Help Guide") and closes the
+     * help page, pass or fail. This window is left as it was.
+     *
+     * @throws Error if the h1 shows another text
+     */
+    async verifyHelp(expectedHeader: string): Promise<void> {
+        const helpPage = await this.openHelp();
+        try {
+            await expect(helpPage.locator('h1').first(), 'the help page heading').toHaveText(expectedHeader);
+        } finally {
+            await helpPage.close();
+        }
     }
 
     /** Clicks the keyboard shortcuts button. */

@@ -1,0 +1,36 @@
+import { Page } from '@playwright/test';
+import { Buttons } from './Buttons';
+import { Dropdowns } from './Dropdowns';
+import { PageLoad } from './PageLoad';
+
+/**
+ * The pieces every window has, bound to the window of the page object that asked. A new shared piece is a new class
+ * in this folder plus one method below; the application's own components (one module's, like a zone picker) go in
+ * `pages/components/`. Locators heal themselves (docs/healing.md).
+ *
+ * @example
+ * await windows.current().shared().dropdowns().select('Item A');
+ * await windows.current().shared().buttons().verifyHelp('Price - Help Guide');
+ * await this.shared().pageLoad().waitUntilReady();
+ */
+export class SharedComponents {
+    /**
+     * @param page - the window
+     */
+    constructor(private readonly page: Page) {}
+
+    /** The buttons: help, keyboard shortcuts, log out, any button by its text. */
+    buttons(): Buttons {
+        return new Buttons(this.page);
+    }
+
+    /** The dropdowns: the window's dropdown menu, and the filter dropdowns by their label. */
+    dropdowns(): Dropdowns {
+        return new Dropdowns(this.page);
+    }
+
+    /** Whether the window has finished loading, and clicks that wait for it. */
+    pageLoad(): PageLoad {
+        return new PageLoad(this.page);
+    }
+}

@@ -2,7 +2,7 @@ import { Locator, Page } from '@playwright/test';
 import { plainLocator } from '../library/healing/HealingLocator';
 import { healingPage, plainPage } from '../library/healing/HealingPage';
 import { AgGrid } from '../library/ui/aggrid/AgGrid';
-import { SharedComponents } from './components/SharedComponents';
+import { SharedComponents } from './components/shared/SharedComponents';
 
 /**
  * A page object. Elements are found on `this.page` (self-healing) or `this.plainPage` (never heals). Override
@@ -61,7 +61,7 @@ export abstract class PageComponent {
      * @throws Error if the page does not load within GUI_OPEN_TIMEOUT_MS
      */
     async verifyDisplayed(): Promise<this> {
-        await this.shared().loading().waitUntilReady();
+        await this.shared().pageLoad().waitUntilReady();
         return this;
     }
 
@@ -97,17 +97,17 @@ export abstract class PageComponent {
      * @throws Error if the option can't be clicked on the second try
      */
     async selectDropdownOption(option: string): Promise<void> {
-        await this.shared().dropdown().select(option);
+        await this.shared().dropdowns().select(option);
     }
 
     /** Clicks the input of a filter dropdown, found by its label. */
     async clickFilterDropdown(label: string): Promise<void> {
-        await this.shared().filterDropdown(label).open();
+        await this.shared().dropdowns().openFilter(label);
     }
 
     /** The text a filter dropdown's input shows. */
     async filterDropdownValue(label: string): Promise<string> {
-        return this.shared().filterDropdown(label).value();
+        return this.shared().dropdowns().filterValue(label);
     }
 }
 

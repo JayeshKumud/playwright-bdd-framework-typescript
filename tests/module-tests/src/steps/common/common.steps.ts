@@ -35,7 +35,7 @@ Before({ tags: '@gsn' }, async ({ $test }) => {
 });
 
 When('I open help', async ({ windows }) => {
-    await windows.current().shared().help().open();
+    await windows.current().shared().buttons().openHelp();
 });
 
 When('I open the keyboard shortcuts', async ({ windows }) => {

@@ -77,7 +77,8 @@ tests/module-tests/
 │   ├── fixtures/test.ts          test.extend: every fixture, Given/When/Then, step screenshot hook
 │   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, sample, modules
 │   ├── pages/                    page objects, one folder per module; PageComponent, Pages (the lists), GenericPage
-│   │   ├── components/           shared(): Help, Dropdown, FilterDropdown, Buttons, Loading
+│   │   ├── components/           the application's own components
+│   │   │   └── shared/           shared(): SharedComponents, Buttons, Dropdowns, PageLoad
 │   │   ├── window/               Window, WindowNavigator
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
 │   ├── library/                  the parts that know nothing of the application

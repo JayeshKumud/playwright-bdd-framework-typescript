@@ -65,7 +65,7 @@ export class SignInPage extends PageComponent {
 - **Elements inside an iframe** (`this.page.frameLocator(...)`) work, but do not heal: healing scans the main frame.
 - **Typos are type errors**: `npm run bdd:typecheck` checks every locator, unlike element names in a locator file.
 
-Other classes that are not page objects (like the shared components in `pages/components/`) get the same with
+Other classes that are not page objects (like the shared components in `pages/components/shared/`) get the same with
 `healingPage(page, 'Buttons')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
 ## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)

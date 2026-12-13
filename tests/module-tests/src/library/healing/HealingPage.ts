@@ -65,7 +65,7 @@ export function healingPage(page: Page, owner: string): Page {
     return proxy;
 }
 
-/** The page object line creating a locator, like `src/pages/components/Dropdown.ts:23`. */
+/** The page object line creating a locator, like `src/pages/components/shared/Dropdowns.ts:28`. */
 function callSite(): string {
     const frames = (new Error().stack ?? '').split('\n').slice(1);
     for (const frame of frames) {

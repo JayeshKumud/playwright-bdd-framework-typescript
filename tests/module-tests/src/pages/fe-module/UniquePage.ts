@@ -145,7 +145,7 @@ export class UniquePage extends PageComponent {
     /** Checks the title. Add a check of an element only this window has. */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(UniquePage.TITLE);
-        await this.shared().loading().waitUntilReady();
+        await this.shared().pageLoad().waitUntilReady();
         return this;
     }
 }

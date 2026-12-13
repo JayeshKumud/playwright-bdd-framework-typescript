@@ -37,7 +37,7 @@ export class Module01Page extends PageComponent {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page, "FE_MODULE01's page").toHaveTitle(Module01Page.TITLE);
         // TODO: also check an element only this page has, e.g. await expect(this.page.getByRole('heading')).toBeVisible()
-        await this.shared().loading().waitUntilReady();
+        await this.shared().pageLoad().waitUntilReady();
         return this;
     }
 }
