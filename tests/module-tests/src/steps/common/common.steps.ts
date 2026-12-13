@@ -1,7 +1,6 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { hasUrl } from '../../config/urls';
-import { CommonActions } from '../../pages/components/CommonActions';
 import { Pages } from '../../pages/Pages';
 import { Window } from '../../pages/window/Window';
 import { Before, Given, Then, When } from '../../fixtures/test';
@@ -36,17 +35,17 @@ Before({ tags: '@gsn' }, async ({ $test }) => {
 });
 
 When('I open help', async ({ windows }) => {
-    await CommonActions.openHelp(windows.current().window());
+    await windows.current().shared().help().open();
 });
 
 When('I open the keyboard shortcuts', async ({ windows }) => {
-    await CommonActions.openKeyboardShortcuts(windows.current().window());
+    await windows.current().shared().buttons().openKeyboardShortcuts();
 });
 
 // Logging out is on the home page, so go back to the first window first.
 When('I log out', async ({ windows, pages }) => {
     await windows.switchToWindow(Window.HOME);
-    await CommonActions.logout(pages.home());
+    await pages.home().shared().buttons().logout();
 });
 
 Given('I am on the home page', async ({ page, pages }) => {

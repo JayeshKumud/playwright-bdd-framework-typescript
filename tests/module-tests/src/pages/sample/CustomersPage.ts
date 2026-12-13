@@ -49,7 +49,7 @@ export class CustomersPage extends PageComponent {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(CustomersPage.TITLE);
         await expect(this.searchInput, 'the search box is shown').toBeVisible();
-        await this.shared().waitUntilReady();
+        await this.shared().loading().waitUntilReady();
         return this;
     }
 

@@ -45,8 +45,8 @@ export class HomePage extends PageComponent {
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(HomePage.TITLE);
-        await expect(this.shared().dropdownButton(), "the home page's dropdown button").toBeVisible();
-        await this.shared().waitUntilReady();
+        await expect(this.shared().dropdown().button(), "the home page's dropdown button").toBeVisible();
+        await this.shared().loading().waitUntilReady();
         return this;
     }
 
@@ -67,7 +67,7 @@ export class HomePage extends PageComponent {
      */
     async selectRole(role: string): Promise<this> {
         await this.clickAndWait(this.roleLogin(role));
-        await expect(this.shared().textButton(role), `the "${role}" role button`).toBeVisible();
+        await expect(this.shared().buttons().text(role), `the "${role}" role button`).toBeVisible();
         return this;
     }
 

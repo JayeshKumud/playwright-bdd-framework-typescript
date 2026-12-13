@@ -6,7 +6,7 @@ import type { Pages } from '../Pages';
 import { PageComponent } from '../PageComponent';
 import { pageOf, Window } from './Window';
 import { GenericPage } from '../GenericPage';
-import { SharedElements } from '../components/SharedElements';
+import { Loading } from '../components/Loading';
 
 const log = Logger.of(__filename);
 
@@ -163,7 +163,7 @@ export class WindowNavigator {
             }
             this.windows.set(title, window);
         }
-        await new SharedElements(window).waitUntilReady();
+        await new Loading(window).waitUntilReady();
         return window;
     }
 

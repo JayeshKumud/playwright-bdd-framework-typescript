@@ -3,9 +3,10 @@ import { env } from '../../config/env';
 import { FingerprintStore } from '../../library/healing/FingerprintStore';
 import { Healer } from '../../library/healing/Healer';
 import { expectSameElement } from '../expectSameElement';
-import { SharedElements } from './SharedElements';
+import { Loading } from './Loading';
+import { SharedComponents } from './SharedComponents';
 
-/** SharedElements.waitUntilReady: late pages, loaders, and how it fails. */
+/** Loading.waitUntilReady: late pages, loaders, and how it fails. */
 
 /** A page that shows its heading after `ms`. */
 const drawnAfter = (ms: number) =>
@@ -18,11 +19,11 @@ const loaderFor = (ms: number, loader = '<div class="spinner" style="width: 20px
         `<div id="loader">${loader}</div>`,
     );
 
-test.describe('SharedElements.waitUntilReady', () => {
+test.describe('Loading.waitUntilReady', () => {
     test('waits for a page that draws itself after it has loaded', async ({ page }) => {
         await page.setContent(drawnAfter(500));
         const start = Date.now();
-        await new SharedElements(page).waitUntilReady(5_000);
+        await new Loading(page).waitUntilReady(5_000);
         expect(Date.now() - start).toBeGreaterThanOrEqual(400);
         await expect(page.locator('h1')).toBeVisible();
     });
@@ -30,7 +31,7 @@ test.describe('SharedElements.waitUntilReady', () => {
     test('waits until a visible loader has gone', async ({ page }) => {
         await page.setContent(loaderFor(500));
         const start = Date.now();
-        await new SharedElements(page).waitUntilReady(5_000);
+        await new Loading(page).waitUntilReady(5_000);
         expect(Date.now() - start).toBeGreaterThanOrEqual(400);
         await expect(page.locator('.spinner')).toHaveCount(0);
     });
@@ -42,7 +43,7 @@ test.describe('SharedElements.waitUntilReady', () => {
         ]) {
             await page.setContent(loaderFor(400, loader));
             const start = Date.now();
-            await new SharedElements(page).waitUntilReady(5_000);
+            await new Loading(page).waitUntilReady(5_000);
             expect(Date.now() - start, loader).toBeGreaterThanOrEqual(300);
         }
     });
@@ -50,7 +51,7 @@ test.describe('SharedElements.waitUntilReady', () => {
     test('passes at once on a ready page, and ignores a loader the page keeps hidden', async ({ page }) => {
         await page.setContent('<h1>Page</h1><div class="loading" style="display: none">Loading...</div>');
         const start = Date.now();
-        await new SharedElements(page).waitUntilReady(5_000);
+        await new Loading(page).waitUntilReady(5_000);
         expect(Date.now() - start).toBeLessThan(2_000);
     });
 
@@ -58,12 +59,12 @@ test.describe('SharedElements.waitUntilReady', () => {
         await page.setContent(
             '<h1>Page</h1><mat-spinner style="display: block; width: 20px; height: 20px"></mat-spinner>',
         );
-        await expect(new SharedElements(page).waitUntilReady(1_000)).rejects.toThrow(/has finished loading/);
+        await expect(new Loading(page).waitUntilReady(1_000)).rejects.toThrow(/has finished loading/);
     });
 
     test('fails when the page stays blank', async ({ page }) => {
         await page.setContent('<div id="app"></div>');
-        await expect(new SharedElements(page).waitUntilReady(1_000)).rejects.toThrow(/shows something/);
+        await expect(new Loading(page).waitUntilReady(1_000)).rejects.toThrow(/shows something/);
     });
 });
 
@@ -83,7 +84,7 @@ const APP = `
     <div class="dropdownV2-container"><p class="dropdownV2-label">TEST10</p><input data-testid="dropdown-v2-input"></div>
   </div>`;
 
-test.describe('SharedElements locators', () => {
+test.describe('SharedComponents locators', () => {
     test.beforeEach(async ({ page }) => {
         // healing on, with an in-memory baseline
         new Healer(FingerprintStore.inMemory(), { ...env.healing, enabled: true }).attachTo(page.context());
@@ -91,37 +92,41 @@ test.describe('SharedElements locators', () => {
     });
 
     test('find the same elements as the old selectors', async ({ page }) => {
-        const shared = new SharedElements(page);
-        await expectSameElement(page, shared.helpButton(), "button[aria-label='Help']");
-        await expectSameElement(page, shared.keyboardShortcutsButton(), "button[aria-label='Keyboard shortcuts']");
+        const shared = new SharedComponents(page);
+        await expectSameElement(page, shared.help().button(), "button[aria-label='Help']");
         await expectSameElement(
             page,
-            shared.textButton('Log Out'),
+            shared.buttons().keyboardShortcutsButton(),
+            "button[aria-label='Keyboard shortcuts']",
+        );
+        await expectSameElement(
+            page,
+            shared.buttons().text('Log Out'),
             "button[type='button'][data-testid='button']:has(div:text-is('Log Out'))",
         );
-        await expectSameElement(page, shared.dropdownButton(), "button[data-testid^='dropdown-menu']");
+        await expectSameElement(page, shared.dropdown().button(), "button[data-testid^='dropdown-menu']");
         await expectSameElement(
             page,
-            shared.dropdownOption('Price Booking'),
+            shared.dropdown().option('Price Booking'),
             "ul[aria-label='Dropdown Menu'] li span:text-is('Price Booking')",
         );
         await expectSameElement(
             page,
-            shared.filterDropdownInput('TEST1'),
+            shared.filterDropdown('TEST1').input(),
             ".main-heading_filter_item .dropdownV2-container:has(p.dropdownV2-label:text-is('TEST1')) input[data-testid='dropdown-v2-input']",
         );
     });
 
-    test('heal, named after SharedElements and the value they were given', async ({ page }) => {
-        const shared = new SharedElements(page);
-        await shared.textButton('Log Out').click();
-        await shared.dropdownOption('Price Booking').click();
+    test('heal, named after their component and the value they were given', async ({ page }) => {
+        const shared = new SharedComponents(page);
+        await shared.buttons().text('Log Out').click();
+        await shared.dropdown().option('Price Booking').click();
         const healer = Healer.of(page);
         const code = [
             "getByRole('button', { name: 'Log Out', exact: true })",
             "getByRole('list', { name: 'Dropdown Menu' }).getByText('Price Booking', { exact: true })",
         ];
-        expect(healer.lookups().map((l) => l.key)).toEqual(code.map((c) => `SharedElements > ${c}`));
+        expect(healer.lookups().map((l) => l.key)).toEqual([`Buttons > ${code[0]}`, `Dropdown > ${code[1]}`]);
         // without describe(), reports name an element by its code
         expect(healer.lookups().map((l) => l.description)).toEqual(code);
     });

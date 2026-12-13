@@ -21,7 +21,7 @@ export class KlmPage extends PageComponent {
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.loginInput.waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
-        await this.shared().waitUntilReady();
+        await this.shared().loading().waitUntilReady();
         return this;
     }
 
@@ -41,7 +41,7 @@ export class KlmPage extends PageComponent {
      */
     async verifyLoggedIn(): Promise<this> {
         await this.loginInput.waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
-        await this.shared().waitUntilReady();
+        await this.shared().loading().waitUntilReady();
         return this;
     }
 }
