@@ -91,7 +91,7 @@ test.describe('WindowNavigator.makeCurrent', () => {
         const current = windows.current();
         expect(current, 'the current page').toBe(pages.customers());
         expect(current.uniqueColumns, 'columns with unique names').toEqual(['Name']);
-        const grid = await current.grid().waitUntilLoaded(); // the plain table, not AG Grid
+        const grid = await current.agGrid().waitUntilLoaded(); // the plain table, not AG Grid
         expect(await grid.columnValues('Status')).toEqual(['active']);
     });
 });

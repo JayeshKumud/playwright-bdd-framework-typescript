@@ -60,7 +60,7 @@ FRAMEWORK     │ src/pages/               │  │ src/api/                 │
               │ WindowNavigator          │  │ (the "api" fixture),     │  │ (data between steps),    │
               │ src/ui/                  │  │ ApiLog: sends,           │  │ Cleanup, unique,         │
               │ PageElements,            │  │ logs and attaches        │  │ variables, log,          │
-              │ GridLibrary              │  │ each call                │  │ RequestTemplate          │
+              │ AgGrid              │  │ each call                │  │ RequestTemplate          │
               │ src/healing/             │  └──────────────────────────┘  └──────────────────────────┘
               │ self-healing             │
               └──────────────────────────┘
@@ -90,7 +90,7 @@ REPORTING     │ src/reporting/: ExtentReporter, SummaryReporter, HealingReport
 | Reporting | `src/reporting/` | the Extent-style report, the run summary, the healing report, publishing | |
 
 Who may call whom: a step calls page objects, API clients and `data`; a page object uses its own locators and
-`GridLibrary`; nothing below the steps knows about Gherkin, and steps never hold a selector or a URL.
+`AgGrid`; nothing below the steps knows about Gherkin, and steps never hold a selector or a URL.
 
 ## 2. The run, end to end
 
@@ -321,10 +321,10 @@ sequential                                       ██ ██ ██   (alone, 
 | Block | File | Details |
 |---|---|---|
 | `Pages`, `PageComponentFactory` | `src/pages/Pages.ts`, `src/pages/PageComponentFactory.ts` | one page object per type and scenario; [page-objects.md](page-objects.md) |
-| page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `grid()`, `window()` |
+| page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `agGrid()`, `window()` |
 | `PageElements` | `src/library/ui/locators/PageElements.ts`, `src/pages/locators/grid.*.json` | the grids' locator files, found by name; [locators.md](locators.md) |
 | healing | `src/healing/` | [healing.md](healing.md) |
-| grids | `src/library/ui/aggrid/GridLibrary.ts` | `windows.current().grid()`; [multiple-grids.md](multiple-grids.md) |
+| grids | `src/library/ui/aggrid/AgGrid.ts` | `windows.current().agGrid()`; [multiple-grids.md](multiple-grids.md) |
 
 ## 6. Inside an API step
 

@@ -25,7 +25,7 @@ Helpers inside the navigator, which you don't call yourself:
 | `findOpened(...)` | **Which window did the action open**: a new tab, an open one reused, or the same tab with a new page |
 | `titleOf(page)` | **A window's title, safely**: `""` while it loads or closes, instead of an error |
 
-**Page object or browser page?** A page object (`PricePage`) has the page's locators and methods, and `grid()`. A
+**Page object or browser page?** A page object (`PricePage`) has the page's locators and methods, and `agGrid()`. A
 browser page (Playwright's `Page`) is the raw tab: `page.getByRole(...)`, `expect(page).toHaveTitle(...)`.
 
 ## Which one do I need?
@@ -52,7 +52,7 @@ or switches anything.
 windows.current();                        // a HomePage at the start
 await windows.switchToWindow(Window.PRICE_ITEM);
 windows.current();                        // now a PricePage
-await windows.current().grid().waitUntilLoaded();   // the Price grid
+await windows.current().agGrid().waitUntilLoaded();   // the Price grid
 ```
 
 ## `switchToWindow(Window.X)`: go to an app window by name, opening it if needed

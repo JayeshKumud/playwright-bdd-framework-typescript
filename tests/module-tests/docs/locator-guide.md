@@ -112,7 +112,7 @@ await expect(row.locator('.col-name')).toHaveText(name);
 
 ### A cell or button in a grid row
 
-Use [`GridLibrary`](page-objects.md#grids-gridlibrary) instead of writing row selectors yourself:
+Use [`AgGrid`](page-objects.md#grids-gridlibrary) instead of writing row selectors yourself:
 
 ```ts
 await grid.elements({ Name: 'Ada Lovelace' }, 'button', 'Actions');
@@ -126,7 +126,7 @@ await grid.elements({ Name: 'Ada Lovelace' }, 'button', 'Actions');
 | timeout waiting for the locator | wrong selector, element in a popup, or not shown yet | check it in the inspector; for a popup use `windows.open` |
 | works locally, fails in CI | generated id, or different viewport | use a stable attribute; check `VIEWPORT_WIDTH` |
 | `Property 'x' does not exist on type ...` (typecheck) | name typo, or the element is on another page object | check the page object's properties |
-| text match fails on `"Ada "` | extra spaces | `:text-is` trims; `GridLibrary` ignores spaces around values |
+| text match fails on `"Ada "` | extra spaces | `:text-is` trims; `AgGrid` ignores spaces around values |
 
 ## 7. Checking a locator
 

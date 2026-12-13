@@ -9,13 +9,13 @@ file, `PascalCase` classes, `UPPER_SNAKE_CASE` constants).
 | What | Case | Example |
 |---|---|---|
 | folders | `lowercase`, kebab-case for two words | `src/pages/fe-module/`, `features/api/` |
-| a file named after its class or object | `PascalCase.ts` | `HomePage.ts`, `GridLibrary.ts`, `Window.ts` |
+| a file named after its class or object | `PascalCase.ts` | `HomePage.ts`, `AgGrid.ts`, `Window.ts` |
 | a file of functions or settings | `lowercase.ts` | `urls.ts`, `env.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, kebab-case | `items.steps.ts`, `test-data.steps.ts` |
 | unit tests | `<File>.test.ts`, next to the file | `Healer.test.ts` |
 | JSON data | `kebab-case.json` | `create-item.json`, `grid.ag-grid.json` |
 | feature files | `kebab-case.feature` (new files) | `module-pages.feature` |
-| classes, interfaces, types | `PascalCase` | `HomePage`, `RowMatch`, `GridLibrary` |
+| classes, interfaces, types | `PascalCase` | `HomePage`, `RowMatch`, `AgGrid` |
 | functions, methods, variables | `camelCase` | `getUrl`, `verifyDisplayed`, `moduleName` |
 | constants | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `HomePage.TITLE` |
 | locator names | `camelCase`, element type last | `signInButton`, `searchInput` |
@@ -54,7 +54,7 @@ rather than `src/pages/module01/`.
 | Playwright configuration | `playwright.config.ts`, `playwright.<purpose>.config.ts` | `playwright.unit.config.ts` |
 
 One class per file. A page object ends in `Page` (`HomePage`), an API client in `Api` (`ItemsApi`),
-and a class that works across pages says what it is (`GridLibrary`, `WindowNavigator`, `PageElements`).
+and a class that works across pages says what it is (`AgGrid`, `WindowNavigator`, `PageElements`).
 
 The unit tests run with `playwright.unit.config.ts`, which takes every `src/**/*.test.ts`: never end a file that is not
 a test like that.

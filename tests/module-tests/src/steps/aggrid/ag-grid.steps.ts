@@ -1,14 +1,14 @@
 import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
-import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../library/ui/aggrid/GridLibrary';
+import { AgGrid, RowMatch, useGrid, useGridIn } from '../../library/ui/aggrid/AgGrid';
 import { DateOrder, SortKind, sortKind } from '../../library/ui/aggrid/SortOrder';
 import { WindowNavigator } from '../../pages/window/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
 /*
- * Steps for the current page's data grid: GridLibrary finds and reads it, GridActions acts on it. Columns are named
- * by header text; numbers compare by value (70 is 70.00). A page whose table is not an AG Grid overrides grid(); its
+ * Steps for the current page's data grid: AgGrid finds and reads it, GridActions acts on it. Columns are named
+ * by header text; numbers compare by value (70 is 70.00). A page whose table is not an AG Grid overrides agGrid(); its
  * uniqueColumns get the scenario's suffix.
  *
  *   Then the grid is loaded
@@ -59,7 +59,7 @@ import { expect, Then, When } from '../../fixtures/test';
 // Picks the current window's grid by a column only it has, and waits for it to load.
 When('I use the grid with column {string}', async ({ windows }, column: string) => {
     useGrid(windows.current().window(), column);
-    await windows.current().grid().waitUntilLoaded();
+    await windows.current().agGrid().waitUntilLoaded();
 });
 
 // Picks the current window's grid by its container, a locator property of the page, and waits for it to load.
@@ -67,7 +67,7 @@ When('I use the grid in {string}', async ({ windows }, containerName: string) =>
     const current = windows.current();
     const container = current.locatorNamed(containerName);
     // fails before the choice is kept
-    await current.gridIn(container, containerName).waitUntilLoaded();
+    await current.agGridIn(container, containerName).waitUntilLoaded();
     useGridIn(current.window(), containerName, container);
 });
 
@@ -251,14 +251,14 @@ When(
 );
 
 /** The grid the steps work on, and how a value from the feature is shown in it. */
-type CurrentGrid = { grid: GridLibrary; shown: (header: string, value: string) => string };
+type CurrentGrid = { grid: AgGrid; shown: (header: string, value: string) => string };
 
 /** The current page's grid, and how a feature value is shown in it (with the unique suffix in `uniqueColumns`). */
 async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promise<CurrentGrid> {
     const current = windows.current();
     const unique = new Set(current.uniqueColumns);
     return {
-        grid: current.grid(),
+        grid: current.agGrid(),
         shown: (header, value) => (unique.has(header) ? scenarioName(data, value) : value),
     };
 }

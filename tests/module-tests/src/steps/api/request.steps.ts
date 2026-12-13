@@ -130,7 +130,7 @@ When("I search the customers page for the request's name", async ({ pages, data 
 Then('the page shows the customer as in the request', async ({ pages, data }) => {
     const request = data.get(Keys.REQUEST);
     const name = String(request.get('name'));
-    const grid = await pages.customers().grid().waitUntilLoaded();
+    const grid = await pages.customers().agGrid().waitUntilLoaded();
     await expect(await grid.cells({ Name: name }, 'Email')).toHaveText(String(request.get('email')));
     await expect(await grid.cells({ Name: name }, 'Status')).toHaveText(String(request.get('status')));
 });
@@ -139,7 +139,7 @@ Then('the customers page shows the customers of the request', async ({ pages, da
     const list = data.get(Keys.REQUEST).get('customers') as Record<string, unknown>[];
     await pages.customers().open();
     await pages.customers().search(suffixOf(data));
-    const grid = await pages.customers().grid().waitUntilLoaded();
+    const grid = await pages.customers().agGrid().waitUntilLoaded();
     await expect(pages.customers().rows).toHaveCount(list.length);
     for (const customer of list) {
         await expect(await grid.cells({ Name: String(customer.name) }, 'Status')).toHaveText(String(customer.status));

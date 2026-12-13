@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chosenGrid, useGridIn } from '../library/ui/aggrid/GridLibrary';
+import { chosenGrid, useGridIn } from '../library/ui/aggrid/AgGrid';
 import { PageComponent } from './PageComponent';
 
 class TwoGridsPage extends PageComponent {
@@ -26,9 +26,9 @@ test.describe('PageComponent', () => {
         await page.setContent(grid('orders', 'Order', 'O-1') + grid('items', 'Item', 'I-1'));
         const twoGrids = new TwoGridsPage(page);
         // what the step "I use the grid in" does
-        await twoGrids.gridIn(twoGrids.locatorNamed('itemsGrid'), 'itemsGrid').waitUntilLoaded();
+        await twoGrids.agGridIn(twoGrids.locatorNamed('itemsGrid'), 'itemsGrid').waitUntilLoaded();
         useGridIn(page, 'itemsGrid', twoGrids.itemsGrid);
-        await expect(twoGrids.grid().root()).toContainText('I-1');
+        await expect(twoGrids.agGrid().root()).toContainText('I-1');
         expect(chosenGrid(page)).toMatchObject({ name: 'itemsGrid' });
     });
 });

@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import type { GridLibrary, RowMatch } from './GridLibrary';
-import { describeMatch, sameValue } from './GridLibrary';
+import type { AgGrid, RowMatch } from './AgGrid';
+import { describeMatch, sameValue } from './AgGrid';
 import { Logger } from '../../../core/log';
 import {
     asDate,
@@ -59,11 +59,11 @@ function describeLimits({ minWidth, maxWidth }: ColumnLimits): string {
 
 /**
  * What a test does to a grid, and checks on it: columns (shown, width, resize, filter button) and rows (check,
- * click, values). Finding the grid and reading it is {@link GridLibrary}'s; this works on the grid it is given, with
+ * click, values). Finding the grid and reading it is {@link AgGrid}'s; this works on the grid it is given, with
  * that grid's locator file.
  *
  * @example
- * const grid = await pages.price().grid().waitUntilLoaded();
+ * const grid = await pages.price().agGrid().waitUntilLoaded();
  * await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);
  * await grid.actions().resizeColumn('Header1', 20);
  * await grid.actions().setChecked({ Header1: 'Header1Value' }, true);
@@ -71,7 +71,7 @@ function describeLimits({ minWidth, maxWidth }: ColumnLimits): string {
  */
 export class GridActions {
     /** @param grid - the grid to act on */
-    constructor(private readonly grid: GridLibrary) {}
+    constructor(private readonly grid: AgGrid) {}
 
     // Columns
 

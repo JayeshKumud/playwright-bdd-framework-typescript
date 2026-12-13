@@ -1,5 +1,5 @@
 import { expect, Locator } from '@playwright/test';
-import { GridLibrary, RowMatch, sameValue } from '../../library/ui/aggrid/GridLibrary';
+import { AgGrid, RowMatch, sameValue } from '../../library/ui/aggrid/AgGrid';
 import { PageComponent } from '../PageComponent';
 
 /**
@@ -10,7 +10,7 @@ import { PageComponent } from '../PageComponent';
  *
  * @example
  * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
- * const rows = await (await price.grid().waitUntilLoaded()).rows({ Status: 'Open' });
+ * const rows = await (await price.agGrid().waitUntilLoaded()).rows({ Status: 'Open' });
  */
 export class PricePage extends PageComponent {
     /** The window's title. */
@@ -79,7 +79,7 @@ export class PricePage extends PageComponent {
 
     /** Checks that the grid shows every header of {@link GRID_HEADERS}; fails once, naming all missing ones. */
     async verifyGridHeadersShown(): Promise<this> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         await grid.actions().verifyColumnsVisible(PricePage.GRID_HEADERS);
         return this;
     }
@@ -148,7 +148,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no matching row has a checkbox there
      */
     async checkGridRow(match: RowMatch, checkboxHeader: string): Promise<this> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const checkboxes = await (await grid.elements(match, 'checkbox', checkboxHeader)).all();
         expect(checkboxes.length, `a "${checkboxHeader}" checkbox in the Price grid rows`).toBeGreaterThan(0);
         for (const checkbox of checkboxes) await checkbox.check();
@@ -167,7 +167,7 @@ export class PricePage extends PageComponent {
     async verifySelectionShown(match: RowMatch, selection: string, targetHeader: string): Promise<this> {
         const div = PricePage.SELECTION_DIVS[selection.trim().toUpperCase()];
         if (!div) throw new Error(`Selection must be TEST1 or TEST2, not "${selection}"`);
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const split = match[PricePage.SPLIT_HEADER];
         const cells: Locator[] = [];
         if (split === undefined || split.includes(PricePage.RANGE)) {
@@ -212,7 +212,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no row matches, or none has the marker
      */
     async test1Cells(match: RowMatch, targetHeader: string): Promise<Locator[]> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const rows = await grid.rows(match);
         const markerCells = await (await grid.cellIn(rows, PricePage.MARKER_HEADER)).all(); // one per row, same order
         const targetCells = await (await grid.cellIn(rows, targetHeader)).all();
@@ -243,7 +243,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no cell has the text
      */
     async cellsContaining(match: RowMatch, header: string, text: string): Promise<Locator[]> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const cells: Locator[] = [];
         for (const cell of await (await grid.cellIn(await grid.rows(match), header)).all()) {
             if ((await cell.innerText()).includes(text)) cells.push(cell);
@@ -266,7 +266,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no cell has the text
      */
     async cellContaining(match: RowMatch, header: string, text: string): Promise<Locator> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const cell = (await grid.cellIn(await grid.rows(match), header)).filter({ hasText: literally(text) });
         if ((await cell.all()).length === 0) {
             throw new Error(
@@ -285,7 +285,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no matching cell has such an element
      */
     async elementsInCell(match: RowMatch, header: string, selector: string): Promise<Locator> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const elements = (await grid.cells(match, header)).locator(selector);
         if ((await elements.all()).length === 0) {
             throw new Error(
@@ -306,7 +306,7 @@ export class PricePage extends PageComponent {
      * @throws Error if no checkbox is found
      */
     async checkboxesWithPriceDiv(units: string[], classPart: string, checkboxHeader: string): Promise<Locator[]> {
-        const grid = await this.grid().waitUntilLoaded();
+        const grid = await this.agGrid().waitUntilLoaded();
         const checkboxes: Locator[] = [];
         for (const unit of units) {
             const rows = await this.priceDivRows(grid, { [PricePage.UNIT_HEADER]: unit }, classPart);
@@ -325,7 +325,7 @@ export class PricePage extends PageComponent {
     }
 
     /** The matching rows whose Price cell holds a div with `classPart` in its class. */
-    private async priceDivRows(grid: GridLibrary, match: RowMatch, classPart: string): Promise<Locator> {
+    private async priceDivRows(grid: AgGrid, match: RowMatch, classPart: string): Promise<Locator> {
         const priceCell = await grid.cellIn(this.plainPage.locator(':scope'), PricePage.MARKER_HEADER); // in each row
         return (await grid.rows(match)).filter({ has: priceCell.locator(`div[class*='${classPart}']`) });
     }

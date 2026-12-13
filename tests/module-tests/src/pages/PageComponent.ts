@@ -1,7 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 import { plainLocator } from '../library/healing/HealingLocator';
 import { healingPage, plainPage } from '../library/healing/HealingPage';
-import { GridLibrary } from '../library/ui/aggrid/GridLibrary';
+import { AgGrid } from '../library/ui/aggrid/AgGrid';
 import { SharedElements } from './components/SharedElements';
 
 /**
@@ -75,10 +75,8 @@ export abstract class PageComponent {
      *
      * @param column - a header only that grid has
      */
-    grid(column?: string): GridLibrary {
-        return column === undefined
-            ? new GridLibrary(this.plainPage)
-            : new GridLibrary(this.plainPage, undefined, column);
+    agGrid(column?: string): AgGrid {
+        return column === undefined ? new AgGrid(this.plainPage) : new AgGrid(this.plainPage, undefined, column);
     }
 
     /**
@@ -87,9 +85,9 @@ export abstract class PageComponent {
      * @param container - the element, like `this.ordersGrid`
      * @param name - the grid's name in messages
      */
-    gridIn(container: Locator, name?: string): GridLibrary {
+    agGridIn(container: Locator, name?: string): AgGrid {
         const element = plainLocator(container);
-        return new GridLibrary(this.plainPage, undefined, { container: element, name: name ?? String(element) });
+        return new AgGrid(this.plainPage, undefined, { container: element, name: name ?? String(element) });
     }
 
     /**

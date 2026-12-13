@@ -22,7 +22,7 @@ Every item in this page has one of these as its **Why**:
 | **config** | a setting in `playwright.config.ts` (or `src/config/execution.ts`, `env/*.env`) tells Playwright to do it | [`playwright.config.ts`](../playwright.config.ts) | the setting |
 | **fixture** | the framework defined it as a fixture; Playwright creates it because a step or hook asks for it (or it is `auto`), and runs its tear-down after the scenario | [`src/fixtures/test.ts`](../src/fixtures/test.ts) | the fixture |
 | **hook** | the framework defined a `Before` / `AfterStep` hook; playwright-bdd runs it for the scenarios whose tags match | `src/fixtures/test.ts`, `src/steps/common/common.steps.ts` | the hook |
-| **called by** | ordinary code calls it: a step calls a page object, a page object calls `GridLibrary`, a client calls `ApiLog` | the calling file | the caller |
+| **called by** | ordinary code calls it: a step calls a page object, a page object calls `AgGrid`, a client calls `ApiLog` | the calling file | the caller |
 | **import** | Node.js runs a module's top-level code the first time some file imports it | the imported file | the module |
 
 ## The whole run at a glance
@@ -211,7 +211,7 @@ No `Before` hook matches its tags (`@e2e @Parallel @ItemSuite @PRGBATR-1014`), s
 | `When I change the item status to "inactive"` | `api/items.steps.ts` | PUT; stores the response and the changed item in `data` |
 | `Then the API responds with status 200` | `api/items.steps.ts` | `data.get(Keys.RESPONSE)`, `expect` |
 | `When I search the items page for that item` | `ui/items.steps.ts` | the page again, with the stored name |
-| `Then the results show only that item with status "inactive"` | `ui/items.steps.ts` | the grid (`GridLibrary`, `grid.items-table.json`), `expect` |
+| `Then the results show only that item with status "inactive"` | `ui/items.steps.ts` | the grid (`AgGrid`, `grid.items-table.json`), `expect` |
 | `When I delete the item` | `api/items.steps.ts` | DELETE |
 | `Then the API responds with status 204` | `api/items.steps.ts` | `expect` |
 | `When I search the items page for that item` / `Then the page says no items were found` | `ui/items.steps.ts` | the page, `expect` |

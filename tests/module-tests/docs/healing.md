@@ -63,7 +63,7 @@ readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none
   legitimately be missing, such as result rows, a "No items found." message, a banner that comes and goes or a
   dropdown list that closes, go on `this.plainPage`. Otherwise their absence would start a search for a
   look-alike, and a wrong element could pass an assertion.
-- **Never healed:** grid elements (`GridLibrary` reads its locator file with `{ heal: false }`).
+- **Never healed:** grid elements (`AgGrid` reads its locator file with `{ heal: false }`).
 
 ## How a Locator heals
 

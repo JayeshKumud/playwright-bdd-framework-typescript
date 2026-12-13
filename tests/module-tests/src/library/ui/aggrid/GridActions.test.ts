@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { GridLibrary } from './GridLibrary';
+import { AgGrid } from './AgGrid';
 
 /**
  * A small grid in AG Grid's markup: a Select checkbox, Name and Email columns with filter buttons, and a resize
@@ -270,9 +270,9 @@ const SORTABLE_GRID = `
     }
   </script>`;
 
-async function agGrid(page: Page): Promise<GridLibrary> {
+async function agGrid(page: Page): Promise<AgGrid> {
     await page.setContent(AG_GRID);
-    return new GridLibrary(page).waitUntilLoaded();
+    return new AgGrid(page).waitUntilLoaded();
 }
 
 const ada = { Name: 'Ada Lovelace' };
@@ -338,7 +338,7 @@ test.describe('GridActions', () => {
 
     test('sorting: each kind of column, both ways, read in row-index order', async ({ page }) => {
         await page.setContent(SORTABLE_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
         await grid.actions().sortColumn('Code', 'asc');
         // the row elements never moved: the order comes from row-index
@@ -353,7 +353,7 @@ test.describe('GridActions', () => {
 
     test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {
         await page.setContent(SORTABLE_GRID);
-        const actions = (await new GridLibrary(page).waitUntilLoaded()).actions();
+        const actions = (await new AgGrid(page).waitUntilLoaded()).actions();
         await actions.sortColumn('Code', 'asc');
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
         // the two values out of order, then the whole column as sorted, the two marked
@@ -388,7 +388,7 @@ test.describe('GridActions', () => {
 
     test('filters each column by a value, checks it, and clears the filter', async ({ page }) => {
         await page.setContent(FILTER_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
         // each filter cleared: the whole grid again, the popup closed
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
@@ -404,7 +404,7 @@ test.describe('GridActions', () => {
 
     test('a filter with (Select All): unticked first, the value ticked, then all ticked again', async ({ page }) => {
         await page.setContent(SELECT_ALL_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
@@ -435,7 +435,7 @@ test.describe('GridActions', () => {
         page,
     }) => {
         await page.setContent(SELECT_ALL_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         // an earlier popup still on screen, before the real one, with its own checkbox
         await page.evaluate(() =>
             document.body.insertAdjacentHTML(
@@ -456,7 +456,7 @@ test.describe('GridActions', () => {
 
     test('a tree list filter: its values are tree items, found by their text, ticked by a click', async ({ page }) => {
         await page.setContent(TREE_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         await expect(page.getByRole('checkbox')).toHaveCount(0);
         await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
@@ -472,7 +472,7 @@ test.describe('GridActions', () => {
 
     test('a tree list filter as AG Grid: the checkbox inside each tree item clicked', async ({ page }) => {
         await page.setContent(TREE_CHECKBOX_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // put back: (Select All) ticked again
@@ -485,7 +485,7 @@ test.describe('GridActions', () => {
 
     test('a date tree list filter: a year ticked, each cell holds the year', async ({ page }) => {
         await page.setContent(DATE_TREE_GRID);
-        const grid = await new GridLibrary(page).waitUntilLoaded();
+        const grid = await new AgGrid(page).waitUntilLoaded();
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
         await grid.actions().verifyFilter('Created', '2024');
         await grid.actions().verifyFilter('Created', '2023');
@@ -496,7 +496,7 @@ test.describe('GridActions', () => {
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
         await page.setContent(TABLE);
-        const actions = (await new GridLibrary(page, 'grid.customers-table').waitUntilLoaded()).actions();
+        const actions = (await new AgGrid(page, 'grid.customers-table').waitUntilLoaded()).actions();
         await actions.verifyColumnsVisible(['Name', 'Email']);
         await expect(actions.filterButton('Name')).rejects.toThrow(
             'The grid locator file of the grid has no "headerFilterButton": its columns have no filter button',

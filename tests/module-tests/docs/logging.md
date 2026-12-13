@@ -121,7 +121,7 @@ export class PricePage extends PageComponent {
     async applySearch(item: string): Promise<void> { // a method of your own
         log.info('Searching for item {}', item);
         // ...
-        log.debug('Items in the grid: {}', await this.grid().columnValues('Item'));
+        log.debug('Items in the grid: {}', await this.agGrid().columnValues('Item'));
     }
 }
 ```

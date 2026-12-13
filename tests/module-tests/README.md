@@ -79,7 +79,7 @@ tests/module-tests/
 │   ├── pages/                    page objects, one folder per module; Pages, Window, grids (the lists)
 │   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
-│   ├── ui/                       GridLibrary (finds and reads grids), GridActions (acts on them), PageElements
+│   ├── ui/                       AgGrid (finds and reads grids), GridActions (acts on them), PageElements
 │   ├── api/                      API clients (ItemsApi) and the scenario's API log
 │   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
@@ -133,11 +133,11 @@ browser context is still open.
 
 ### Grids
 
-`page.grid()` returns a `GridLibrary`. Columns are named by their
+`page.agGrid()` returns a `AgGrid`. Columns are named by their
 header text; rows are found by `{ header: value, ... }` and must show every value:
 
 ```ts
-const grid = await pages.items().grid().waitUntilLoaded();
+const grid = await pages.items().agGrid().waitUntilLoaded();
 await grid.cells('Name', 'Ada Lovelace');                           // the Name cells showing "Ada Lovelace"
 await grid.cells({ Name: 'Ada Lovelace' }, 'Status');               // the Status cells of those rows
 await grid.values({ Role: 'Admin' }, 'Name');                       // the Name of every row matching all the values

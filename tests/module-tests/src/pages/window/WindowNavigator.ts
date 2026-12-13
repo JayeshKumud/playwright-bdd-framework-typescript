@@ -1,7 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { Logger } from '../../core/log';
-import { useGrid } from '../../library/ui/aggrid/GridLibrary';
+import { useGrid } from '../../library/ui/aggrid/AgGrid';
 import type { Pages } from '../Pages';
 import { PageComponent } from '../PageComponent';
 import { pageOf, Window } from './Window';

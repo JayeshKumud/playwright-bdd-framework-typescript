@@ -19,7 +19,7 @@ add something. The framework parts that know nothing of the application are in `
 
 | Where | What | Files |
 |---|---|---|
-| `src/ui/` | the framework's building blocks, for any page | `GridLibrary` (finds and reads data grids), `GridActions` (acts on them) and `PageElements`, which reads its locator files |
+| `src/ui/` | the framework's building blocks, for any page | `AgGrid` (finds and reads data grids), `GridActions` (acts on them) and `PageElements`, which reads its locator files |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `Window` (every window and its page object) |
 | `src/pages/shared/` | what the application's windows share | `SharedElements` (dropdown, help), `CommonActions` (help, shortcuts, log out), `WindowNavigator` (switching between windows), `GenericPage` (a window with no page object of its own) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
@@ -65,7 +65,7 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
 | `shared()` | the shared elements of its window ([`SharedElements`](../src/pages/components/SharedElements.ts)) |
-| `grid(column?)`, `gridIn(container)` | its data grid (AG Grid; override `grid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
+| `agGrid(column?)`, `agGridIn(container)` | its data grid (AG Grid; override `agGrid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
 
@@ -133,7 +133,7 @@ selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spi
 `.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
 loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
 although it is loaded, something on it permanently matches one of the entries (a `.loading` class that means
-something else): remove that entry. A grid's "Loading..." overlay is not in the list: `GridLibrary.waitUntilLoaded()`
+something else): remove that entry. A grid's "Loading..." overlay is not in the list: `AgGrid.waitUntilLoaded()`
 waits for that.
 
 `waitForLoadState('networkidle')` is not used: Playwright discourages it for tests, it never settles on apps that poll
@@ -170,7 +170,7 @@ await windows.switchToWindow(Window.PRICE_ITEM);     // back: already open, noth
 await windows.switchToWindow(Window.HOME);              // the first window
 await windows.open(() => someLink.click(), 'Report');   // a window opened by any other action
 windows.current();                                      // the page the scenario is on
-await windows.current().grid().waitUntilLoaded();       // its grid
+await windows.current().agGrid().waitUntilLoaded();       // its grid
 ```
 
 | Method | Does |
@@ -313,7 +313,7 @@ The pages of the real application:
 
 | Page | Get it | Does |
 |---|---|---|
-| [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
+| [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `agGrid()` |
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
 | [`CommonActions`](../src/pages/components/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
@@ -339,10 +339,10 @@ Then in the Price grid rows matching, "Header2" is "Header2Value"
 When I click the "link" in column "Header1" of the Price grid rows matching
 ```
 
-## Grids: `GridLibrary`
+## Grids: `AgGrid`
 
 **Which grid the steps use.** The grid steps work on the grid of the page the scenario is on,
-`windows.current().grid()`. `PageComponent.grid()` is AG Grid's; a page
+`windows.current().agGrid()`. `PageComponent.agGrid()` is AG Grid's; a page
 whose table is something else overrides it with its own grid locator file, and lists the columns that show unique
 names. A new page with its own kind of table needs no change to the steps:
 
@@ -351,8 +351,8 @@ export class ItemsPage extends PageComponent {
   static readonly TABLE_LOCATORS = 'grid.items-table';     // a plain HTML table
   readonly uniqueColumns: readonly string[] = ['Header1'];
 
-  grid(): GridLibrary {
-    return new GridLibrary(this.page, ItemsPage.TABLE_LOCATORS);
+  agGrid(): AgGrid {
+    return new AgGrid(this.page, ItemsPage.TABLE_LOCATORS);
   }
 }
 ```
@@ -363,13 +363,13 @@ The items page is opened by its URL, not switched to, so its steps make it the c
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
 
-[`GridLibrary`](../src/library/ui/aggrid/GridLibrary.ts) has the same functions for every data grid. Columns are named by their
+[`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) has the same functions for every data grid. Columns are named by their
 **header text**, so tests never deal with column ids.
 A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show every value. For AG Grid the values
 may sit in different parts of the row (pinned and scrolling).
 
 ```ts
-const grid = await pages.items().grid().waitUntilLoaded();
+const grid = await pages.items().agGrid().waitUntilLoaded();
 const match = { Header1: 'Header1Value', Header2: 'Header2Value' };
 
 await grid.cells('Header1', 'Header1Value');               // the Header1 cells showing "Header1Value"
@@ -402,11 +402,11 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 
 ### Acting on a grid: `GridActions`
 
-`GridLibrary` finds a grid and reads it. What a test **does** to it, and the checks that go with that, are in
+`AgGrid` finds a grid and reads it. What a test **does** to it, and the checks that go with that, are in
 [`GridActions`](../src/library/ui/aggrid/GridActions.ts): `grid.actions()` gives them for the same grid, with its own locator file.
 
 ```ts
-const grid = await pages.items().grid().waitUntilLoaded();
+const grid = await pages.items().agGrid().waitUntilLoaded();
 await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);       // fails once, naming every missing column
 await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks it got wider
 await (await grid.actions().filterButton('Header1')).click();
@@ -579,14 +579,14 @@ with a wrong one, with "is the limit right?". The browser sends no mouse moves o
 would leave it fails at once, saying so; and any selected text is cleared first, since a drag that starts on
 selected text drags the text instead.
 
-A function that finds or reads goes in `GridLibrary`; one that clicks, types, drags or checks a result goes in
-`GridActions`, built on `GridLibrary`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
+A function that finds or reads goes in `AgGrid`; one that clicks, types, drags or checks a result goes in
+`GridActions`, built on `AgGrid`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
 
 The grid steps work on the grid of the **current window**: the one the scenario last opened or switched to. With
 several windows open, write `When I switch to the "Price Item" window` before steps for the Price grid
 ([several windows, each with a grid](multiple-grids.md#several-windows-open-each-with-a-grid)).
 
-In a feature ([`grid.steps.ts`](../src/steps/aggrid/grid.steps.ts), which calls `GridLibrary` and `GridActions`), a row step ends
+In a feature ([`grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts), which calls `AgGrid` and `GridActions`), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
 uncheck and the checks work on every matching row and fail if the rows have no checkbox; a click clicks the first:
 
@@ -621,7 +621,7 @@ The result is cached for the grid object.
 | [`locators/grid.ag-grid.json`](../src/pages/locators/grid.ag-grid.json) | AG Grid's standard markup (the default) |
 | `locators/grid.items-table.json` | the items page's plain `<table>` |
 
-A page object passes its grid's file by name in its `grid()`: `new GridLibrary(this.page, 'grid.items-table')`. A new kind of grid needs a
+A page object passes its grid's file by name in its `agGrid()`: `new AgGrid(this.page, 'grid.items-table')`. A new kind of grid needs a
 new file with the same keys (`root`, `header`, `headerCell` with `HEADER`, `rowsOrNoRows`, `row`, `cell`, and
 the element types); `loadingOverlay` is optional.
 
@@ -631,7 +631,7 @@ repeats the root's id finds nothing).
 
 ### Several grids on one page
 
-Some windows of the real application show two AG Grids at once. `GridLibrary` works on one grid at a time: every
+Some windows of the real application show two AG Grids at once. `AgGrid` works on one grid at a time: every
 lookup is inside its `root`, so the two grids' rows (both have a `row-index` 0) are never mixed. On such a window,
 pick the grid by a column only it has ([multiple-grids.md](multiple-grids.md)).
 
@@ -648,10 +648,10 @@ When I use the only grid
 | Step | Does |
 |---|---|
 | `When I use the grid with column "Header1"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
-| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.gridIn(price.itemsGrid)` in code) |
+| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.agGridIn(price.itemsGrid)` in code) |
 | `When I use the only grid` | goes back to the window's single grid |
 
-After the step, every grid on that window is the picked one: `price.grid()`, the Price grid steps and the
+After the step, every grid on that window is the picked one: `price.agGrid()`, the Price grid steps and the
 `PricePage` methods they call (`elementsInCell`, `verifySelectionShown`, ...). The choice belongs to the window
 (other windows keep theirs), is dropped when the window's page is replaced in place (Price Item becoming Unique
 Window), and ends with the scenario.
@@ -659,11 +659,11 @@ Window), and ends with the scenario.
 In code:
 
 ```ts
-const items = await price.grid('Header1').waitUntilLoaded(); // the grid with a Header1 column, always
+const items = await price.agGrid('Header1').waitUntilLoaded(); // the grid with a Header1 column, always
 await items.values({ Header1: 'Header1Value' }, 'Header2'); // inside that grid only
 await items.root().locator("button:has-text('Export')").click(); // the grid element itself
 useGrid(page, 'Header1');                                      // what the step does; undefined = only grid
-new GridLibrary(page, undefined, 'Header1');                   // without a page object
+new AgGrid(page, undefined, 'Header1');                   // without a page object
 ```
 
 | Message | Means | Fix |

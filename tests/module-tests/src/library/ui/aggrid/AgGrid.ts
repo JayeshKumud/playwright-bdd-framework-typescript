@@ -6,7 +6,7 @@ import { LocatorFile, PageElements } from '../locators/PageElements';
 /** AG Grid's locator file, the default. */
 export const AG_GRID_LOCATORS = 'grid.ag-grid';
 
-/** Element types {@link GridLibrary.elements} knows; anything else is a CSS selector. */
+/** Element types {@link AgGrid.elements} knows; anything else is a CSS selector. */
 export const ELEMENT_TYPES = ['checkbox', 'radio', 'button', 'link', 'input', 'dropdown', 'image'] as const;
 
 /** The values a row must show, by header: `{ Name: 'COE', Role: 'Admin' }`. */
@@ -29,20 +29,21 @@ export interface GridContainer {
 export type GridPick = string | GridContainer | undefined;
 
 /**
- * A data grid. Columns are named by header text; rows are found by a {@link RowMatch}. Cells are read as shown, or
+ * An AG Grid. Columns are named by header text; rows are found by a {@link RowMatch}. Cells are read as shown, or
  * as their field's value; values compare by {@link sameValue} ("70" matches "70.00"). Lookups stay inside one grid,
- * and look once: look again after the grid refreshes. Selectors come from a grid locator file (AG Grid's by default).
+ * and look once: look again after the grid refreshes. Selectors come from a grid locator file: AG Grid's by default;
+ * a plain table works too with its own file (CustomersPage uses grid.customers-table).
  * What a test does to it (resize, filter, check, click) is in {@link GridActions}: `grid.actions()`.
  *
  * @example
- * const grid = await pages.price().grid().waitUntilLoaded();
+ * const grid = await pages.price().agGrid().waitUntilLoaded();
  * await grid.rows({ Name: 'COE', Role: 'Admin' });     // rows matching both columns
  * await grid.cells({ Name: 'COE' }, 'Status');         // their Status cells
  * await grid.values({ Role: 'Admin' }, 'Name');        // the Name of every Admin row
  * await grid.elements({ Name: 'COE' }, 'checkbox');    // checkboxes in those rows
  * await grid.cellIn(rows, 'Price');                    // the Price cell of rows you have
  */
-export class GridLibrary {
+export class AgGrid {
     private readonly el: PageElements;
     /** Column keys by header, read once. */
     private readonly columnKeys = new Map<string, string>();
@@ -67,14 +68,14 @@ export class GridLibrary {
             this.label = 'the grid';
             this.severalGrids = (grids) =>
                 `${grids} grids on ${page.url()}: pick one by a column only it has, with the step ` +
-                `'I use the grid with column "Booking"' or price.grid('Booking'), or by its container, with the step ` +
-                `'I use the grid in "bookingsGrid"' or price.gridIn(price.bookingsGrid)`;
+                `'I use the grid with column "Booking"' or price.agGrid('Booking'), or by its container, with the step ` +
+                `'I use the grid in "bookingsGrid"' or price.agGridIn(price.bookingsGrid)`;
         } else if (typeof pick === 'string') {
             this.gridRoot = all.filter({ has: this.el.get('headerCell', { HEADER: pick }) });
             this.label = `the grid with the column "${pick}"`;
             this.severalGrids = (grids) =>
                 `${grids} grids have a "${pick}" column on ${page.url()}: pick the grid by a column only it has, or by its ` +
-                `container, with 'I use the grid in "bookingsGrid"' or price.gridIn(price.bookingsGrid)`;
+                `container, with 'I use the grid in "bookingsGrid"' or price.agGridIn(price.bookingsGrid)`;
         } else {
             // the grid inside the container, or the container itself
             this.gridRoot = pick.container.locator(this.el.selector('root')).or(pick.container.and(all));
@@ -88,7 +89,7 @@ export class GridLibrary {
      * The grid element, for anything this class has no method for.
      *
      * @example
-     * await (await price.grid().waitUntilLoaded()).root().locator("button:has-text('Export')").click();
+     * await (await price.agGrid().waitUntilLoaded()).root().locator("button:has-text('Export')").click();
      */
     root(): Locator {
         return this.gridRoot;

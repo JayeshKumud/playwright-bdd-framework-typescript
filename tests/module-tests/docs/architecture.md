@@ -39,7 +39,7 @@ flowchart TB
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · GridLibrary · GridActions"]
+        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · AgGrid · GridActions"]
         LOC["pages/locators/grid.*.json"]
         API["api/<br/>ItemsApi · ApiLog"]
         ENV["config/env.ts"]
@@ -111,19 +111,19 @@ classDiagram
         +locatorNamed(name) Locator
         +verifyDisplayed()
         +window() Page
-        +grid(column) GridLibrary
+        +agGrid(column) AgGrid
     }
     class ItemsPage {
         +open()
         +search(name)
         +addItem(name, email)
-        +grid() GridLibrary
+        +agGrid() AgGrid
     }
     class PageElements {
         +get(name, params) Locator
         +selector(name, params) string
     }
-    class GridLibrary {
+    class AgGrid {
         +waitUntilLoaded()
         +cells(match, targetHeader)
         +values(match, targetHeader)
@@ -149,9 +149,9 @@ classDiagram
     ItemsApi --> ApiLog : sends and records calls
     PageComponent <|-- ItemsPage
     WindowNavigator --> PageComponent : current page
-    ItemsPage --> GridLibrary
-    GridLibrary --> PageElements
-    GridActions --> GridLibrary
+    ItemsPage --> AgGrid
+    AgGrid --> PageElements
+    GridActions --> AgGrid
 ```
 
 ## Workflow: what happens on `npm run bdd:test`
@@ -223,7 +223,7 @@ flowchart LR
     API1 --> K["data: Keys.ITEM<br/>Ada Lovelace 3f9c2a1b, id 17"]
     API1 -.tracked.-> CL["itemsApi tear-down:<br/>DELETE /items/17"]
     K --> S2["When I search the items page for that item"] --> PG["pages.items().search → browser"]
-    K --> S3["Then the results show only that item ..."] --> GR["GridLibrary.columnValues / cell"]
+    K --> S3["Then the results show only that item ..."] --> GR["AgGrid.columnValues / cell"]
 ```
 
 The API call and the page use the same browser context, so if the app needed a login, one login would cover both.

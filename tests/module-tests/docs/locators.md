@@ -5,7 +5,7 @@ Elements are found in one of two ways:
 | | Where the locators are | Used by |
 |---|---|---|
 | [In the page object](#locators-in-page-objects), with Playwright's own methods | `this.page.getByRole(...)` in the class | every page object, and `SharedElements` |
-| [In a JSON locator file](#locators-in-json-files), looked up by name | `src/pages/locators/grid.<kind>.json` | the grids only (`GridLibrary`) |
+| [In a JSON locator file](#locators-in-json-files), looked up by name | `src/pages/locators/grid.<kind>.json` | the grids only (`AgGrid`) |
 
 Page object locators heal themselves ([healing.md](healing.md)); grid locators never do. Steps never see either:
 they use the page object's properties and methods.
@@ -69,7 +69,7 @@ Other classes that are not page objects (like `SharedElements`) get the same wit
 `healingPage(page, 'SharedElements')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
 ## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
-(`grid.ag-grid.json`, `grid.customers-table.json`), which [`GridLibrary`](../src/library/ui/aggrid/GridLibrary.ts) reads with
+(`grid.ag-grid.json`, `grid.customers-table.json`), which [`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) reads with
 `PageElements`: the same header, row and cell selectors then work for every grid of that kind
 ([multiple-grids.md](multiple-grids.md)). Page objects don't use them: their locators are in the class.
 
@@ -104,7 +104,7 @@ A selector can hold placeholders in **upper case**. `get` replaces each one with
 ```
 
 ```ts
-await el.get('headerCell', { HEADER: 'Name' }).click();   // GridLibrary does this for you
+await el.get('headerCell', { HEADER: 'Name' }).click();   // AgGrid does this for you
 ```
 
 Single quotes in the value are escaped (`O'Brien` → `O\'Brien`), so values can be put between `'...'` in the
@@ -118,7 +118,7 @@ selector (`HEADER`, not `a`).
 | Method | Returns |
 |---|---|
 | `get(name, params?)` | a Playwright `Locator` for the element, placeholders replaced; self-healing unless `"heal": false` ([healing.md](healing.md)) |
-| `selector(name, params?)` | the selector string, for building other selectors (used by `GridLibrary`); never healed |
+| `selector(name, params?)` | the selector string, for building other selectors (used by `AgGrid`); never healed |
 | `describe(name)` | the description, or the name |
 
 - **Looked up on use.** `el.get('root')` is called every time the element is used. A `Locator` is lazy

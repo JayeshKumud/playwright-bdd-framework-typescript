@@ -70,7 +70,7 @@ When(
 );
 
 Then('the results show only that customer with status {string}', async ({ pages, data }, status: string) => {
-    const grid = await pages.customers().grid().waitUntilLoaded();
+    const grid = await pages.customers().agGrid().waitUntilLoaded();
     const customer = data.get(Keys.CUSTOMER);
     expect(await grid.columnValues('Name')).toEqual([customer.name]);
     await expect(await grid.cells({ Name: customer.name }, 'Status')).toHaveText(status);
@@ -80,7 +80,7 @@ Then('the customer appears in the customer list', async ({ pages, windows, data 
     const customer = data.get(Keys.CUSTOMER);
     await windows.makeCurrent(await pages.customers().open());
     await pages.customers().search(customer.name);
-    const grid = await pages.customers().grid().waitUntilLoaded();
+    const grid = await pages.customers().agGrid().waitUntilLoaded();
     await expect(await grid.cells({ Name: customer.name }, 'Email')).toHaveText(customer.email);
 });
 

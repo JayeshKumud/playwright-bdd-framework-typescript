@@ -1,5 +1,5 @@
 import { expect, Locator } from '@playwright/test';
-import { GridLibrary } from '../../library/ui/aggrid/GridLibrary';
+import { AgGrid } from '../../library/ui/aggrid/AgGrid';
 import { PageComponent } from '../PageComponent';
 
 /**
@@ -54,8 +54,8 @@ export class CustomersPage extends PageComponent {
     }
 
     /** The results table. */
-    grid(): GridLibrary {
-        return new GridLibrary(this.page, CustomersPage.TABLE_LOCATORS);
+    agGrid(): AgGrid {
+        return new AgGrid(this.page, CustomersPage.TABLE_LOCATORS);
     }
 
     /** Searches by name and waits for the results. */

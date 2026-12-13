@@ -210,7 +210,7 @@ Example: the application gets an **Orders** page. (The sample app has no orders:
 real page.)
 
 **a) Page object** – `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`). It extends
-`PageComponent`, which gives it what every page has (`getTitle()`, `shared()`, `grid()`, `window()` ...). Each
+`PageComponent`, which gives it what every page has (`getTitle()`, `shared()`, `agGrid()`, `window()` ...). Each
 element is a property, one locator call ([locators.md](locators.md), choosing one:
 [locator-guide.md](locator-guide.md)); then one method per thing a user does, plus `verifyDisplayed`:
 
@@ -268,9 +268,9 @@ orders(): OrdersPage {
 a **popup** window also gets a line in `Window` and `WINDOW_PAGES` (`src/pages/window/Window.ts`): `switchToWindow` then
 creates it on the popup, see [page-objects.md](page-objects.md#windows-popups-windows).
 
-**c) If the page has a table** that is not an AG Grid, override `grid()` in the page object with its grid locator
-file, so the grid steps (`windows.current().grid()`) work on it:
-`grid(): GridLibrary { return new GridLibrary(this.page, 'grid.orders-table'); }`.
+**c) If the page has a table** that is not an AG Grid, override `agGrid()` in the page object with its grid locator
+file, so the grid steps (`windows.current().agGrid()`) work on it:
+`agGrid(): AgGrid { return new AgGrid(this.page, 'grid.orders-table'); }`.
 
 ## 9. Test data
 
