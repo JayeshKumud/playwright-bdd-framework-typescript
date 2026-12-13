@@ -14,8 +14,8 @@ They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
 ## 1. Switch window, use the current grid
 
 The scenario has a **current window**: the one it last opened or switched to
-([`WindowNavigator`](../src/pages/shared/WindowNavigator.ts)). Every general grid step of
-[`grid.steps.ts`](../src/steps/ui/grid.steps.ts) works on the grid of that window, `windows.current().grid()`,
+([`WindowNavigator`](../src/pages/window/WindowNavigator.ts)). Every general grid step of
+[`grid.steps.ts`](../src/steps/aggrid/grid.steps.ts) works on the grid of that window, `windows.current().grid()`,
 so to work on another window's grid, switch to it first:
 
 ```gherkin
@@ -63,7 +63,7 @@ Why the steps cannot use another window's grid by mistake:
 **Rule of thumb:** the last "open" or "switch" line above a grid step says which window's grid it uses. Before
 grid steps for another window, write `When I switch to the "<window>" window`.
 
-The windows are named in [`Window.ts`](../src/pages/Window.ts): `Home`, `Price Item`, `Item Window`,
+The windows are named in [`Window.ts`](../src/pages/window/Window.ts): `Home`, `Price Item`, `Item Window`,
 `Unique Window`. In code:
 
 ```ts
@@ -128,7 +128,7 @@ windows keep theirs, so after switching back (way 1) the window's grid is still 
 ---
 
 Some windows of the real application show two AG Grids at once, both visible and side by side or one above the
-other. The grid steps and [`GridLibrary`](../src/ui/GridLibrary.ts) work on **one grid at a time**, and on such
+other. The grid steps and [`GridLibrary`](../src/library/ui/aggrid/GridLibrary.ts) work on **one grid at a time**, and on such
 a window you say which one: by a column that only that grid has, or, when the grids show the same columns, by the
 element the grid is in.
 
@@ -168,10 +168,10 @@ picked grid.
 | `When I use the grid in "itemsGrid"` | picks the grid in an element of the window: `itemsGrid` is a locator property of the current window's page object ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
 | `When I use the only grid` | goes back to the window's single grid (clears a column or a container choice) |
 
-All are in [`grid.steps.ts`](../src/steps/ui/grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
+All are in [`grid.steps.ts`](../src/steps/aggrid/grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
 `GridLibrary` created for **that window** is the picked grid:
 
-- the Price grid steps ([`price.steps.ts`](../src/steps/ui/price.steps.ts)): `the Price grid is loaded`, `I check
+- the Price grid steps ([`price.steps.ts`](../src/steps/fe-module/price.steps.ts)): `the Price grid is loaded`, `I check
   the Price grid rows matching`, `the Price grid rows matching have ... in column ...`, ...
 - the `PricePage` methods those steps call (`elementsInCell`, `verifySelectionShown`, `checkboxesWithPriceDiv`,
   ...), because they use `this.grid()`.

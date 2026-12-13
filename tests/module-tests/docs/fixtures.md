@@ -56,12 +56,12 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 |---|---|---|---|---|
 | `data` | [`ScenarioState`](../src/core/ScenarioState.ts) | — | new empty store | — (thrown away) |
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
-| `ui` | [`UiState`](../src/pages/shared/WindowNavigator.ts) | — | `{ current: undefined }` | — |
+| `ui` | [`UiState`](../src/pages/window/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
-| `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
-| `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
+| `windows` | [`WindowNavigator`](../src/pages/window/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
+| `healer` | [`Healer`](../src/library/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
 | `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.items()`, `pages.price()`) | — |
-| `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | a log that attaches each call's request and response to the current step | nothing |
+| `apiLog` | [`ApiLog`](../src/library/api/ApiLog.ts) | — | a log that attaches each call's request and response to the current step | nothing |
 | `itemsApi` | `ItemsApi` | `context`, `apiLog` | client on `context.request` | deletes every tracked item, newest first; attaches failures |
 
 Playwright's own fixtures are available too: `page`, `context`, `browser`, `request`, `browserName`, and

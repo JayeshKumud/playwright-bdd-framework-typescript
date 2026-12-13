@@ -4,7 +4,7 @@ import * as path from 'path';
 import type { FullConfig, Suite, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 import { env } from '../config/env';
 import { baseUrl } from '../config/urls';
-import { HealEvent, HEALS_ATTACHMENT } from '../healing/HealEvent';
+import { HealEvent, HEALS_ATTACHMENT } from '../library/healing/HealEvent';
 
 /** A run's results for the framework's reports: each scenario's last attempt, steps, screenshots, log and error. */
 
@@ -112,7 +112,7 @@ export interface ScenarioResult {
     /** Screenshots outside the steps: the failure screenshot. */
     images: Image[];
     log?: string;
-    /** Locators healed in the scenario (src/healing/), oldest first. */
+    /** Locators healed in the scenario (src/library/healing/), oldest first. */
     heals: HealEvent[];
 }
 

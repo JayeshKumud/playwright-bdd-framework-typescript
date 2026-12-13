@@ -265,7 +265,7 @@ orders(): OrdersPage {
 ```
 
 (Without this line `pages.get(OrdersPage)` works too, but the named method is easier to find.) A page that opens in
-a **popup** window also gets a line in `Window` and `WINDOW_PAGES` (`src/pages/Window.ts`): `switchToWindow` then
+a **popup** window also gets a line in `Window` and `WINDOW_PAGES` (`src/pages/window/Window.ts`): `switchToWindow` then
 creates it on the popup, see [page-objects.md](page-objects.md#windows-popups-windows).
 
 **c) If the page has a table** that is not an AG Grid, override `grid()` in the page object with its grid locator

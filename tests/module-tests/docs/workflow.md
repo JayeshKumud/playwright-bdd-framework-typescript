@@ -322,9 +322,9 @@ sequential                                       ██ ██ ██   (alone, 
 |---|---|---|
 | `Pages`, `PageComponentFactory` | `src/pages/Pages.ts`, `src/pages/PageComponentFactory.ts` | one page object per type and scenario; [page-objects.md](page-objects.md) |
 | page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `grid()`, `window()` |
-| `PageElements` | `src/ui/PageElements.ts`, `src/pages/locators/grid.*.json` | the grids' locator files, found by name; [locators.md](locators.md) |
+| `PageElements` | `src/library/ui/locators/PageElements.ts`, `src/pages/locators/grid.*.json` | the grids' locator files, found by name; [locators.md](locators.md) |
 | healing | `src/healing/` | [healing.md](healing.md) |
-| grids | `src/ui/GridLibrary.ts` | `windows.current().grid()`; [multiple-grids.md](multiple-grids.md) |
+| grids | `src/library/ui/aggrid/GridLibrary.ts` | `windows.current().grid()`; [multiple-grids.md](multiple-grids.md) |
 
 ## 6. Inside an API step
 
@@ -455,8 +455,8 @@ on their own:  data (ScenarioState) · cleanup (Cleanup) · scenarioLog (automat
 └────────────────────────────────────────────────────────────┘
 ```
 
-The window's page objects and options: `src/pages/Window.ts` (`WINDOW_PAGES`, `pageOf`, `windowOf`); the steps:
-`src/steps/ui/windows.steps.ts`. With `MAXIMIZE=true` in a headed run, every window is maximized as it opens
+The window's page objects and options: `src/pages/window/Window.ts` (`WINDOW_PAGES`, `pageOf`, `windowOf`); the steps:
+`src/steps/common/windows.steps.ts`. With `MAXIMIZE=true` in a headed run, every window is maximized as it opens
 ([running-tests.md](running-tests.md)). Details: [page-objects.md](page-objects.md).
 
 ## 9. Settings: where a value comes from

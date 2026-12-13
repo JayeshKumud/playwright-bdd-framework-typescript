@@ -1,7 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import type { GridLibrary, RowMatch } from './GridLibrary';
 import { describeMatch, sameValue } from './GridLibrary';
-import { Logger } from '../core/log';
+import { Logger } from '../../../core/log';
 import {
     asDate,
     asTime,

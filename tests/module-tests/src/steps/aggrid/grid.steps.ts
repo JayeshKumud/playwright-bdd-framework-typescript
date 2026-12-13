@@ -1,9 +1,9 @@
 import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
-import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../ui/GridLibrary';
-import { DateOrder, SortKind, sortKind } from '../../ui/SortOrder';
-import { WindowNavigator } from '../../pages/shared/WindowNavigator';
+import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../library/ui/aggrid/GridLibrary';
+import { DateOrder, SortKind, sortKind } from '../../library/ui/aggrid/SortOrder';
+import { WindowNavigator } from '../../pages/window/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
 /*

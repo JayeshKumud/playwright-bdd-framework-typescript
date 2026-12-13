@@ -1,9 +1,9 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { hasUrl } from '../../config/urls';
-import { CommonActions } from '../../pages/shared/CommonActions';
+import { CommonActions } from '../../pages/components/CommonActions';
 import { Pages } from '../../pages/Pages';
-import { Window } from '../../pages/Window';
+import { Window } from '../../pages/window/Window';
 import { Before, Given, Then, When } from '../../fixtures/test';
 
 // Steps every window of the application has, and log out. They act on the current window.

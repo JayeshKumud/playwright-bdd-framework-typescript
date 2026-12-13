@@ -1,6 +1,6 @@
 import { BrowserContext, Page } from '@playwright/test';
-import { env } from '../config/env';
-import { Logger } from '../core/log';
+import { env } from '../../../config/env';
+import { Logger } from '../../../core/log';
 
 const log = Logger.of(__filename);
 

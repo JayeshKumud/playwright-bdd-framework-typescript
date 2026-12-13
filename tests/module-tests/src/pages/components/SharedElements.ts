@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../../config/env';
-import { healingPage, plainPage } from '../../healing/HealingPage';
+import { healingPage, plainPage } from '../../library/healing/HealingPage';
 
 /** Anything that shows a window is still loading. Add the app's own loader here. */
 const LOADING_INDICATORS =

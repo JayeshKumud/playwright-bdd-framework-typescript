@@ -1,5 +1,5 @@
 import { APIRequestContext, APIResponse, expect } from '@playwright/test';
-import { ApiLog } from './ApiLog';
+import { ApiLog } from '../library/api/ApiLog';
 import { Customer, CustomerInput } from './model/Customer';
 
 /**

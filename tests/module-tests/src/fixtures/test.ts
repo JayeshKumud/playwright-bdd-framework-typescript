@@ -1,18 +1,18 @@
 import * as path from 'path';
 import { test as bddTest, createBdd } from 'playwright-bdd';
-import { ApiClient } from '../api/ApiClient';
-import { ApiLog } from '../api/ApiLog';
+import { ApiClient } from '../library/api/ApiClient';
+import { ApiLog } from '../library/api/ApiLog';
 import { CustomersApi } from '../api/CustomersApi';
 import { env } from '../config/env';
 import { endScenarioLog, Logger, startScenarioLog } from '../core/log';
 import { Cleanup } from '../core/Cleanup';
 import { ScenarioState } from '../core/ScenarioState';
-import { Healer } from '../healing/Healer';
-import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
+import { Healer } from '../library/healing/Healer';
+import { HEALS_ATTACHMENT, summary } from '../library/healing/HealEvent';
 import { Pages } from '../pages/Pages';
-import { UiState, WindowNavigator } from '../pages/shared/WindowNavigator';
+import { UiState, WindowNavigator } from '../pages/window/WindowNavigator';
 import { readStepData, tableAsCsv } from '../reporting/stepDataReader';
-import { maximizes, maximizeWindows } from '../ui/maximize';
+import { maximizes, maximizeWindows } from '../library/ui/browser/maximize';
 
 /** The framework's per-scenario fixtures. */
 type TestFixtures = {

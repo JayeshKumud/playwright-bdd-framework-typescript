@@ -1,12 +1,12 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { Logger } from '../../core/log';
-import { useGrid } from '../../ui/GridLibrary';
+import { useGrid } from '../../library/ui/aggrid/GridLibrary';
 import type { Pages } from '../Pages';
 import { PageComponent } from '../PageComponent';
-import { pageOf, Window } from '../Window';
-import { GenericPage } from './GenericPage';
-import { SharedElements } from './SharedElements';
+import { pageOf, Window } from './Window';
+import { GenericPage } from '../GenericPage';
+import { SharedElements } from '../components/SharedElements';
 
 const log = Logger.of(__filename);
 

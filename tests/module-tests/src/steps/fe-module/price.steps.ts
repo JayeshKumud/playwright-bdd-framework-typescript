@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { RowMatch, sameValue } from '../../ui/GridLibrary';
+import { RowMatch, sameValue } from '../../library/ui/aggrid/GridLibrary';
 import { expect, Then, When } from '../../fixtures/test';
 
 // Steps for the Price window's grid, whichever window is current (the Price window must be open). Rows are found by

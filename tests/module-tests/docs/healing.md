@@ -12,15 +12,15 @@ exactly what to fix. The [worked examples](#worked-examples) show how it scores.
 
 | File | Role |
 |---|---|
-| [`healing/Healer.ts`](../src/healing/Healer.ts) | The engine, one per scenario (the `healer` fixture). Decides between "selector works", "heal" and "give up"; keeps the scenario's heals and its last element lookups. |
-| [`healing/HealingLocator.ts`](../src/healing/HealingLocator.ts) | Makes a self-healing element look like a normal Playwright `Locator`, so page objects and steps do not change (see [How a Locator heals](#how-a-locator-heals)). |
-| [`healing/HealingPage.ts`](../src/healing/HealingPage.ts) | `this.page` of a page object: a Playwright `Page` whose `getBy*()` and `locator()` return self-healing locators ([Locators written in page objects](#turning-it-on-for-an-element)); `plainPage()` gives back the window. |
-| [`healing/Fingerprint.ts`](../src/healing/Fingerprint.ts) | What an element looked like: tag, id, name, type, placeholder, aria-label, text, classes. Holds the browser code that reads them (`CAPTURE_SOURCE`) and that lists the page's elements (`CANDIDATES_SOURCE`). |
-| [`healing/HealingScorer.ts`](../src/healing/HealingScorer.ts) | Pure scoring, no browser: how similar a page element is to the stored fingerprint (0..1). Unit tested. |
-| [`healing/FingerprintStore.ts`](../src/healing/FingerprintStore.ts) | The baseline of the environment, [`healing/fingerprints.dev-z.json`](../healing/fingerprints.dev-z.json) or [`fingerprints.kt-1.json`](../healing/fingerprints.kt-1.json): read by every worker, merged after the run. |
-| [`healing/HealEvent.ts`](../src/healing/HealEvent.ts) | The record of one heal: element, where it is written, old and new selector, score, runner-up score, URL, time, scenario. |
+| [`healing/Healer.ts`](../src/library/healing/Healer.ts) | The engine, one per scenario (the `healer` fixture). Decides between "selector works", "heal" and "give up"; keeps the scenario's heals and its last element lookups. |
+| [`healing/HealingLocator.ts`](../src/library/healing/HealingLocator.ts) | Makes a self-healing element look like a normal Playwright `Locator`, so page objects and steps do not change (see [How a Locator heals](#how-a-locator-heals)). |
+| [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts) | `this.page` of a page object: a Playwright `Page` whose `getBy*()` and `locator()` return self-healing locators ([Locators written in page objects](#turning-it-on-for-an-element)); `plainPage()` gives back the window. |
+| [`healing/Fingerprint.ts`](../src/library/healing/Fingerprint.ts) | What an element looked like: tag, id, name, type, placeholder, aria-label, text, classes. Holds the browser code that reads them (`CAPTURE_SOURCE`) and that lists the page's elements (`CANDIDATES_SOURCE`). |
+| [`healing/HealingScorer.ts`](../src/library/healing/HealingScorer.ts) | Pure scoring, no browser: how similar a page element is to the stored fingerprint (0..1). Unit tested. |
+| [`healing/FingerprintStore.ts`](../src/library/healing/FingerprintStore.ts) | The baseline of the environment, [`healing/fingerprints.dev-z.json`](../healing/fingerprints.dev-z.json) or [`fingerprints.kt-1.json`](../healing/fingerprints.kt-1.json): read by every worker, merged after the run. |
+| [`healing/HealEvent.ts`](../src/library/healing/HealEvent.ts) | The record of one heal: element, where it is written, old and new selector, score, runner-up score, URL, time, scenario. |
 | [`reporting/HealingReporter.ts`](../src/reporting/HealingReporter.ts) | Writes the healing report and merges the run's fingerprints into the baseline. |
-| [`steps/ui/healing.steps.ts`](../src/steps/ui/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
+| [`steps/ui/healing.steps.ts`](../src/steps/common/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
 
 ## Configuration
 
@@ -328,8 +328,8 @@ properties it would have been 4 / 10 = 0.40, below the minimum.
 If another form on the page has the same field (a `Username or email` input in `form#register`), that one scores
 0.53: everything matches except the form. 0.63 against 0.53 is less than the 0.15 margin, so the healer refuses
 rather than guess, and the step fails with both scores in the message.
-[`Fingerprint.test.ts`](../src/healing/Fingerprint.test.ts) checks all three cases.
-[`HealingScorer.test.ts`](../src/healing/HealingScorer.test.ts) checks both cases, and three more.
+[`Fingerprint.test.ts`](../src/library/healing/Fingerprint.test.ts) checks all three cases.
+[`HealingScorer.test.ts`](../src/library/healing/HealingScorer.test.ts) checks both cases, and three more.
 
 ## Where heals show up
 

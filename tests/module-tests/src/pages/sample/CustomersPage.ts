@@ -1,5 +1,5 @@
 import { expect, Locator } from '@playwright/test';
-import { GridLibrary } from '../../ui/GridLibrary';
+import { GridLibrary } from '../../library/ui/aggrid/GridLibrary';
 import { PageComponent } from '../PageComponent';
 
 /**

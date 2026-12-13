@@ -1,7 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { plainLocator } from '../healing/HealingLocator';
+import { plainLocator } from '../../healing/HealingLocator';
 import { GridActions } from './GridActions';
-import { LocatorFile, PageElements } from './PageElements';
+import { LocatorFile, PageElements } from '../locators/PageElements';
 
 /** AG Grid's locator file, the default. */
 export const AG_GRID_LOCATORS = 'grid.ag-grid';

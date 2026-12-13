@@ -1,5 +1,5 @@
 import { APIRequestContext, APIResponse } from '@playwright/test';
-import { Logger } from '../core/log';
+import { Logger } from '../../core/log';
 import { ApiLog } from './ApiLog';
 
 const log = Logger.of(__filename);

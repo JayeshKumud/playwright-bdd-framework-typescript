@@ -1,8 +1,8 @@
 import { Locator, Page } from '@playwright/test';
-import { plainLocator } from '../healing/HealingLocator';
-import { healingPage, plainPage } from '../healing/HealingPage';
-import { GridLibrary } from '../ui/GridLibrary';
-import { SharedElements } from './shared/SharedElements';
+import { plainLocator } from '../library/healing/HealingLocator';
+import { healingPage, plainPage } from '../library/healing/HealingPage';
+import { GridLibrary } from '../library/ui/aggrid/GridLibrary';
+import { SharedElements } from './components/SharedElements';
 
 /**
  * A page object. Elements are found on `this.page` (self-healing) or `this.plainPage` (never heals). Override

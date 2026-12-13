@@ -1,7 +1,7 @@
 # Windows: which function to use
 
 A scenario often has several browser windows (tabs) open: Home, Price Item, Item Window, a report popup. The
-`windows` fixture, a [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts), knows which one the scenario is
+`windows` fixture, a [`WindowNavigator`](../src/pages/window/WindowNavigator.ts), knows which one the scenario is
 **on**: the **current window**. Every grid step and `windows.current()` use that window.
 
 ## In one line each
@@ -57,7 +57,7 @@ await windows.current().grid().waitUntilLoaded();   // the Price grid
 
 ## `switchToWindow(Window.X)`: go to an app window by name, opening it if needed
 
-What the steps use, for the windows listed in [`Window.ts`](../src/pages/Window.ts).
+What the steps use, for the windows listed in [`Window.ts`](../src/pages/window/Window.ts).
 
 1. **Already open?** It just switches: no click.
 2. **Not open?** It opens it from the **current window's** dropdown, waits for it and checks it (its title, then

@@ -16,10 +16,10 @@ const FINDERS = new Set([
 ]);
 
 /** Paths in heal reports are relative to this folder. */
-const ROOT = path.resolve(__dirname, '..', '..');
+const ROOT = path.resolve(__dirname, '..', '..', '..');
 
 /** Healing files, skipped when finding the page object's line. */
-const HEALING_CODE = /[\\/]src[\\/]healing[\\/](HealingPage|HealingLocator)\.[cm]?[jt]s$/i;
+const HEALING_CODE = /[\\/]src[\\/]library[\\/]healing[\\/](HealingPage|HealingLocator)\.[cm]?[jt]s$/i;
 
 /** The Playwright page inside each healing page. */
 const plainPages = new WeakMap<object, Page>();

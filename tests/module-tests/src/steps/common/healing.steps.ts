@@ -1,5 +1,5 @@
 import { expect, Given, Then } from '../../fixtures/test';
-import { HealEvent, summary } from '../../healing/HealEvent';
+import { HealEvent, summary } from '../../library/healing/HealEvent';
 
 /**
  * Self-healing steps. `the app's HTML renames the id ...` rewrites every HTML page loaded from then on, to simulate a

@@ -35,7 +35,7 @@ Playwright's own methods on `this.page`: every `getBy*()` and
 `locator()` on it, and everything chained on them, heals itself ([locators.md](locators.md#locators-in-page-objects),
 [healing.md](healing.md)). Elements that may legitimately be missing go on `this.plainPage`, which never heals.
 [`HomePage`](../src/pages/fe-module/HomePage.ts), [`PricePage`](../src/pages/fe-module/PricePage.ts),
-[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedElements`](../src/pages/shared/SharedElements.ts)
+[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedElements`](../src/pages/components/SharedElements.ts)
 are written this way, with one locator call each, two at most. `UniquePage` starts with an example property for
 almost every locator method and chain, for reference:
 
@@ -64,7 +64,7 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `window()` | the Playwright `Page` the page object works on (the plain one) |
 | `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
-| `shared()` | the shared elements of its window ([`SharedElements`](../src/pages/shared/SharedElements.ts)) |
+| `shared()` | the shared elements of its window ([`SharedElements`](../src/pages/components/SharedElements.ts)) |
 | `grid(column?)`, `gridIn(container)` | its data grid (AG Grid; override `grid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
@@ -114,7 +114,7 @@ order:
 |---|---|---|
 | 1 | `toHaveTitle(TITLE)` | the wrong page, or the old page still showing (when the title changes) |
 | 2 | one element only this page has, `toBeVisible()` | the old screen still showing when the title stays the same |
-| 3 | [`SharedElements.waitUntilReady()`](../src/pages/shared/SharedElements.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+| 3 | [`SharedElements.waitUntilReady()`](../src/pages/components/SharedElements.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
 
 Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
 visible either, so only step 2 proves the new screen is there. Each wait lasts up to `GUI_OPEN_TIMEOUT_MS`, and passes
@@ -128,7 +128,7 @@ It works whichever way the next page opens:
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` |
 
-**The loading indicators** are `LOADING_INDICATORS` in [`SharedElements`](../src/pages/shared/SharedElements.ts): one
+**The loading indicators** are `LOADING_INDICATORS` in [`SharedElements`](../src/pages/components/SharedElements.ts): one
 selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`,
 `.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
 loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
@@ -157,7 +157,7 @@ browser context and the page, so API-only scenarios that never ask for them open
 
 ## Windows (popups): `windows`
 
-[`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) keeps track of the page the scenario is on:
+[`WindowNavigator`](../src/pages/window/WindowNavigator.ts) keeps track of the page the scenario is on:
 `windows.current()` is the page object of the last switch, or the home page before any switch.
 The `AfterStep` screenshot and the failure screenshot use its window, not always the first one.
 Which function to use (`current`, `switchToWindow`, `open`, `switchTo`, `window`), each in one line and with
@@ -175,7 +175,7 @@ await windows.current().grid().waitUntilLoaded();       // its grid
 
 | Method | Does |
 |---|---|
-| `switchToWindow(window)` | one of the app's windows ([`Window`](../src/pages/Window.ts)): `HOME` is the home page on the first window; one opened earlier and still showing is brought to the front; otherwise it is opened from the current page's dropdown (below). Returns the window's page object |
+| `switchToWindow(window)` | one of the app's windows ([`Window`](../src/pages/window/Window.ts)): `HOME` is the home page on the first window; one opened earlier and still showing is brought to the front; otherwise it is opened from the current page's dropdown (below). Returns the window's page object |
 | `open(action, title?, ready?)` | runs `ready` (if given), then the action; finds the window that opened (see below), waits for it to load, checks its title, makes it current. A window whose title is one of the app's windows gets that window's page object and is remembered, so `switchToWindow` finds it; any other gets a `GenericPage`. Also the way to open a window by its URL ([below](#windows-opened-by-url-or-by-your-own-click)) |
 | `switchTo(title)` | makes an open window current, by title, however it was opened; its page object as for `open`. Fails with `No open window has the title "..."` |
 | `window(title)` | an open window by title, without making it current (for page objects of one window) |
@@ -222,7 +222,7 @@ await windows.switchTo('Report');                  // a window with no Window en
 ```
 
 `open` finds the window by its title (`Price Item`): in the same window it is "a page replaced in the same window",
-in a new tab "a new window" (the cases above). A title that is one of the app's windows ([`Window`](../src/pages/Window.ts))
+in a new tab "a new window" (the cases above). A title that is one of the app's windows ([`Window`](../src/pages/window/Window.ts))
 gets that window's page object, the same object as `pages.price()`, and the navigator remembers the window, so
 `switchToWindow` returns it later without a click.
 
@@ -262,7 +262,7 @@ step.
 
 ### The app's windows and the dropdown
 
-[`Window`](../src/pages/Window.ts) is an enum of the app's windows: each is the text of its dropdown option, which
+[`Window`](../src/pages/window/Window.ts) is an enum of the app's windows: each is the text of its dropdown option, which
 is also its title.
 
 | Window | Text | Opened from |
@@ -273,17 +273,17 @@ is also its title.
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
 `switchToWindow` opens a window: it checks the current page
-(`verifyDisplayed()`), then [`SharedElements.selectDropdownOption`](../src/pages/shared/SharedElements.ts) clicks
+(`verifyDisplayed()`), then [`SharedElements.selectDropdownOption`](../src/pages/components/SharedElements.ts) clicks
 the dropdown button and the option (`dropdownButton()` and `dropdownOption()`; if the list
 closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
-the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/Window.ts)) on the new window,
+the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/window/Window.ts)) on the new window,
 keeps it and checks it (`verifyDisplayed()`).
 Adding a window: one line in `Window` with its exact option text, and its page class in `WINDOW_PAGES`
 (`GenericPage` if it has none yet). The Item window uses `GenericPage`: here `ItemsPage` is the sample
 app's page.
 
-The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts):
+The steps are in [`windows.steps.ts`](../src/steps/common/windows.steps.ts):
 
 ```gherkin
 When I open the Price Item window
@@ -315,7 +315,7 @@ The pages of the real application:
 |---|---|---|
 | [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
-| [`CommonActions`](../src/pages/shared/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
+| [`CommonActions`](../src/pages/components/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
 [`UniquePage`](../src/pages/fe-module/UniquePage.ts) is the Unique window. Its locators are written in the class;
 the properties at its top are examples of almost every locator method, to copy from.
@@ -324,7 +324,7 @@ A page object for a popup comes from `pages` once the popup is open (`pages.pric
 it on the popup and kept it.
 
 [`PricePage`](../src/pages/fe-module/PricePage.ts) is the Price window (AG Grid), with its locators in the class. Its steps,
-[`price.steps.ts`](../src/steps/ui/price.steps.ts), always work on that window's grid, whichever window the
+[`price.steps.ts`](../src/steps/fe-module/price.steps.ts), always work on that window's grid, whichever window the
 scenario is on: they get it with `pages.price()`, so the Price window must be open.
 
 ```gherkin
@@ -363,7 +363,7 @@ The items page is opened by its URL, not switched to, so its steps make it the c
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
 
-[`GridLibrary`](../src/ui/GridLibrary.ts) has the same functions for every data grid. Columns are named by their
+[`GridLibrary`](../src/library/ui/aggrid/GridLibrary.ts) has the same functions for every data grid. Columns are named by their
 **header text**, so tests never deal with column ids.
 A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show every value. For AG Grid the values
 may sit in different parts of the row (pinned and scrolling).
@@ -403,7 +403,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 ### Acting on a grid: `GridActions`
 
 `GridLibrary` finds a grid and reads it. What a test **does** to it, and the checks that go with that, are in
-[`GridActions`](../src/ui/GridActions.ts): `grid.actions()` gives them for the same grid, with its own locator file.
+[`GridActions`](../src/library/ui/aggrid/GridActions.ts): `grid.actions()` gives them for the same grid, with its own locator file.
 
 ```ts
 const grid = await pages.items().grid().waitUntilLoaded();
@@ -540,7 +540,7 @@ Then verify the grid headers sorting functionality
 
 All the columns are checked, then the step fails once, naming every column and direction that failed. The second
 row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY` for month-first
-dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
+dates. The rules are in [`SortOrder.ts`](../src/library/ui/aggrid/SortOrder.ts).
 
 In code, `verifySorting` checks both directions; for one, a step of your own calls `sortColumn` and `verifySorted`
 with `'asc'` or `'desc'`:
@@ -586,7 +586,7 @@ The grid steps work on the grid of the **current window**: the one the scenario 
 several windows open, write `When I switch to the "Price Item" window` before steps for the Price grid
 ([several windows, each with a grid](multiple-grids.md#several-windows-open-each-with-a-grid)).
 
-In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts), which calls `GridLibrary` and `GridActions`), a row step ends
+In a feature ([`grid.steps.ts`](../src/steps/aggrid/grid.steps.ts), which calls `GridLibrary` and `GridActions`), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
 uncheck and the checks work on every matching row and fail if the rows have no checkbox; a click clicks the first:
 
@@ -712,7 +712,7 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
      return this.get(OrdersPage);
    }
    ```
-3. A popup window: its option text in `Window` and `OrdersPage` in `WINDOW_PAGES` ([`Window.ts`](../src/pages/Window.ts)).
+3. A popup window: its option text in `Window` and `OrdersPage` in `WINDOW_PAGES` ([`Window.ts`](../src/pages/window/Window.ts)).
 4. Steps in `src/steps/ui/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
 
 A page on **another application** opens with its full URL (`page.goto('https://other.example.com/...')`)

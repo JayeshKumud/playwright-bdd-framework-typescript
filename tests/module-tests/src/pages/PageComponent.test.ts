@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chosenGrid, useGridIn } from '../ui/GridLibrary';
+import { chosenGrid, useGridIn } from '../library/ui/aggrid/GridLibrary';
 import { PageComponent } from './PageComponent';
 
 class TwoGridsPage extends PageComponent {

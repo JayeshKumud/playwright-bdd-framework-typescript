@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import { expect, Locator, Page, test } from '@playwright/test';
-import { PageComponent } from '../pages/PageComponent';
+import { PageComponent } from '../../pages/PageComponent';
 import { FingerprintStore } from './FingerprintStore';
 import { HealingSettings, Healer } from './Healer';
 import { plainLocator } from './HealingLocator';
@@ -36,7 +36,7 @@ const FORM = `
 /** The line of this file holding `text`, as heals report it. */
 function lineOf(text: string): string {
     const lines = fs.readFileSync(__filename, 'utf8').split('\n');
-    return `src/healing/HealingPage.test.ts:${lines.findIndex((l) => l.includes(text)) + 1}`;
+    return `src/library/healing/HealingPage.test.ts:${lines.findIndex((l) => l.includes(text)) + 1}`;
 }
 
 function setUp(page: Page, settings: Partial<HealingSettings> = {}) {

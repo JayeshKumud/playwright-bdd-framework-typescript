@@ -11,7 +11,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 |---|---|---|
 | `ItemsApi` | `src/api/ItemsApi.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
 | `Item`, `ItemInput`, `ItemStatus` | `src/api/model/Item.ts` | The response body and the request body, as TypeScript types; `itemStatus(text)` turns a status from a feature into an `ItemStatus` and fails on a typo |
-| `ApiLog` | `src/api/ApiLog.ts` | Sends a call (`call(...)`) and records it: the request and the response are attached to the step that made it, in Allure and Extent, with secret headers masked ([reporting.md](reporting.md#per-scenario-what-gets-attached)) |
+| `ApiLog` | `src/library/api/ApiLog.ts` | Sends a call (`call(...)`) and records it: the request and the response are attached to the step that made it, in Allure and Extent, with secret headers masked ([reporting.md](reporting.md#per-scenario-what-gets-attached)) |
 | `itemsApi` fixture | `src/fixtures/test.ts` | Creates the client on `context.request`; deletes tracked items after the scenario |
 | Steps | `src/steps/api/items.steps.ts` | Call the client and store results in `data` |
 | Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/items` are relative to it. A backend module: `${getUrl('BE_MODULE01')}/orders`, or `${url:BE_MODULE01}/orders` in a feature |
@@ -104,7 +104,7 @@ async search(name: string): Promise<Item[]> {
 
 ## Any API with no code: the `api` fixture and the generic steps
 
-An API a few scenarios call needs no class, fixture or steps of its own. [`ApiClient`](../src/api/ApiClient.ts)
+An API a few scenarios call needs no class, fixture or steps of its own. [`ApiClient`](../src/library/api/ApiClient.ts)
 (the `api` fixture) sends any request on the scenario's browser context, logs it like the typed clients, and
 deletes what a scenario registered after it. The generic steps
 ([`steps/api/rest.steps.ts`](../src/steps/api/rest.steps.ts)) use it with a request template

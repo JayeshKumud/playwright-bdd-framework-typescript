@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Healer } from '../../healing/Healer';
+import { Healer } from '../../library/healing/Healer';
 import { CustomersPage } from './CustomersPage';
 
 // the sample app's forms after a release renamed two ids (the self-healing scenarios)

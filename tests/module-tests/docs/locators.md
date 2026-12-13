@@ -66,10 +66,10 @@ export class SignInPage extends PageComponent {
 - **Typos are type errors**: `npm run bdd:typecheck` checks every locator, unlike element names in a locator file.
 
 Other classes that are not page objects (like `SharedElements`) get the same with
-`healingPage(page, 'SharedElements')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/healing/HealingPage.ts).
+`healingPage(page, 'SharedElements')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
 ## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
-(`grid.ag-grid.json`, `grid.customers-table.json`), which [`GridLibrary`](../src/ui/GridLibrary.ts) reads with
+(`grid.ag-grid.json`, `grid.customers-table.json`), which [`GridLibrary`](../src/library/ui/aggrid/GridLibrary.ts) reads with
 `PageElements`: the same header, row and cell selectors then work for every grid of that kind
 ([multiple-grids.md](multiple-grids.md)). Page objects don't use them: their locators are in the class.
 
@@ -113,7 +113,7 @@ selector (`HEADER`, not `a`).
 
 ## `PageElements`
 
-[`PageElements`](../src/ui/PageElements.ts) binds one locator file to one `Page`:
+[`PageElements`](../src/library/ui/locators/PageElements.ts) binds one locator file to one `Page`:
 
 | Method | Returns |
 |---|---|

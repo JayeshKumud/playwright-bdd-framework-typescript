@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Locator, Page } from '@playwright/test';
-import { ElementDefinition, Healer } from '../healing/Healer';
-import { healingLocator } from '../healing/HealingLocator';
-import { plainPage } from '../healing/HealingPage';
+import { ElementDefinition, Healer } from '../../healing/Healer';
+import { healingLocator } from '../../healing/HealingLocator';
+import { plainPage } from '../../healing/HealingPage';
 
 /** The locator files' folder. */
-export const LOCATORS_DIR = path.resolve(__dirname, '..', 'pages', 'locators');
+export const LOCATORS_DIR = path.resolve(__dirname, '..', '..', '..', 'pages', 'locators');
 
 /** Locator files read so far, once per worker. */
 const loaded = new Map<string, LocatorFile>();

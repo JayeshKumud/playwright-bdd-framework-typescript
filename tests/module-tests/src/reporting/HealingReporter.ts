@@ -2,9 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 import { env } from '../config/env';
-import { Fingerprint } from '../healing/Fingerprint';
-import { BaselineChanges, FingerprintStore } from '../healing/FingerprintStore';
-import { HealEvent } from '../healing/HealEvent';
+import { Fingerprint } from '../library/healing/Fingerprint';
+import { BaselineChanges, FingerprintStore } from '../library/healing/FingerprintStore';
+import { HealEvent } from '../library/healing/HealEvent';
 import { duration, heals, html, scenarioLocation } from './results';
 
 /** The tag of scenarios that heal on purpose. */

@@ -1,9 +1,9 @@
-import { HomePage } from './fe-module/HomePage';
-import { PricePage } from './fe-module/PricePage';
-import { UniquePage } from './fe-module/UniquePage';
-import { PageComponent } from './PageComponent';
-import { PageType } from './PageComponentFactory';
-import { GenericPage } from './shared/GenericPage';
+import { HomePage } from '../fe-module/HomePage';
+import { PricePage } from '../fe-module/PricePage';
+import { UniquePage } from '../fe-module/UniquePage';
+import { PageComponent } from '../PageComponent';
+import { PageType } from '../PageComponentFactory';
+import { GenericPage } from '../GenericPage';
 
 /**
  * The app's windows: each value is the dropdown option that opens it, and its title. Add a window here and its page

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { env } from '../../config/env';
-import { FingerprintStore } from '../../healing/FingerprintStore';
-import { Healer } from '../../healing/Healer';
+import { FingerprintStore } from '../../library/healing/FingerprintStore';
+import { Healer } from '../../library/healing/Healer';
 import { expectSameElement } from '../expectSameElement';
 import { UniquePage } from './UniquePage';
 

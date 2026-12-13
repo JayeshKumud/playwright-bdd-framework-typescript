@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { HttpMethod, jsonPath } from '../../api/ApiClient';
+import { HttpMethod, jsonPath } from '../../library/api/ApiClient';
 import { Keys, suffixOf } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { putVariable, resolve } from '../../core/variables';

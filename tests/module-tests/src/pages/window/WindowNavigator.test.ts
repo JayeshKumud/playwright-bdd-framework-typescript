@@ -4,8 +4,8 @@ import { HomePage } from '../fe-module/HomePage';
 import { PricePage } from '../fe-module/PricePage';
 import { Pages } from '../Pages';
 import { CustomersPage } from '../sample/CustomersPage';
-import { Window } from '../Window';
-import { GenericPage } from './GenericPage';
+import { Window } from './Window';
+import { GenericPage } from '../GenericPage';
 import { UiState, WindowNavigator } from './WindowNavigator';
 
 /** WindowNavigator on real pages: open() waits for the window to load, and current() follows it. */

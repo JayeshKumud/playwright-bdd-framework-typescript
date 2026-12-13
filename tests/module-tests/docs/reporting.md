@@ -121,7 +121,7 @@ the start and result of each scenario with its error (`Scenario`).
 | Attachment | When | From |
 |---|---|---|
 | `Data table` (CSV: a table in Allure and Extent) or `Doc string`, in the step | the step has one | `BeforeStep` hook in `fixtures/test.ts`, read from the feature file ([stepArgument.ts](../src/reporting/stepDataReader.ts)) |
-| `Request: <method> <path>` and `Response: <status> <method> <path>`, in the step | every API call, passed or failed (`Response: none ...` with the error when there was no answer) | `apiLog` fixture ([ApiLog.ts](../src/api/ApiLog.ts)) |
+| `Request: <method> <path>` and `Response: <status> <method> <path>`, in the step | every API call, passed or failed (`Response: none ...` with the error when there was no answer) | `apiLog` fixture ([ApiLog.ts](../src/library/api/ApiLog.ts)) |
 | a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `fixtures/test.ts` |
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
@@ -148,7 +148,7 @@ Authorization: ***                             Set-Cookie: ***
 ```
 
 `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-API-Key` are shown as `***`; a body longer
-than 4000 characters is cut ([apiCallFormatter.ts](../src/api/apiCallFormatter.ts)). Both reports keep them in passed scenarios
+than 4000 characters is cut ([apiCallFormatter.ts](../src/library/api/apiCallFormatter.ts)). Both reports keep them in passed scenarios
 too, so a report published to Allure Docker Service shows what every step sent and got.
 
 ### The trace

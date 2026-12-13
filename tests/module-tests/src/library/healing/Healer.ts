@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
-import { env } from '../config/env';
-import { Logger } from '../core/log';
+import { env } from '../../config/env';
+import { Logger } from '../../core/log';
 import { candidates, capture, Fingerprint, locatorHints, normalize } from './Fingerprint';
 import { FingerprintStore } from './FingerprintStore';
 import { HealEvent, summary } from './HealEvent';
