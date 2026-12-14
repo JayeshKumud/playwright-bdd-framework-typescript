@@ -337,7 +337,7 @@ rather than guess, and the step fails with both scores in the message.
 Healer ──► console and reports/logs/run.log     [HEAL] HEALED …
        ──► reports/healing/heals.jsonl           one JSON line per heal, whole run, written as it happens
        ──► healer.events() ──► `healer` fixture tear-down attaches to the scenario:
-                                 • "self-healing"      text: "Locators healed - update the locator file …"
+                                 • "self-healing"      text: "Locators healed - update the page object's line …"
                                  • "self-healing.json" the heals as data
                                      │  (Allure, Playwright HTML and Extent show both)
               ┌──────────────────────┴─────────────────────────┐

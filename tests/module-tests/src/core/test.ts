@@ -97,7 +97,7 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         if (heals.length) {
             const text = heals.map((h) => `${summary(h)} - update ${h.file}`).join('\n');
             await testInfo.attach('self-healing', {
-                body: `Locators healed - update the locator file (src/pages/locators) or the page object's line:\n${text}`,
+                body: `Locators healed - update the page object's line:\n${text}`,
                 contentType: 'text/plain',
             });
             await testInfo.attach(HEALS_ATTACHMENT, {

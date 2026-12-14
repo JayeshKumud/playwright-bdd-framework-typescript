@@ -132,7 +132,7 @@ function scenario(s: ScenarioResult): string {
   <div class="tags">${s.tags.map((t) => `<span class="tag">${html(t)}</span>`).join('')}</div>
   ${s.error && !s.steps.some((st) => st.error) ? errorBlock(s.error, s.stack) : ''}
   <ol class="steps">${steps}</ol>
-  ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the locator file or page object</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
+  ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the page object's line</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
   ${s.images.length ? `<h4>Screenshots</h4>${screenshotIcons(s.images, true)}` : ''}
   ${s.log ? `<details class="log"><summary>Log</summary><pre>${html(s.log)}</pre></details>` : ''}
 </div></details>`;
