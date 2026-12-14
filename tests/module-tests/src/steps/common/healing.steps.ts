@@ -1,4 +1,4 @@
-import { expect, Given, Then } from '../../fixtures/test';
+import { expect, Given, Then } from '../../core/test';
 import { HealEvent, summary } from '../../library/healing/HealEvent';
 
 /**

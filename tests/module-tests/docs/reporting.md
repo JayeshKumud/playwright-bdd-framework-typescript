@@ -120,9 +120,9 @@ the start and result of each scenario with its error (`Scenario`).
 
 | Attachment | When | From |
 |---|---|---|
-| `Data table` (CSV: a table in Allure and Extent) or `Doc string`, in the step | the step has one | `BeforeStep` hook in `fixtures/test.ts`, read from the feature file ([stepArgument.ts](../src/reporting/stepDataReader.ts)) |
+| `Data table` (CSV: a table in Allure and Extent) or `Doc string`, in the step | the step has one | `BeforeStep` hook in `core/test.ts`, read from the feature file ([stepArgument.ts](../src/reporting/stepDataReader.ts)) |
 | `Request: <method> <path>` and `Response: <status> <method> <path>`, in the step | every API call, passed or failed (`Response: none ...` with the error when there was no answer) | `apiLog` fixture ([ApiLog.ts](../src/library/api/ApiLog.ts)) |
-| a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `fixtures/test.ts` |
+| a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `core/test.ts` |
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
 | `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `itemsApi` tear-downs |

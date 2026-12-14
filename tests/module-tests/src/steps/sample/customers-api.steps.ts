@@ -4,7 +4,7 @@ import { Customer, customerStatus } from '../../api/model/Customer';
 import { ScenarioState } from '../../core/ScenarioState';
 import { Keys, scenarioName } from '../../core/keys';
 import { uniqueEmail } from '../../core/unique';
-import { expect, Given, Then, When } from '../../fixtures/test';
+import { expect, Given, Then, When } from '../../core/test';
 
 // Steps of the sample API, on the scenario's browser context, so they share the GUI's session. What they create is
 // deleted after the scenario.

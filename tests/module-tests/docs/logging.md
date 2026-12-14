@@ -97,7 +97,7 @@ In `env/common.env` for everyone, `env/local.env` for yourself, or the shell for
 **A step file**
 
 ```ts
-import { When } from '../../fixtures/test';
+import { When } from '../../core/test';
 import { Logger } from '../../core/log';
 
 const log = Logger.of(__filename);

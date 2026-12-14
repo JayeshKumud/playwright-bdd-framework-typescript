@@ -2,7 +2,7 @@ import { Keys } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { uniqueNumber } from '../../core/unique';
 import { putVariable, resolve, variable } from '../../core/variables';
-import { expect, Given, Then, When } from '../../fixtures/test';
+import { expect, Given, Then, When } from '../../core/test';
 
 // A zone id set in one step and read in the next (Keys.ZONE_ID; ${zoneId} in features).
 //

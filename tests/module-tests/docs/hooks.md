@@ -14,7 +14,7 @@ The framework has two tools for set-up and clean-up:
 | start the browser context | the `page` / `context` fixture, created on first use | built in |
 | attach heal events | `healer` fixture tear-down: `self-healing` attachments, and the element lookups when the scenario failed | fixture |
 | screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
-| screenshot after each step | `AfterStep` hook in `fixtures/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
+| screenshot after each step | `AfterStep` hook in `core/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
 | keep the trace and video of a failure, close the context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
 | delete what the scenario created | `itemsApi` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
 | attach API requests and responses | `apiLog`, in the step that makes the call | fixture |
@@ -22,7 +22,7 @@ The framework has two tools for set-up and clean-up:
 
 ## The hooks
 
-They are exported from [src/fixtures/test.ts](../src/fixtures/test.ts):
+They are exported from [src/core/test.ts](../src/core/test.ts):
 
 ```ts
 export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } = createBdd(test);
@@ -82,7 +82,7 @@ It asks for `ui`, not `page`: asking for `page` would open a browser in every AP
 ## Writing a hook
 
 ```ts
-import { After, Before, BeforeAll } from '../fixtures/test';   // never from 'playwright-bdd'
+import { After, Before, BeforeAll } from '../core/test';   // never from 'playwright-bdd'
 
 // every scenario
 Before(async ({ $testInfo }) => {
@@ -99,7 +99,7 @@ After({ name: 'log out', timeout: 10_000 }, async ({ page }) => {
   ...
 });
 
-// once per worker (export BeforeAll from fixtures/test.ts first)
+// once per worker (export BeforeAll from core/test.ts first)
 BeforeAll(async ({ browser }) => {
   ...
 });
@@ -110,11 +110,11 @@ BeforeAll(async ({ browser }) => {
 The `steps` setting in [playwright.config.ts](../playwright.config.ts) decides which files are loaded:
 
 ```ts
-steps: ['src/fixtures/test.ts', 'src/steps/**/*.ts'],
+steps: ['src/core/test.ts', 'src/steps/**/*.ts'],
 ```
 
 A hook in a new file is only picked up if the file matches. Put framework-wide hooks in a new
-`src/steps/hooks.ts` (the pattern already matches it), or in `fixtures/test.ts` next to the `BeforeStep` and
+`src/steps/hooks.ts` (the pattern already matches it), or in `core/test.ts` next to the `BeforeStep` and
 `AfterStep` hooks.
 
 ## Order

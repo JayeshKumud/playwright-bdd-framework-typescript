@@ -74,7 +74,6 @@ file, then `env/common.env`. Module URLs come from `getUrl(moduleName)`: `https:
 tests/module-tests/
 ├── features/                     Gherkin, by area: ui/ api/ e2e/ windows/ (real application)
 ├── src/
-│   ├── fixtures/test.ts          test.extend: every fixture, Given/When/Then, step screenshot hook
 │   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, sample, modules
 │   ├── pages/                    page objects, one folder per module; PageComponent, Pages (the lists), GenericPage
 │   │   ├── components/           the application's own components
@@ -89,7 +88,8 @@ tests/module-tests/
 │   │   └── healing/              self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── api/                      the application's API clients (ItemsApi)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
-│   ├── core/                     ScenarioState + typed keys, Cleanup, unique names, ${variables}
+│   ├── core/                     test.ts (test.extend: every fixture, Given/When/Then, step screenshot hook),
+│   │                             ScenarioState + typed keys, Cleanup, unique names, ${variables}
 │   └── config/env.ts             typed settings from env/*.env
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)
 ├── healing/fingerprints.*.json   the self-healing baselines, one per environment (commit them; updated by local runs)

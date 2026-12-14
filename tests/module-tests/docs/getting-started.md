@@ -45,7 +45,7 @@ tests/module-tests/
 │   │   └── locators/      ←    the selectors of each page, in JSON
 │   ├── api/               ← 4. API clients (ItemsApi, and ApiClient for any API)
 │   ├── core/keys.ts       ← 5. names of the data steps share (Keys.ITEM, ...)
-│   └── fixtures/test.ts   ←    what steps can ask for (pages, data, itemsApi, api, ...)
+│   └── core/test.ts       ←    what steps can ask for (pages, data, itemsApi, api, ...)
 ├── testdata/requests/     ← 6. JSON request templates
 └── env/                   ← settings per environment (BASE_URL, workers, ...)
 ```
@@ -178,7 +178,7 @@ the items page, and so on). A step is a function:
 
 ```ts
 import { Keys } from '../../core/keys';
-import { expect, Then, When } from '../../fixtures/test';   // always from fixtures/test, never from playwright-bdd
+import { expect, Then, When } from '../../core/test';   // always from core/test, never from playwright-bdd
 
 When('I search the items page for that item', async ({ pages, data }) => {
   await pages.items().open();
@@ -194,7 +194,7 @@ Then('the page says no items were found', async ({ pages }) => {
   `item(s)` makes the `s` optional. The values come as the next parameters: `async ({ pages }, name: string) =>`.
 - **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `itemsApi`, `api`, `windows`,
   `cleanup`. Ask only for what you use: an API step that doesn't ask for `pages` never opens a browser. The full list
-  is in `src/fixtures/test.ts` and [fixtures.md](fixtures.md).
+  is in `src/core/test.ts` and [fixtures.md](fixtures.md).
 - **A table** in the feature arrives as the last parameter, `table: DataTable` (`table.raw()`, `table.hashes()`).
 - **Keep steps thin**: two to five lines that call a page object or an API client. Logic that another step could use
   goes into the page object or client.
@@ -373,7 +373,7 @@ Feature: Orders API
    }
    ```
 
-3. A fixture in `src/fixtures/test.ts`: its type in `TestFixtures`, and the function next to `itemsApi`:
+3. A fixture in `src/core/test.ts`: its type in `TestFixtures`, and the function next to `itemsApi`:
 
    ```ts
    /** The orders API, on the scenario's browser context. */
@@ -400,7 +400,7 @@ More in [api.md](api.md).
 ```ts
 import { Keys } from '../../core/keys';
 import { unique } from '../../core/unique';
-import { expect, Given, Then, When } from '../../fixtures/test';
+import { expect, Given, Then, When } from '../../core/test';
 
 Given('an order for {string} exists', async ({ ordersApi, data }, item: string) => {
   data.put(Keys.ORDER, await ordersApi.create({ item: unique(item), quantity: 1 }));

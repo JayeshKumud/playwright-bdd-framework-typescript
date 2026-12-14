@@ -63,13 +63,13 @@ Already configured in `.vscode/settings.json`, relative to `tests/module-tests/`
 
 ```jsonc
 "cucumber.features": ["features/**/*.feature"],
-"cucumber.glue": ["src/steps/**/*.ts", "src/fixtures/test.ts"],
+"cucumber.glue": ["src/steps/**/*.ts", "src/core/test.ts"],
 ```
 
 | Setting | Meaning |
 |---|---|
 | `cucumber.features` | the Gherkin files it checks |
-| `cucumber.glue` | the files with step definitions. Steps are found by their call: `Given('...', ...)`, `When(...)`, `Then(...)`, which is how `src/steps/` writes them with playwright-bdd's `createBdd` (`src/fixtures/test.ts`) |
+| `cucumber.glue` | the files with step definitions. Steps are found by their call: `Given('...', ...)`, `When(...)`, `Then(...)`, which is how `src/steps/` writes them with playwright-bdd's `createBdd` (`src/core/test.ts`) |
 | `cucumber.parameterTypes` | not needed: the steps use only Cucumber's built-in `{string}`, `{int}`, ... Add an entry here if you ever add a custom parameter type with `defineParameterType` |
 
 What you get in a `.feature` file:

@@ -1,6 +1,6 @@
 import { DataTable } from 'playwright-bdd';
 import { Window, windowOf } from '../../pages/window/Window';
-import { When, Then } from '../../fixtures/test';
+import { When, Then } from '../../core/test';
 
 // Steps that switch between the app's windows; later steps act on the window switched to.
 //

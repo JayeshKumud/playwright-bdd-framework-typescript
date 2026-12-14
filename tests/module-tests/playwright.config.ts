@@ -5,10 +5,10 @@ import { env } from './src/config/env';
 import { executionProjects } from './src/config/execution';
 import { baseUrl } from './src/config/urls';
 
-/** The features, generated into Playwright tests by `bddgen` and run with the fixtures of src/fixtures/test.ts. */
+/** The features, generated into Playwright tests by `bddgen` and run with the fixtures of src/core/test.ts. */
 const testDir = defineBddConfig({
     features: 'features/**/*.feature',
-    steps: ['src/fixtures/test.ts', 'src/steps/**/*.ts'],
+    steps: ['src/core/test.ts', 'src/steps/**/*.ts'],
     outputDir: '.features-gen',
     missingSteps: 'fail-on-gen',
     // TAGS="@api and not @smoke": only matching scenarios are generated
@@ -95,7 +95,7 @@ export default defineConfig({
         viewport: env.viewport,
         actionTimeout: env.actionTimeoutMs,
         navigationTimeout: env.navigationTimeoutMs,
-        // the framework takes screenshots of the current window (src/fixtures/test.ts)
+        // the framework takes screenshots of the current window (src/core/test.ts)
         screenshot: 'off',
         trace: 'retain-on-failure',
         // VIDEO setting: off where Playwright's ffmpeg can't be downloaded (env/dev.env)

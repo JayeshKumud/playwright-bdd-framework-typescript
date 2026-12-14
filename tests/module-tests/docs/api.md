@@ -12,7 +12,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 | `ItemsApi` | `src/api/ItemsApi.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
 | `Item`, `ItemInput`, `ItemStatus` | `src/api/model/Item.ts` | The response body and the request body, as TypeScript types; `itemStatus(text)` turns a status from a feature into an `ItemStatus` and fails on a typo |
 | `ApiLog` | `src/library/api/ApiLog.ts` | Sends a call (`call(...)`) and records it: the request and the response are attached to the step that made it, in Allure and Extent, with secret headers masked ([reporting.md](reporting.md#per-scenario-what-gets-attached)) |
-| `itemsApi` fixture | `src/fixtures/test.ts` | Creates the client on `context.request`; deletes tracked items after the scenario |
+| `itemsApi` fixture | `src/core/test.ts` | Creates the client on `context.request`; deletes tracked items after the scenario |
 | Steps | `src/steps/api/items.steps.ts` | Call the client and store results in `data` |
 | Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/items` are relative to it. A backend module: `${getUrl('BE_MODULE01')}/orders`, or `${url:BE_MODULE01}/orders` in a feature |
 
@@ -147,7 +147,7 @@ Write a typed client (below) when many steps call the API: it gives names and ty
 
 1. `src/api/model/Order.ts` with its types, then `src/api/OrdersApi.ts`: a class with `(request: APIRequestContext, log: ApiLog)` and the methods.
    Copy `track` / `deleteTracked` if it creates data.
-2. A fixture in `src/fixtures/test.ts`:
+2. A fixture in `src/core/test.ts`:
    ```ts
    ordersApi: async ({ context, apiLog }, use, testInfo) => {
      const api = new OrdersApi(context.request, apiLog);

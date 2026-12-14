@@ -4,7 +4,7 @@ import { ScenarioState } from '../../core/ScenarioState';
 import { AgGrid, RowMatch, useGrid, useGridIn } from '../../library/ui/aggrid/AgGrid';
 import { DateOrder, SortKind, sortKind } from '../../library/ui/aggrid/SortOrder';
 import { WindowNavigator } from '../../pages/window/WindowNavigator';
-import { expect, Then, When } from '../../fixtures/test';
+import { expect, Then, When } from '../../core/test';
 
 /*
  * Steps for the current page's data grid: AgGrid finds and reads it; its columns(), filters(), sorting() and rowActions() act on it. Columns are named

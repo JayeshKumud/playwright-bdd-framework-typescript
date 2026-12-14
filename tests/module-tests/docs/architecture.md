@@ -33,7 +33,7 @@ flowchart TB
     end
 
     subgraph Glue["Glue (src/)"]
-        FX["fixtures/test.ts<br/>test.extend · Given/When/Then · hooks"]
+        FX["core/test.ts<br/>test.extend · Given/When/Then · hooks"]
         ST["steps/<br/>api · ui · core"]
     end
 
@@ -70,7 +70,7 @@ flowchart TB
 | Specification      | `features/`                 | what is tested, in Gherkin, tagged `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`       |
 | Runner config      | `playwright.config.ts`      | where features and steps are, workers, retries, timeouts, browser options, reporters |
 | Generation         | `bddgen` → `.features-gen/` | one Playwright test file per feature; fails on a step with no definition             |
-| Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `BeforeStep` data table, the `AfterStep` screenshot |
+| Fixtures and hooks | `src/core/test.ts`      | every fixture (set-up, tear-down), the step functions, the `BeforeStep` data table, the `AfterStep` screenshot |
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
 | GUI                | `src/pages/`, `src/library/` | page objects by module, locator files, windows; the building blocks in `src/library/ui/` (page-objects.md) |
@@ -242,7 +242,7 @@ The API call and the page use the same browser context, so if the app needed a l
 | You want to…                    | Change                                                                                                      |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | test a new endpoint             | a method on the API client in `src/api/`, then a step                                                       |
-| talk to a new service           | a client class in `src/api/`, a fixture in `fixtures/test.ts`, steps in `src/steps/api/` ([api.md](api.md)) |
+| talk to a new service           | a client class in `src/api/`, a fixture in `core/test.ts`, steps in `src/steps/api/` ([api.md](api.md)) |
 | test a new page                 | a page object with its locators, a method in `Pages.ts`, steps ([page-objects.md](page-objects.md))         |
 | a new kind of grid              | a `grid.<name>.json` locator file ([page-objects.md](page-objects.md#grids-gridlibrary))                    |
 | share a new value between steps | a key in `Keys` ([keys.md](keys.md))                                                                        |

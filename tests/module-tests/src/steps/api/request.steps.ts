@@ -4,7 +4,7 @@ import { Keys, suffixOf } from '../../core/keys';
 import { Logger } from '../../core/log';
 import { RequestTemplate } from '../../core/RequestTemplate';
 import { putVariable, resolve } from '../../core/variables';
-import { expect, Given, Then, When } from '../../fixtures/test';
+import { expect, Given, Then, When } from '../../core/test';
 
 // JSON requests from a template (testdata/requests/<name>.json): changed, checked, sent, then used on the page.
 // Templates may hold {unique} (the scenario's suffix) and ${variables}.

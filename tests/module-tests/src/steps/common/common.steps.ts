@@ -3,7 +3,7 @@ import { env } from '../../config/env';
 import { hasUrl } from '../../config/urls';
 import { Pages } from '../../pages/Pages';
 import { Window } from '../../pages/window/Window';
-import { Before, Given, Then, When } from '../../fixtures/test';
+import { Before, Given, Then, When } from '../../core/test';
 
 // Steps every window of the application has, and log out. They act on the current window.
 //

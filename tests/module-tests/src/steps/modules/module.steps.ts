@@ -1,5 +1,5 @@
 import { hasUrl, missingUrlReason } from '../../config/urls';
-import { Given, Then, When } from '../../fixtures/test';
+import { Given, Then, When } from '../../core/test';
 
 // Module steps (src/config/urls.ts). A scenario for a module the environment lacks is skipped, with the reason.
 //

@@ -1,7 +1,7 @@
 import { DataTable } from 'playwright-bdd';
 import { env } from '../../config/env';
 import { Keys } from '../../core/keys';
-import { Given } from '../../fixtures/test';
+import { Given } from '../../core/test';
 
 // Sets the scenario's test data folders, under TEST_DATA_DIR (testdata/ by default):
 //

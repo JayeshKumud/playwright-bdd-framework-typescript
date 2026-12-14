@@ -20,8 +20,8 @@ Every item in this page has one of these as its **Why**:
 | **Playwright** | Playwright Test's own runner does it, out of the box: start workers, run tests in order, retry, tear down fixtures, call reporters, keep traces | Playwright itself; you only configure it | `playwright.config.ts` options |
 | **playwright-bdd** | the BDD layer does it: `bddgen` turns features into tests, the generated test calls each step, `Before` / `AfterStep` hooks run around steps | the library; configured by `defineBddConfig` in `playwright.config.ts` | `defineBddConfig({...})`, the hooks |
 | **config** | a setting in `playwright.config.ts` (or `src/config/execution.ts`, `env/*.env`) tells Playwright to do it | [`playwright.config.ts`](../playwright.config.ts) | the setting |
-| **fixture** | the framework defined it as a fixture; Playwright creates it because a step or hook asks for it (or it is `auto`), and runs its tear-down after the scenario | [`src/fixtures/test.ts`](../src/fixtures/test.ts) | the fixture |
-| **hook** | the framework defined a `Before` / `AfterStep` hook; playwright-bdd runs it for the scenarios whose tags match | `src/fixtures/test.ts`, `src/steps/common/common.steps.ts` | the hook |
+| **fixture** | the framework defined it as a fixture; Playwright creates it because a step or hook asks for it (or it is `auto`), and runs its tear-down after the scenario | [`src/core/test.ts`](../src/core/test.ts) | the fixture |
+| **hook** | the framework defined a `Before` / `AfterStep` hook; playwright-bdd runs it for the scenarios whose tags match | `src/core/test.ts`, `src/steps/common/common.steps.ts` | the hook |
 | **called by** | ordinary code calls it: a step calls a page object, a page object calls `AgGrid`, a client calls `ApiLog` | the calling file | the caller |
 | **import** | Node.js runs a module's top-level code the first time some file imports it | the imported file | the module |
 
@@ -70,7 +70,7 @@ npm run bdd:clean   →   bddgen   →   playwright test
 | 2 | Starts the generator | playwright-bdd's `bddgen` command | **npm script**: the second command of `bdd:test` | |
 | 3 | Reads the settings | `src/config/env.ts` | **import**: `bddgen` loads `playwright.config.ts` (that's where `defineBddConfig` is), which imports `env.ts`; its top-level code reads the env files | the real environment first, then `env/local.env`, then `env/<TEST_ENV>.env` (`dev-z` by default) |
 | 4 | Reads the features | `features/**/*.feature` | **playwright-bdd**, **config**: `defineBddConfig({ features, tags })` | only scenarios matching `TAGS` (a tag expression), if set |
-| 5 | Matches every line to a step | `src/fixtures/test.ts`, `src/steps/**/*.ts` | **playwright-bdd**, **config**: `defineBddConfig({ steps, missingSteps: 'fail-on-gen' })` | a line with no step **stops the run here**, with a snippet to paste; two matching steps also stop it |
+| 5 | Matches every line to a step | `src/core/test.ts`, `src/steps/**/*.ts` | **playwright-bdd**, **config**: `defineBddConfig({ steps, missingSteps: 'fail-on-gen' })` | a line with no step **stops the run here**, with a snippet to paste; two matching steps also stop it |
 | 6 | Writes one Playwright test file per feature | `.features-gen/` | **playwright-bdd** | each scenario becomes a test; each line a call to its step, with the fixtures that step needs |
 | 7 | Starts the tests | Playwright's `playwright test` command | **npm script**: the third command of `test` | |
 
@@ -109,14 +109,14 @@ any test):
 
 | # | Stage | What runs | Defined in | Why it runs |
 |---|---|---|---|---|
-| 1 | **Automatic fixtures** | `scenarioLog` starts collecting this scenario's log lines | `fixtures/test.ts` | **fixture** marked `{ auto: true }`: Playwright creates it for every test, nobody has to ask |
+| 1 | **Automatic fixtures** | `scenarioLog` starts collecting this scenario's log lines | `core/test.ts` | **fixture** marked `{ auto: true }`: Playwright creates it for every test, nobody has to ask |
 | 2 | **Fixtures of the `Before` hooks** | e.g. `page` and `pages` for a `@windows` scenario | the hooks' `({ ... })` | **fixture**: the hook asks for them |
 | 3 | **`Before` hooks** | `@windows`: skip unless `REAL_APP=true`, then open the home page and sign in; `@klm` / `@gsn`: skip unless their URL is set | `steps/common/common.steps.ts` | **hook**: `Before({ tags: '@windows' }, ...)`; playwright-bdd runs it when the scenario has the tag |
-| 4 | **The scenario's fixtures** | every fixture any of its steps asks for, dependencies first (below) | `fixtures/test.ts` | **fixture**: the generated test asks for them (**playwright-bdd** wrote the list from the steps' `({ ... })`) |
+| 4 | **The scenario's fixtures** | every fixture any of its steps asks for, dependencies first (below) | `core/test.ts` | **fixture**: the generated test asks for them (**playwright-bdd** wrote the list from the steps' `({ ... })`) |
 | 5 | **The steps**, in order | each step's code | `steps/**/*.steps.ts` | **playwright-bdd**: the generated test calls `When('...')` for each line, which finds and runs the matching step |
-| 5a | after each step: **`AfterStep`** | a screenshot of the current window, attached to the step | `fixtures/test.ts` | **hook**: `AfterStep(...)`; **config**: only when `SCREENSHOT_EVERY_STEP=true` and a page is open |
+| 5a | after each step: **`AfterStep`** | a screenshot of the current window, attached to the step | `core/test.ts` | **hook**: `AfterStep(...)`; **config**: only when `SCREENSHOT_EVERY_STEP=true` and a page is open |
 | 6 | **`After` hooks** | none in the framework now; yours would run here | | **hook** |
-| 7 | **Tear-downs**, in reverse order | clean-up, failure evidence, close (below) | `fixtures/test.ts` | **Playwright**: it runs the code after `await use(...)` of every fixture it created |
+| 7 | **Tear-downs**, in reverse order | clean-up, failure evidence, close (below) | `core/test.ts` | **Playwright**: it runs the code after `await use(...)` of every fixture it created |
 | 8 | **Result to the reporters** | `onTestEnd` with the status, the steps and every attachment | | **Playwright** |
 
 Two consequences:
@@ -131,7 +131,7 @@ Two consequences:
 
 A fixture is created after the fixtures it needs. Torn down in reverse, so a fixture always closes before what it
 uses. **Why**: **Playwright** orders fixtures by their dependencies, which are the names each **fixture** asks for
-in `fixtures/test.ts` (`windows: async ({ page, pages, ui }, use) => ...`).
+in `core/test.ts` (`windows: async ({ page, pages, ui }, use) => ...`).
 
 ```mermaid
 flowchart LR

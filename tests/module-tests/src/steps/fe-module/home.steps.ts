@@ -1,5 +1,5 @@
 import { env } from '../../config/env';
-import { When, Then } from '../../fixtures/test';
+import { When, Then } from '../../core/test';
 
 // Home page, KLM and GSN steps. KLM and GSN are separate apps with a Keycloak login, signed in as APP_USERNAME.
 //

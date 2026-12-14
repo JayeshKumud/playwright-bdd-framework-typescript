@@ -2,7 +2,7 @@
 
 A **fixture** is an object a step can ask for by name. Fixtures create the scenario's objects, hand the same
 instance to every step, and clean up after the scenario. All of them are defined in one file,
-[src/fixtures/test.ts](../src/fixtures/test.ts).
+[src/core/test.ts](../src/core/test.ts).
 
 ```ts
 When('I search the items page for that item', async ({ pages, data }) => {
@@ -34,7 +34,7 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
 
 `createBdd(test)` at the bottom of the file creates `Given`, `When`, `Then`, `Before`, `After`, ... bound to
 this `test`, so every step can use these fixtures with full type checking. Steps must import them from
-`fixtures/test.ts`, not from `playwright-bdd`.
+`core/test.ts`, not from `playwright-bdd`.
 
 ## Rules Playwright applies
 
@@ -69,7 +69,7 @@ playwright-bdd's `$testInfo`, `$step`, `$tags` in hooks.
 
 ### Per worker
 
-The framework declares no worker fixtures of its own (`WorkerFixtures` in `fixtures/test.ts` is empty); Playwright's
+The framework declares no worker fixtures of its own (`WorkerFixtures` in `core/test.ts` is empty); Playwright's
 `browser` is the only one. A worker fixture is declared with `{ scope: 'worker' }`, for example a client for a
 service that needs a connection:
 
@@ -145,7 +145,7 @@ ordersApi: async ({ context, apiLog }, use, testInfo) => {
 - **No `new ScenarioState()` or `new Cleanup()` in steps.** You get a private, empty object that no other step
   sees and nobody cleans up. Ask for the fixture.
 - **No `test.extend` in another file.** Steps bound to a different `test` would not see these fixtures. Add new
-  fixtures to `src/fixtures/test.ts`.
+  fixtures to `src/core/test.ts`.
 
 ## Related
 

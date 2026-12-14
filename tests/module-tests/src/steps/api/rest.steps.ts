@@ -3,7 +3,7 @@ import { HttpMethod, jsonPath } from '../../library/api/ApiClient';
 import { Keys, suffixOf } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { putVariable, resolve } from '../../core/variables';
-import { expect, Then, When } from '../../fixtures/test';
+import { expect, Then, When } from '../../core/test';
 
 // Steps for any REST API: send a request, check the response, keep its values, delete what was created. Paths are
 // relative to BASE_URL, or full URLs, with ${variables} and ${env:SETTING}.

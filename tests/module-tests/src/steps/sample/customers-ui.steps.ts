@@ -1,6 +1,6 @@
 import { Keys, scenarioName, suffixOf } from '../../core/keys';
 import { uniqueEmail, uniqueSuffix } from '../../core/unique';
-import { expect, Given, Then, When } from '../../fixtures/test';
+import { expect, Given, Then, When } from '../../core/test';
 
 // Steps of the sample app's page. Names get the scenario's unique suffix, so parallel scenarios never meet. Opening
 // the page makes it current, so the grid steps read its table.

@@ -1,6 +1,6 @@
 import { DataTable } from 'playwright-bdd';
 import { RowMatch } from '../../library/ui/aggrid/AgGrid';
-import { expect, Then, When } from '../../fixtures/test';
+import { expect, Then, When } from '../../core/test';
 
 // Steps for the Price window's grid, whichever window is current (the Price window must be open). Rows are found by
 // a | header | value | table; every matching row is used:

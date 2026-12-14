@@ -88,7 +88,7 @@ Yes, two:
 - **Fixture tear-down** for clean-up that belongs to one object. The framework uses this for the failure
   screenshot (`windows`), deleting items (`itemsApi`), clean-up actions (`cleanup`) and the API log
   (`apiLog`).
-- **Hooks**: `Before`, `After`, `BeforeStep`, `AfterStep` (exported from `fixtures/test.ts`), and `BeforeAll` /
+- **Hooks**: `Before`, `After`, `BeforeStep`, `AfterStep` (exported from `core/test.ts`), and `BeforeAll` /
   `AfterAll` (from `createBdd`, not exported yet). The framework uses one: the `AfterStep` screenshot.
 
 Hooks can be limited to tags (`Before({ tags: '@api' }, ...)`) and can use any fixture. There is no
