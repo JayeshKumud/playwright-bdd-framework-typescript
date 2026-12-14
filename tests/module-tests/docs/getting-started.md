@@ -467,14 +467,14 @@ When a scenario fails, look in this order:
 | "No "item" in this scenario yet" | a step reads data no earlier step stored | add the step that creates it, before |
 | flaky timing | a fixed wait, or a check before the page is ready | remove `waitForTimeout`; check with `expect(...).toBeVisible()` |
 | data left behind | created without the client's `create` or a "deleted after the scenario" step | use them, so the framework cleans up |
-| a selector in a step | logic in the wrong place | move it to the locator file and the page object |
+| a selector in a step | logic in the wrong place | move it into the page object |
 
 ## Checklist before you open a pull request
 
 - [ ] The scenario describes one behaviour, in business language, with no selectors, URLs or ids.
 - [ ] I reused existing steps where they fit (`npm run bdd:steps:list`).
 - [ ] New steps are thin: they call page objects or API clients and check with `expect` + a message.
-- [ ] New selectors are in a locator file, new page objects are in `Pages.ts`.
+- [ ] New selectors are in page objects (a grid's in its JSON locator file), new page objects are in `Pages.ts`.
 - [ ] Names and emails are unique (`scenarioName`, `{unique}`, `uniqueEmail()`); data passes through `Keys`.
 - [ ] Everything the scenario creates is deleted after it.
 - [ ] The feature has its tags: area (`@ui` / `@api` / ...), `@Parallel` (or why not), suite, Jira id.

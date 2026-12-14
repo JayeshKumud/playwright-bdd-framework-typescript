@@ -28,7 +28,7 @@ from the npm tool window. The scenarios run in the installed Microsoft Edge (`BR
 |---|---|---|
 | **Test Automation** (JetBrains) | Marketplace, if your IDE version offers it | Playwright support from JetBrains: run and debug Playwright tests from the editor gutter, locator help |
 | **.env files support** | Marketplace | syntax colours and completion in `env/*.env` |
-| **JSON** | bundled | checks the locator files (`src/pages/locators/*.json`) and the request templates (`testdata/requests/*.json`) |
+| **JSON** | bundled | checks the grid locator files (`src/pages/locators/*.json`) and the request templates (`testdata/requests/*.json`) |
 | **Git** | bundled | version control from the IDE |
 | **Markdown** | bundled | preview of the docs in `docs/` |
 | **Prettier**, **EditorConfig** | bundled (Ultimate) | format on save with the project's layout ([code-formatting.md](code-formatting.md)) |

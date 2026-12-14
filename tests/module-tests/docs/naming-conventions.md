@@ -121,7 +121,8 @@ double quotes:
 
 ## Locators
 
-Locator names in a locator file are `camelCase`, with the element's type last, so they read like the page:
+Locator properties of a page object (and element names in a grid's locator file) are `camelCase`, with the element's type
+last, so they read like the page:
 
 | Element | Name | Not |
 |---|---|---|
@@ -191,7 +192,7 @@ touches every place that uses the name):
 - [ ] the file name follows [Files](#files): `PascalCase.ts` for a class, `<area>.steps.ts` for steps, `kebab-case`
       for JSON and features
 - [ ] it is in the right folder ([Folders](#folders)), a module's pages in the module's folder
-- [ ] a page object ends in `Page`, has `verifyDisplayed()`, and its locator file is `<page>.json` with a unique name
+- [ ] a page object ends in `Page`, has `verifyDisplayed()`, and keeps its locators in the class
 - [ ] locator names are `camelCase` with the type last; placeholders `UPPER_SNAKE_CASE`
 - [ ] new settings are `UPPER_SNAKE_CASE`, durations end in `_MS`, modules start with `FE_` / `BE_`
 - [ ] tags: lowercase for types, exact spelling for `@Parallel` / `@Sequential`

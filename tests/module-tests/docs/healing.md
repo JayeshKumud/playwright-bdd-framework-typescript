@@ -343,7 +343,7 @@ Healer ──► console and reports/logs/run.log     [HEAL] HEALED …
               ┌──────────────────────┴─────────────────────────┐
      SummaryReporter / ExtentReporter                 HealingReporter
        • "locators healed" tile                         • reports/healing/healing-report.html and .json:
-       • "healed N" chip on the scenario                  what to change in which locator file (with a snippet),
+       • "healed N" chip on the scenario                  what to change on which page object line (snippet),
        • "Healed locators" section                        expected heals (@healing), every heal, the baseline changes
        • heals in run-summary.json                      • the baseline merge (fingerprints.<env>.json)
        • "N locator(s) healed" in the [REPORT] line     • [HEAL] lines in the console: what to update

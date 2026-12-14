@@ -51,7 +51,7 @@ export class SignInPage extends PageComponent {
 - **`this.plainPage`** for elements that may legitimately be missing (an error message, result rows, a banner that
   comes and goes): a heal there could find a look-alike and make a check pass that should fail. Counts, `not.`
   checks and "hidden" checks never heal on `this.page` either.
-- **Values are parameters**: where a locator file has a placeholder (`text` with `TEXT`), the method takes the
+- **Values are parameters**: where a selector needs a value (a button by its text), the method takes the
   value (`buttons().text(text)`). Each value is its own element for healing, so `text('Admin')` never heals to
   the "Log Out" button.
 - **Keep it short: one call, two at most.** `getByRole('button', { name: 'Search Data', exact: true })` rather than
@@ -68,12 +68,12 @@ export class SignInPage extends PageComponent {
 Other classes that are not page objects (like the shared components in `pages/components/shared/`) get the same with
 `healingPage(page, 'Buttons')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
-## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
+## Locators in JSON files
+
+Only the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
 (`grid.ag-grid.json`, `grid.<items>-table.json`), which [`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) reads with
 `PageElements`: the same header, row and cell selectors then work for every grid of that kind
 ([multiple-grids.md](multiple-grids.md)). Page objects don't use them: their locators are in the class.
-
-s it is.
 
 ## File format
 

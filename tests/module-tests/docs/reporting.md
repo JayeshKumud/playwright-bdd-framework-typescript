@@ -18,7 +18,7 @@ pipeline, the Allure report is published to Allure Docker Service and the Extent
 | run summary | `reports/run-summary.html`, `run-summary.json` | [`SummaryReporter`](../src/reporting/SummaryReporter.ts) | a browser; the JSON for scripts |
 | test execution summary | `reports/test-execution-summary.json` | `SummaryReporter` | `{ total, passed, failed, testResults: [{ testId, duration, status }] }`; plus `jfrog_report_url` and `allure_report_url` when published |
 | failed scenarios | `reports/failed-scenarios.txt` | `SummaryReporter` | one `feature-file:line title` per line |
-| healing report | `reports/healing/healing-report.html`, `.json`, `heals.jsonl` | [`HealingReporter`](../src/reporting/HealingReporter.ts), `Healer` | what to change in which locator file; every heal; baseline changes ([healing.md](healing.md)) |
+| healing report | `reports/healing/healing-report.html`, `.json`, `heals.jsonl` | [`HealingReporter`](../src/reporting/HealingReporter.ts), `Healer` | what to change on which page object line; every heal; baseline changes ([healing.md](healing.md)) |
 | `[REPORT]` line | console, at the end | `SummaryReporter` | totals and where the reports are |
 | published reports | Allure Docker Service, JFrog Artifactory | [`PublishReporter`](../src/reporting/PublishReporter.ts) | the URLs it prints: `ALLURE REPORT URL`, `JFROG ARTIFACTORY REPORT URL` |
 | run log | `reports/logs/run.log` | [`Logger`](../src/core/log.ts) | every log line of the run, all workers |

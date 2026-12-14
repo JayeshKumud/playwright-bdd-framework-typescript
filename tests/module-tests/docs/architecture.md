@@ -8,7 +8,7 @@ same in block diagrams that show in any Markdown preview (the diagrams here are 
 1. **One scenario, its own objects.** Everything a scenario uses (browser context, pages, data, API client,
    clean-up) is a fixture created for that scenario only. That is what makes parallel runs safe.
 2. **Feature files describe behaviour, TypeScript describes how.** Steps read like requirements. Selectors live
-   in locator files, HTTP calls in API clients, each in one place.
+   in page objects (a grid's in its JSON locator file), HTTP calls in API clients, each in one place.
 3. **GUI and API share one browser context.** API calls use `context.request`, so they share cookies and
    session with the GUI steps, and share data with them through `data`.
 4. **Pay only for what you use.** A fixture is created only when a step asks for it: API scenarios open no
@@ -73,7 +73,7 @@ flowchart TB
 | Fixtures and hooks | `src/core/test.ts`      | every fixture (set-up, tear-down), the step functions, the `BeforeStep` data table, the `AfterStep` screenshot |
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
-| GUI                | `src/pages/`, `src/library/` | page objects by module, locator files, windows; the building blocks in `src/library/ui/` (page-objects.md) |
+| GUI                | `src/pages/`, `src/library/` | page objects by module, grid locator files, windows; the building blocks in `src/library/ui/` (page-objects.md) |
 | API                | `src/api/`, `src/library/api/` | the application's API clients; `ApiClient` and the API call log in `src/library/api/` |
 | Config             | `src/config/env.ts`, `env/` | typed settings from env files and environment variables                              |
 

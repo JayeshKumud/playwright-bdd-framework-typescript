@@ -1,8 +1,8 @@
 # Page objects, windows and grids
 
 Steps never use selectors. They call **page objects** (`<Items>Page`, `PricePage`, ...), which find their elements
-with Playwright's own methods on a self-healing page (`this.page.getByRole(...)`, [locators.md](locators.md)), or
-look them up by name in a [locator file](locators.md). Steps get them from the `pages` fixture
+with Playwright's own methods on a self-healing page (`this.page.getByRole(...)`, [locators.md](locators.md)). Only the
+grids read their selectors from a [JSON locator file](locators.md#locators-in-json-files). Steps get them from the `pages` fixture
 ([`Pages`](../src/pages/Pages.ts)): every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts

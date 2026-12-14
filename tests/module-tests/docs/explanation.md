@@ -152,7 +152,7 @@ scenarios:
 |---|---|
 | the browser process | each scenario gets a new **context**: no cookies, storage or pages are shared |
 | module-level variables in your code | **not safe**, which is why scenario data never goes in them |
-| imported JSON (locator files) | read-only |
+| imported JSON (grid locator files) | read-only |
 
 ---
 

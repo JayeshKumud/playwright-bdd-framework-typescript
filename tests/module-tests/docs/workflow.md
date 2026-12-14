@@ -84,7 +84,7 @@ REPORTING     │ src/reporting/: ExtentReporter, SummaryReporter, HealingReport
 | Specification | `features/` | what is tested, in Gherkin, with tags for selection and execution mode | code |
 | Runner | `playwright.config.ts`, `src/config/`, `.features-gen/` | where features and steps are, workers, retries, timeouts, browser options, reporters; the generated tests | test logic |
 | Glue | `src/core/test.ts`, `src/steps/` | creates what a scenario uses (fixtures) and cleans it up; turns each Gherkin line into calls | selectors, URLs, HTTP details |
-| Framework: GUI | `src/pages/`, `src/library/ui/`, `src/library/healing/` | page objects per window, locator files by name, windows, grids, self-healing locators | Gherkin |
+| Framework: GUI | `src/pages/`, `src/library/ui/`, `src/library/healing/` | page objects per window, grid locator files, windows, grids, self-healing locators | Gherkin |
 | Framework: API | `src/api/` | API clients on the scenario's `context.request`; `ApiLog` sends, logs and attaches each call | page actions |
 | Framework: data | `src/core/` | data shared between steps (`ScenarioState` + `Keys`), clean-up, unique names, `${variables}`, the logger, request templates | |
 | Reporting | `src/reporting/` | the Extent-style report, the run summary, the healing report, publishing | |

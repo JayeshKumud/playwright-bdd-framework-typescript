@@ -3,7 +3,8 @@
 BDD test framework in TypeScript: Cucumber features run by **Playwright Test** through
 [playwright-bdd](https://vitalets.github.io/playwright-bdd). It covers:
 
-- **GUI**: page objects with JSON locator files, a grid library and window (popup) switching.
+- **GUI**: page objects with Playwright locators (`getByRole`, `getByLabel`, ...) written in the class, a grid library
+  (its selectors in one JSON file per kind of grid) and window (popup) switching.
 - **Self-healing locators**: a selector that stops matching is replaced by the element that best matches its last
   known fingerprint, and the heal is reported with what to fix ([docs/healing.md](docs/healing.md)).
 - **API**: typed API clients. They use the same browser context as the GUI steps, so cookies and session are
@@ -82,7 +83,7 @@ tests/module-tests/
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
 │   ├── library/                  the parts that know nothing of the application
 │   │   ├── ui/aggrid/            AgGrid (finds and reads grids): columns(), filters(), sorting(), rowActions()
-│   │   ├── ui/locators/          PageElements (reads the locator files)
+│   │   ├── ui/locators/          PageElements (reads the grid locator files)
 │   │   ├── ui/browser/           maximize
 │   │   ├── api/                  ApiClient and the scenario's API log
 │   │   └── healing/              self-healing locators: Healer, fingerprints, scoring (docs/healing.md)

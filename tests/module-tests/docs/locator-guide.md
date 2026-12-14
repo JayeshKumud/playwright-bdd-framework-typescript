@@ -1,6 +1,6 @@
 # Finding and writing locators
 
-How to find an element in the browser, choose a selector that keeps working, and write it in a locator file.
+How to find an element in the browser, choose a selector that keeps working, and write it in a page object.
 
 ## 1. How a locator gets used
 

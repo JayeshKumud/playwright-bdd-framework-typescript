@@ -20,7 +20,7 @@ Prettier itself always comes from the root `node_modules`, so the IDE and the co
 | Files | Indentation | Line length | Formatted by |
 |---|---|---|---|
 | `.ts`, `.js` | 4 spaces | 120 | Prettier |
-| `.json` (locator files, request templates, configs) | 2 spaces | 120 | Prettier |
+| `.json` (grid locator files, request templates, configs) | 2 spaces | 120 | Prettier |
 | `.yml`, `.yaml` | 2 spaces | 120 | Prettier |
 | `.feature` | 2 spaces | — | not formatted; the IDE indents as you type (EditorConfig) |
 | `.md` (docs) | 2 spaces | — | not formatted, so hand-made tables and line breaks stay as they are |
