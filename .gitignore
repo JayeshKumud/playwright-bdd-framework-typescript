@@ -3,3 +3,5 @@
 *.iml
 # Libraries of the root package.json (the application and the BDD tests in tests/module-tests)
 node_modules/
+# Playwright's run output (.last-run.json, traces, screenshots), written by every test run
+test-results/
