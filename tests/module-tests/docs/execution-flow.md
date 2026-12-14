@@ -123,7 +123,7 @@ Two consequences:
 
 - **Fixtures are created per scenario, not per step.** `bddgen` wrote the fixtures of all a scenario's steps into
   its test (look at a file in `.features-gen/`), so they exist before the first step. A scenario whose steps never
-  ask for `pages` never opens a browser page; one that asks for `itemsApi` only in its last step still creates the browser context before its first.
+  ask for `pages` never opens a browser page; one that asks for `<items>Api` only in its last step still creates the browser context before its first.
 - **A failing step stops the scenario** (**Playwright**: the test function throws). The remaining steps are
   reported as skipped. Stages 6 to 8 still run, so the clean-up and the failure screenshot still happen.
 
@@ -144,15 +144,15 @@ flowchart LR
     page --> windows
     pages --> windows
     ui --> windows
-    context --> itemsApi
-    apiLog --> itemsApi
+    context --> <items>Api
+    apiLog --> <items>Api
     context --> api
     apiLog --> api
     data
     cleanup
 ```
 
-So `itemsApi` deletes its items **before** the context closes (the deletes still have the scenario's
+So `<items>Api` deletes its items **before** the context closes (the deletes still have the scenario's
 session), and `windows` takes the failure screenshot **before** the page closes. Details per fixture:
 [fixtures.md](fixtures.md).
 
@@ -163,11 +163,11 @@ What a step touches, for one step of each kind. Everything inside a step runs be
 
 ```mermaid
 flowchart LR
-    S["Step function<br/>steps/**/*.steps.ts"] -->|reads / stores| D["data (ScenarioState)<br/>Keys.ITEM, Keys.REQUEST, ..."]
-    S -->|GUI| P["pages.items()<br/>page object"]
+    S["Step function<br/>steps/**/*.steps.ts"] -->|reads / stores| D["data (ScenarioState)<br/>Keys.<ITEM>, Keys.REQUEST, ..."]
+    S -->|GUI| P["pages.<items>()<br/>page object"]
     P --> E["self-healing locators<br/>this.page.getBy...()"]
     E --> B["browser page"]
-    S -->|API| A["itemsApi / api"]
+    S -->|API| A["<items>Api / api"]
     A --> L["apiLog + run log"]
     A --> H["HTTP, on the scenario's context"]
     S -->|test data| T["RequestTemplate<br/>testdata/requests/*.json"]
@@ -177,7 +177,7 @@ flowchart LR
 | Part | When it is read or created | Why it runs | Notes |
 |---|---|---|---|
 | **Locators** | written in the page object (`readonly searchInput = this.page.locator(...)`); grids read `locators/grid.*.json` (once per worker) | **called by** the page object's methods | a misspelt name fails the typecheck; a grid file's misspelt name fails with the known names |
-| **Page objects** | the first time a step calls `pages.items()`; then the same object for the scenario | **called by** the step, through `Pages.get` (which caches it) | per window: [page-objects.md](page-objects.md) |
+| **Page objects** | the first time a step calls `pages.<items>()`; then the same object for the scenario | **called by** the step, through `Pages.get` (which caches it) | per window: [page-objects.md](page-objects.md) |
 | **Request templates** (`testdata/requests/*.json`) | at the step `I load the "..." request template` | **called by** the step (`RequestTemplate.load`) | `{unique}` and `${variables}` filled in then ([request-templates.md](request-templates.md)) |
 | **Scenario state** (`data`) | created empty with the scenario, filled by the steps | **fixture** (created), **called by** the steps (`put` / `get`) | `data.put(Keys.X, ...)` in one step, `data.get(Keys.X)` in the next ([keys.md](keys.md)) |
 | **Unique names** | the first time a step calls `scenarioName(...)` or uses `{unique}` | **called by** the step | one suffix per scenario ([unique-data.md](unique-data.md)) |
@@ -187,34 +187,34 @@ flowchart LR
 
 ## The example, line by line
 
-`features/e2e/item_journey.feature`, scenario *"An item added on the page is updated and deleted through
-the API"*. Its generated test asks for `itemsApi`, `data`, `pages` and `ui`.
+`features/e2e/<item>_journey.feature`, scenario *"An item added on the page is updated and deleted through
+the API"*. Its generated test asks for `<items>Api`, `data`, `pages` and `ui`.
 
 **Before the first step**
 
 | Created | Why it runs |
 |---|---|
 | `scenarioLog` | **fixture**, `auto`: every scenario gets it |
-| `browser` (if this worker has none yet), `context` | **Playwright**'s own fixtures: `itemsApi` and `page` need them |
-| `apiLog`, `itemsApi` | **fixture**: a step asks for `itemsApi`, which asks for `apiLog` |
+| `browser` (if this worker has none yet), `context` | **Playwright**'s own fixtures: `<items>Api` and `page` need them |
+| `apiLog`, `<items>Api` | **fixture**: a step asks for `<items>Api`, which asks for `apiLog` |
 | `data` | **fixture**: the steps ask for it |
 | `ui`, `page`, `healer`, `pages`, `windows` | **fixture**: a step asks for `pages`, which needs `page` and `healer`; `page` needs `ui`; a step that moves between windows asks for `windows`, which needs `page`, `pages` and `ui`; `ui` is also asked for by the `AfterStep` hook |
 
-No `Before` hook matches its tags (`@e2e @Parallel @ItemSuite @PRGBATR-1014`), so the steps start.
+No `Before` hook matches its tags (`@e2e @Parallel @<Items>Suite @PRGBATR-1014`), so the steps start.
 
 **The steps** (each runs because the generated test calls it: **playwright-bdd**)
 
 | Step | Runs | Touches (**called by** the step) |
 |---|---|---|
-| `When I add an item named "Katherine Johnson" through the form` | `ui/items.steps.ts` | `pages.items().open()` and `addItem(...)` (page object locators); `itemsApi.findByName(...)`; `data.put(Keys.ITEM, ...)`; the item is tracked for deletion |
-| `Then the item can be found by id with status "active"` | `api/items.steps.ts` | `data.get(Keys.ITEM)`, GET `/items/{id}`, `expect` |
-| `When I change the item status to "inactive"` | `api/items.steps.ts` | PUT; stores the response and the changed item in `data` |
-| `Then the API responds with status 200` | `api/items.steps.ts` | `data.get(Keys.RESPONSE)`, `expect` |
-| `When I search the items page for that item` | `ui/items.steps.ts` | the page again, with the stored name |
-| `Then the results show only that item with status "inactive"` | `ui/items.steps.ts` | the grid (`AgGrid`, `grid.items-table.json`), `expect` |
-| `When I delete the item` | `api/items.steps.ts` | DELETE |
-| `Then the API responds with status 204` | `api/items.steps.ts` | `expect` |
-| `When I search the items page for that item` / `Then the page says no items were found` | `ui/items.steps.ts` | the page, `expect` |
+| `When I add an <item> named "Katherine Johnson" through the form` | `ui/<items>.steps.ts` | `pages.<items>().open()` and `add<Item>(...)` (page object locators); `<items>Api.findByName(...)`; `data.put(Keys.<ITEM>, ...)`; the item is tracked for deletion |
+| `Then the <item> can be found by id with status "active"` | `api/<items>.steps.ts` | `data.get(Keys.<ITEM>)`, GET `/items/{id}`, `expect` |
+| `When I change the <item> status to "inactive"` | `api/<items>.steps.ts` | PUT; stores the response and the changed item in `data` |
+| `Then the API responds with status 200` | `api/<items>.steps.ts` | `data.get(Keys.RESPONSE)`, `expect` |
+| `When I search the <items> page for that <item>` | `ui/<items>.steps.ts` | the page again, with the stored name |
+| `Then the results show only that <item> with status "inactive"` | `ui/<items>.steps.ts` | the grid (`AgGrid`, `grid.<items>-table.json`), `expect` |
+| `When I delete the <item>` | `api/<items>.steps.ts` | DELETE |
+| `Then the API responds with status 204` | `api/<items>.steps.ts` | `expect` |
+| `When I search the <items> page for that <item>` / `Then the page says no <items> were found` | `ui/<items>.steps.ts` | the page, `expect` |
 
 Before every step, `BeforeStep` attaches the step's data table or doc string, if it has one (**hook**). During the
 step, `apiLog` attaches each API call's request and response. After every step, `AfterStep` attaches a screenshot of
@@ -228,7 +228,7 @@ after `await use(...)`)
 | 1 | `pages` | nothing | |
 | 2 | `windows` | **if failed**: a full-page screenshot of the current window, attached as `failure screenshot` | **fixture** code: `if (failed(testInfo)) ...` |
 | 3 | `page`, `ui`, `data` | nothing of their own (the page closes with the context) | |
-| 4 | `itemsApi` | deletes every item it tracked, newest first (a 404 counts as already gone); failures attached as `clean-up failures` | **fixture** code: `api.deleteTracked()` |
+| 4 | `<items>Api` | deletes every item it tracked, newest first (a 404 counts as already gone); failures attached as `clean-up failures` | **fixture** code: `api.deleteTracked()` |
 | 5 | `apiLog` | nothing: each call was attached in its step | |
 | 6 | `context` | closed; **if failed**, the trace and video are kept | **Playwright**'s own fixture; **config** `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` |
 | 7 | `scenarioLog` | logs `PASSED` / `FAILED` (with the error), attaches the scenario's log as `log` | **fixture** code; last, because it was created first |

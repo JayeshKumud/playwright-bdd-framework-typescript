@@ -34,14 +34,14 @@ flowchart TB
 
     subgraph Glue["Glue (src/)"]
         FX["core/test.ts<br/>test.extend · Given/When/Then · hooks"]
-        ST["steps/<br/>api · ui · core"]
+        ST["steps/<br/>common · aggrid · api · data · fe-module · sample"]
     end
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>ItemsPage · PricePage · components/ · window/<br/>library/healing/: HealingPage<br/>library/ui/: PageElements · AgGrid"]
+        PG["pages/<br/><Items>Page · PricePage · components/ · window/<br/>library/healing/: HealingPage<br/>library/ui/: PageElements · AgGrid"]
         LOC["pages/locators/grid.*.json"]
-        API["api/<br/>ItemsApi · ApiLog"]
+        API["api/<br/><Items>Api<br/>library/api/: ApiClient · ApiLog"]
         ENV["config/env.ts"]
     end
 
@@ -74,7 +74,7 @@ flowchart TB
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
 | GUI                | `src/pages/`, `src/library/` | page objects by module, locator files, windows; the building blocks in `src/library/ui/` (page-objects.md) |
-| API                | `src/api/`                  | API clients on `context.request`, the API call log                                   |
+| API                | `src/api/`, `src/library/api/` | the application's API clients; `ApiClient` and the API call log in `src/library/api/` |
 | Config             | `src/config/env.ts`, `env/` | typed settings from env files and environment variables                              |
 
 ## Key components
@@ -96,7 +96,7 @@ classDiagram
         +add(name, run)
         +runAll() string[]
     }
-    class ItemsApi {
+    class <Items>Api {
         +create(input) Item
         +createResponse(input) APIResponse
         +get(id) Item
@@ -113,10 +113,10 @@ classDiagram
         +window() Page
         +agGrid(column) AgGrid
     }
-    class ItemsPage {
+    class <Items>Page {
         +open()
         +search(name)
-        +addItem(name, email)
+        +add<Item>(name, email)
         +agGrid() AgGrid
     }
     class PageElements {
@@ -153,10 +153,10 @@ classDiagram
         +current() PageComponent
     }
     ScenarioState --> DataKey : keyed by
-    ItemsApi --> ApiLog : sends and records calls
-    PageComponent <|-- ItemsPage
+    <Items>Api --> ApiLog : sends and records calls
+    PageComponent <|-- <Items>Page
     WindowNavigator --> PageComponent : current page
-    ItemsPage --> AgGrid
+    <Items>Page --> AgGrid
     AgGrid --> PageElements
     AgGridColumns --> AgGrid
     AgGridFilters --> AgGrid
@@ -228,10 +228,10 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    S1["Given an item named 'Ada Lovelace' exists"] --> API1["itemsApi.create → POST /items"]
-    API1 --> K["data: Keys.ITEM<br/>Ada Lovelace 3f9c2a1b, id 17"]
-    API1 -.tracked.-> CL["itemsApi tear-down:<br/>DELETE /items/17"]
-    K --> S2["When I search the items page for that item"] --> PG["pages.items().search → browser"]
+    S1["Given an item named 'Ada Lovelace' exists"] --> API1["<items>Api.create → POST /items"]
+    API1 --> K["data: Keys.<ITEM><br/>Ada Lovelace 3f9c2a1b, id 17"]
+    API1 -.tracked.-> CL["<items>Api tear-down:<br/>DELETE /items/17"]
+    K --> S2["When I search the <items> page for that <item>"] --> PG["pages.<items>().search → browser"]
     K --> S3["Then the results show only that item ..."] --> GR["AgGrid.columnValues / cell"]
 ```
 

@@ -50,13 +50,13 @@ RUNNER        │ playwright.config.ts: features, steps, workers, retries, timeo
               ┌──────────────────────────────────────────────────────────────────────────────────────┐
 GLUE          │ src/core/test.ts: fixtures (one set per scenario), Given / When / Then,              │
               │   the BeforeStep / AfterStep hooks                                                   │
-              │ src/steps/ api · ui · core: one function per Gherkin line; no selectors, no URLs     │
+              │ src/steps/ by area: one function per Gherkin line; no selectors, no URLs             │
               └──────────────────────────────────────────────────────────────────────────────────────┘
                             │ GUI                         │ API                        │ data
                             ▼                             ▼                            ▼
               ┌──────────────────────────┐  ┌──────────────────────────┐  ┌──────────────────────────┐
 FRAMEWORK     │ src/pages/               │  │ src/api/                 │  │ src/core/                │
-              │ page objects, Pages,     │  │ ItemsApi, ApiClient      │  │ ScenarioState + Keys     │
+              │ page objects, Pages,     │  │ <Items>Api, ApiClient      │  │ ScenarioState + Keys     │
               │ WindowNavigator          │  │ (the "api" fixture),     │  │ (data between steps),    │
               │ src/library/ui/          │  │ ApiLog: sends,           │  │ Cleanup, unique,         │
               │ PageElements,            │  │ logs and attaches        │  │ variables, log,          │
@@ -214,7 +214,7 @@ sequential                                       ██ ██ ██   (alone, 
                                 ▼
 ┌──────────────────────────────────────────────────────────────┐
 │ c. the fixtures its steps ask for, dependencies first        │
-│    (section 7): context, page, pages, data, itemsApi ...     │
+│    (section 7): context, page, pages, data, <items>Api ...     │
 └──────────────────────────────────────────────────────────────┘
                                 │
                                 ▼
@@ -237,7 +237,7 @@ sequential                                       ██ ██ ██   (alone, 
 ┌──────────────────────────────────────────────────────────────┐
 │ f. tear-downs, newest fixture first (pass or fail)           │
 │    windows: failure screenshot (if failed)                   │
-│    itemsApi / api / cleanup: delete what was created         │
+│    <items>Api / api / cleanup: delete what was created         │
 │    context: closed; trace + video kept (if failed)           │
 │    scenarioLog: PASSED / FAILED line, the "log" attachment   │
 └──────────────────────────────────────────────────────────────┘
@@ -273,11 +273,11 @@ sequential                                       ██ ██ ██   (alone, 
 │ step: When I search the items page for that item           │
 │   async ({ pages, data }) => ...                           │
 └────────────────────────────────────────────────────────────┘
-                               │ pages.items()
+                               │ pages.<items>()
                                ▼
 ┌────────────────────────────────────────────────────────────┐
 │ Pages ──► PageComponentFactory                             │
-│   first call: new ItemsPage(page), kept for the scenario   │
+│   first call: new <Items>Page(page), kept for the scenario   │
 │   later calls: the same object                             │
 └────────────────────────────────────────────────────────────┘
                                │ .search(name)
@@ -331,9 +331,9 @@ sequential                                       ██ ██ ██   (alone, 
 ```text
 ┌────────────────────────────────────────────────────────────┐
 │ step: Given an item named "Ada" exists                     │
-│   async ({ itemsApi, data }) => ...                        │
+│   async ({ <items>Api, data }) => ...                        │
 └────────────────────────────────────────────────────────────┘
-                               │ itemsApi.create(input)
+                               │ <items>Api.create(input)
                                ▼
 ┌────────────────────────────────────────────────────────────┐
 │ API client (src/api/)                                      │
@@ -362,7 +362,7 @@ sequential                                       ██ ██ ██   (alone, 
                                ▼
 ┌────────────────────────────────────────────────────────────┐
 │ tracks the new id (deleted after the scenario)             │
-│ returns the typed body ──► data.put(Keys.ITEM, item)       │
+│ returns the typed body ──► data.put(Keys.<ITEM>, item)       │
 │   (later steps read it with data.get)                      │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -387,7 +387,7 @@ sequential                                       ██ ██ ██   (alone, 
                         │                │              │
                         ▼                ▼              ▼
                 ┌──────────────┐ ┌────────────┐ ┌────────────┐
-                │ page         │ │ itemsApi   │ │ api        │
+                │ page         │ │ <items>Api   │ │ api        │
                 │ ◄── ui       │ │ ◄── apiLog │ │ ◄── apiLog │
                 └──────────────┘ └────────────┘ └────────────┘
                   │       │
@@ -406,14 +406,14 @@ on their own:  data (ScenarioState) · cleanup (Cleanup) · scenarioLog (automat
 
 - An arrow points from what is created **first** to what is created from it; `◄──` lists what else it needs.
 - **Tear-down runs the other way round**, newest first: `windows` takes the failure screenshot before `page`
-  closes, and `itemsApi` deletes its items before `context` closes, while the session still works.
+  closes, and `<items>Api` deletes its items before `context` closes, while the session still works.
 - Every fixture: [fixtures.md](fixtures.md).
 
 ## 8. A window switch
 
 ```text
 ┌────────────────────────────────────────────────────────────┐
-│ windows.switchToWindow(Window.PRICE_ITEM)                  │
+│ windows.switchToWindow(Window.<PRICE_WINDOW>)                  │
 └────────────────────────────────────────────────────────────┘
                                │
                                ▼

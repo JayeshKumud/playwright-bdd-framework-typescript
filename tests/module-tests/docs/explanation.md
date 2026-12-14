@@ -22,8 +22,8 @@ What a session object would give, **one object per scenario, given to every step
 fixture is. If you want "the session" in one word, it is `data`:
 
 ```ts
-Given('an item named {string} exists', async ({ itemsApi, data }, name: string) => {
-  data.put(Keys.ITEM, await itemsApi.create({ ... }));
+Given('an <item> named {string} exists', async ({ <items>Api, data }, name: string) => {
+  data.put(Keys.<ITEM>, await <items>Api.create({ ... }));
 });
 ```
 
@@ -34,7 +34,7 @@ Given('an item named {string} exists', async ({ itemsApi, data }, name: string) 
 There are no step classes. A step is a function, and its **first parameter** is an object of fixtures:
 
 ```ts
-When('I search the items page for that item', async ({ pages, data }) => { ... });
+When('I search the <items> page for that <item>', async ({ pages, data }) => { ... });
 ```
 
 Before calling it, Playwright:
@@ -50,11 +50,11 @@ Before calling it, Playwright:
 ```
 Scenario starts
 │
-├─ step "an item named {string} exists" asks for { itemsApi, data }
-│    ├─ itemsApi needs { context, apiLog }
+├─ step "an item named {string} exists" asks for { <items>Api, data }
+│    ├─ <items>Api needs { context, apiLog }
 │    │    ├─ context  → browser (worker, already running) → new context      ← created
 │    │    ├─ apiLog   → new ApiLog(attach to the current step)                ← created
-│    │    └─ new ItemsApi(context.request, apiLog)                        ← created
+│    │    └─ new <Items>Api(context.request, apiLog)                        ← created
 │    └─ data → new ScenarioState()                                             ← created
 │
 ├─ step "I search the items page for that item" asks for { pages, data }
@@ -62,7 +62,7 @@ Scenario starts
 │    │    ├─ ui     → new UiState()                                           ← created
 │    │    ├─ page   → context.newPage() (context reused), ui.current = page   ← created
 │    │    ├─ healer → new Healer() on the page's context                      ← created
-│    │    └─ new Pages(page); pages.items() → new ItemsPage(page)             ← created
+│    │    └─ new Pages(page); pages.<items>() → new <Items>Page(page)             ← created
 │    │       (windows → new WindowNavigator(page, pages, ui) only when a step asks for it)
 │    └─ data → already created in this scenario                               ← reused
 │
@@ -86,7 +86,7 @@ Fixtures are:
 Yes, two:
 
 - **Fixture tear-down** for clean-up that belongs to one object. The framework uses this for the failure
-  screenshot (`windows`), deleting items (`itemsApi`), clean-up actions (`cleanup`) and the API log
+  screenshot (`windows`), deleting items (`<items>Api`), clean-up actions (`cleanup`) and the API log
   (`apiLog`).
 - **Hooks**: `Before`, `After`, `BeforeStep`, `AfterStep` (exported from `core/test.ts`), and `BeforeAll` /
   `AfterAll` (from `createBdd`, not exported yet). The framework uses one: the `AfterStep` screenshot.
@@ -103,19 +103,19 @@ Through the `data` fixture, with keys from `core/keys.ts`. Every step of the sce
 the same `ScenarioState`:
 
 ```gherkin
-Given an item named "Ada Lovelace" exists                       # steps/api/items.steps.ts
-When I search the items page for that item                 # steps/sample/items.steps.ts
-Then the results show only that item with status "active"      # steps/sample/items.steps.ts
+Given an <item> named "Ada Lovelace" exists                       # steps/api/<items>.steps.ts
+When I search the <items> page for that <item>                 # steps/sample/<items>.steps.ts
+Then the results show only that <item> with status "active"      # steps/sample/<items>.steps.ts
 ```
 
 ```ts
-data.put(Keys.ITEM, item);               // API step
-const item = data.get(Keys.ITEM);        // GUI step: an Item, no cast
+data.put(Keys.<ITEM>, item);               // API step
+const item = data.get(Keys.<ITEM>);        // GUI step: an Item, no cast
 ```
 
 Other ways objects are shared:
 
-- **Any fixture** is shared by all steps of the scenario: both API and GUI steps that ask for `itemsApi` get
+- **Any fixture** is shared by all steps of the scenario: both API and GUI steps that ask for `<items>Api` get
   the same client, so every item either of them tracks is deleted at the end.
 - **Within one step file**, don't use module-level variables: a worker runs many scenarios, so the value leaks
   into the next one.
@@ -133,7 +133,7 @@ Every step receives its fixtures as arguments, so it passes what a helper needs:
 export function scenarioName(data: ScenarioState, name: string): string { ... }
 
 // step
-await itemsApi.create({ name: scenarioName(data, name), email: uniqueEmail() });
+await <items>Api.create({ name: scenarioName(data, name), email: uniqueEmail() });
 ```
 
 Helpers are then easy to unit-test (pass a `new ScenarioState()`).
@@ -158,15 +158,15 @@ scenarios:
 
 ## Q7. Why does an API-only scenario not open a browser page?
 
-Because nothing asks for `page`. `itemsApi` needs `context` (for `context.request`), so a browser context is
+Because nothing asks for `page`. `<items>Api` needs `context` (for `context.request`), so a browser context is
 created, but a context without a page renders nothing. A scenario that asks for neither (only `data`, say) creates
 no context at all. The `AfterStep` hook asks for `ui`, not `page`, for the same reason.
 
 ---
 
-## Q8. If I have a new API endpoint, do I need a new class like `ItemsApi`?
+## Q8. If I have a new API endpoint, do I need a new class like `<Items>Api`?
 
-**An endpoint of the items service:** no, add a method to `ItemsApi`, plus a `...Response` variant if a
+**An endpoint of the items service:** no, add a method to `<Items>Api`, plus a `...Response` variant if a
 step will check its status.
 
 **A new service:** yes, one client class per service, and a fixture for it. See [api.md](api.md#adding-a-service).
@@ -193,4 +193,4 @@ fixtures are injected by name, a step that still writes `{ data }` would then fa
 the names against the fixture types.
 
 playwright-bdd also supports a Cucumber-style `this` world (`createBdd(test, { worldFixture: 'world' })`), if
-you prefer `this.item` over `data.get(Keys.ITEM)`. This framework uses typed keys instead.
+you prefer `this.item` over `data.get(Keys.<ITEM>)`. This framework uses typed keys instead.

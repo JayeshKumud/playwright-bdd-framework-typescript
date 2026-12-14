@@ -5,9 +5,9 @@ mixed in. Which grid a step or a call uses is decided in one of three ways.
 
 | Way | Use it when | In steps | In code |
 |---|---|---|---|
-| [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "Price Item" window`, then any grid step | `windows.switchToWindow(Window.PRICE_ITEM)`, then `windows.current().agGrid()` |
+| [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "<Price>" window`, then any grid step | `windows.switchToWindow(Window.<PRICE_WINDOW>)`, then `windows.current().agGrid()` |
 | [2. A window's grid, without switching](#2-a-windows-grid-without-switching) | you know which window's grid you need | (no step: code only) | `pages.price().agGrid()`, `pages.home().agGrid()` |
-| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Item"` / `When I use the grid in "itemsGrid"` | `price.agGrid('Item')`, `price.agGridIn(price.itemsGrid)` |
+| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "<Item>"` / `When I use the grid in "<items>Grid"` | `price.agGrid('Item')`, `price.agGridIn(price.<items>Grid)` |
 
 They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
 
@@ -19,13 +19,13 @@ The scenario has a **current window**: the one it last opened or switched to
 so to work on another window's grid, switch to it first:
 
 ```gherkin
-When I open the Price Item window               # Price Item is now current
+When I open the <Price> window               # <Price> is now current
 Then the grid columns are shown                 # the Price grid
   | Item  |
   | Price |
 When I switch to the "Home" window              # Home is now current
 Then the grid column "Name" contains "COE"      # the Home grid
-When I go back to the "Price Item" window       # Price Item again
+When I go back to the "<Price>" window       # <Price> again
 When I resize the grid column "Price" by 20 pixels
 ```
 
@@ -35,12 +35,12 @@ With three windows open, the grid steps still use one grid: the current window's
 for another window's grid:
 
 ```gherkin
-When I open the Price Item window               # Price Item is now current
-And I open the Item window                      # Item Window is now current
-Then the grid column "Item" contains "Item A"   # the Item Window grid
+When I open the <Price> window               # <Price> is now current
+And I open the <Items> window                      # <Items> Window is now current
+Then the grid column "<Item>" contains "<Item> A"   # the <Items> Window grid
 
-When I switch to the "Price Item" window        # Price Item is current again
-Then the grid columns are shown                 # the Price grid, not the Item Window grid
+When I switch to the "<Price>" window        # <Price> is current again
+Then the grid columns are shown                 # the Price grid, not the <Items> Window grid
   | Item  |
   | Price |
 When I check the grid rows matching             # in the Price grid
@@ -51,9 +51,9 @@ Then the grid rows matching are checked
 
 Why the steps cannot use another window's grid by mistake:
 
-- **Each window is its own browser page**, and a grid is looked up only in the current one. The Item Window grid is
-  not even visible to `windows.current().agGrid()` while Price Item is current.
-- **Every step that opens a window makes it current**: `I open the Price Item window`, `I open the Item window`,
+- **Each window is its own browser page**, and a grid is looked up only in the current one. The <Items> Window grid is
+  not even visible to `windows.current().agGrid()` while <Price> is current.
+- **Every step that opens a window makes it current**: `I open the <Price> window`, `I open the <Items> window`,
   `I switch to the "..." window`. Opening a window that is already open switches to it instead of opening it again.
 - `I switch to the "..." window` and `I go back to the "..." window` are the same step: use the one that reads
   better. The name is the window's name in `Window.ts`; a wrong one fails with the list of known names.
@@ -63,14 +63,14 @@ Why the steps cannot use another window's grid by mistake:
 **Rule of thumb:** the last "open" or "switch" line above a grid step says which window's grid it uses. Before
 grid steps for another window, write `When I switch to the "<window>" window`.
 
-The windows are named in [`Window.ts`](../src/pages/window/Window.ts): `Home`, `Price Item`, `Item Window`,
+The windows are named in [`Window.ts`](../src/pages/window/Window.ts): `Home`, `<Price>`, `<Items> Window`,
 `Unique Window`. In code:
 
 ```ts
-await windows.switchToWindow(Window.PRICE_ITEM);
+await windows.switchToWindow(Window.<PRICE_WINDOW>);
 const grid = await windows.current().agGrid().waitUntilLoaded();              // the Price grid
 
-const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // or keep the page object
+const price = await windows.switchToWindow<PricePage>(Window.<PRICE_WINDOW>);   // or keep the page object
 await price.verifyGridHeadersShown();
 await (await price.agGrid().waitUntilLoaded()).rowActions().setChecked({ Item: 'Item A' }, true);
 ```
@@ -86,9 +86,9 @@ current ([way 2](#2-a-windows-grid-without-switching)). A switch also makes the 
 and `switchToWindow` then work from it:
 
 ```ts
-await windows.open(() => page.goto(priceUrl), 'Price Item');   // windows.current() is a PricePage
-await windows.switchToWindow(Window.ITEM_WINDOW);               // from the Price window's dropdown
-await windows.switchToWindow(Window.PRICE_ITEM);                // the same Price window, no click
+await windows.open(() => page.goto(priceUrl), '<Price>');   // windows.current() is a PricePage
+await windows.switchToWindow(Window.<ITEMS_WINDOW>);               // from the Price window's dropdown
+await windows.switchToWindow(Window.<PRICE_WINDOW>);                // the same Price window, no click
 ```
 
 Which URLs need this, and which call to use when:
@@ -122,7 +122,7 @@ current. Mixing the two ways is fine; just know that `pages.price()` always mean
 
 The rest of this page. In short: on a window with two grids, pick one by a column only it has
 (`I use the grid with column "Item"`, `price.agGrid('Item')`) or by the element it is in
-(`I use the grid in "itemsGrid"`, `price.agGridIn(price.itemsGrid)`). The choice belongs to that window: other
+(`I use the grid in "<items>Grid"`, `price.agGridIn(price.<items>Grid)`). The choice belongs to that window: other
 windows keep theirs, so after switching back (way 1) the window's grid is still the one picked there.
 
 ---
@@ -133,8 +133,8 @@ a window you say which one: by a column that only that grid has, or, when the gr
 element the grid is in.
 
 ```gherkin
-When I open the Price Item window
-And I use the grid with column "Item"        # the grid that has an Item column
+When I open the <Price> window
+And I use the grid with column "<Item>"        # the grid that has an <Item> column
 Then the Price grid is loaded
 When I check the Price grid rows matching
   | Item | Item A |
@@ -164,8 +164,8 @@ picked grid.
 
 | Step | Does |
 |---|---|
-| `When I use the grid with column "Item"` | picks the current window's AG Grid that has a column with that header, and waits until it has loaded |
-| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window: `itemsGrid` is a locator property of the current window's page object ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
+| `When I use the grid with column "<Item>"` | picks the current window's AG Grid that has a column with that header, and waits until it has loaded |
+| `When I use the grid in "<items>Grid"` | picks the grid in an element of the window: `<items>Grid` is a locator property of the current window's page object ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
 | `When I use the only grid` | goes back to the window's single grid (clears a column or a container choice) |
 
 All are in [`ag-grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
@@ -181,7 +181,7 @@ No step text changes: the steps you already have keep working, on the grid you p
 The general grid steps (`the grid is loaded`, `the grid column ... contains ...`, `I check the grid rows matching`,
 `the grid columns are shown`, ...) work on the grid of the current window (`windows.current().agGrid()`, see
 [way 1](#1-switch-window-use-the-current-grid)), so they follow the choice made on that window. `I use the grid
-with column` checks the grid with the AG Grid locator file, so use it on AG Grid windows such as Price Item.
+with column` checks the grid with the AG Grid locator file, so use it on AG Grid windows such as <Price>.
 
 ### How long a choice lasts
 
@@ -189,9 +189,9 @@ The choice belongs to **the window** (the Playwright `Page`) it was made on:
 
 - It stays until you pick another grid (by column or by container: the newer choice replaces the other), or
   `I use the only grid`, on that window.
-- Other windows keep their own choice, so after `I go back to the "Price Item" window` the Price window's grid
+- Other windows keep their own choice, so after `I go back to the "<Price>" window` the Price window's grid
   is the one picked there earlier.
-- When a window's page is replaced in place (opening Unique Window from Price Item loads it into the same
+- When a window's page is replaced in place (opening Unique Window from <Price> loads it into the same
   browser window), the choice is dropped: it was for the old page's grid.
 - It ends with the scenario: each scenario has its own windows, and the choice is kept in a `WeakMap` keyed by
   the window. Parallel workers are separate processes and never share one.
@@ -221,7 +221,7 @@ const items = price.agGrid('Item');                   // the grid with an Item c
 const inPanel = price.agGridIn(price.page.locator('#items'));   // the grid in the #items element
 new AgGrid(page, undefined, 'Item');              // the same, without a page object (AG Grid locators)
 new AgGrid(page, undefined, { container: page.locator('#items'), name: '#items' }); // a container
-new AgGrid(page, 'grid.items-table', 'Name');   // another locator file, picked by a column
+new AgGrid(page, 'grid.<items>-table', 'Name');   // another locator file, picked by a column
 ```
 
 Every function of a `AgGrid` stays inside its grid:
@@ -235,7 +235,7 @@ for (const box of await (await items.elements({ Item: 'Item A' }, 'checkbox')).a
 await (await items.cellIn(rows, 'Price')).locator('span.something').count();
 ```
 
-`agGrid('Item')` always gives the grid with that column, `agGridIn(price.itemsGrid)` the grid in that element;
+`agGrid('Item')` always gives the grid with that column, `agGridIn(price.<items>Grid)` the grid in that element;
 `agGrid()` follows the choice of the window. A step of
 your own that uses `price.agGrid()` therefore follows `I use the grid with column` without any extra code:
 
@@ -253,8 +253,8 @@ For anything `AgGrid` has no function for, `root()` is the grid element itself, 
 it stay inside that grid:
 
 ```ts
-const itemsGrid = (await price.agGrid('Item').waitUntilLoaded()).root();
-await itemsGrid.locator("button:has-text('Export')").click();     // that grid's Export button only
+const <items>Grid = (await price.agGrid('Item').waitUntilLoaded()).root();
+await <items>Grid.locator("button:has-text('Export')").click();     // that grid's Export button only
 ```
 
 Call `waitUntilLoaded()` first when the grid may still be loading: `root()` does not wait. On a window with two
@@ -265,11 +265,11 @@ grids and nothing picked, `price.agGrid().root()` finds both, so pick one first.
 The step stores the choice for the window; code can do the same:
 
 ```ts
-import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../../ui/AgGrid';
+import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../../library/ui/aggrid/AgGrid';
 
 const window = windows.current().window();
 useGrid(window, 'Item');               // like I use the grid with column "Item"
-useGridIn(window, 'itemsGrid', price.itemsGrid); // like I use the grid in "itemsGrid" (name, locator)
+useGridIn(window, '<items>Grid', price.<items>Grid); // like I use the grid in "<items>Grid" (name, locator)
 useGrid(window, undefined);               // like I use the only grid (clears both kinds)
 chosenGridColumn(window);                 // the column picked for a window, or undefined
 chosenGridContainer(window);              // the container name picked for a window, or undefined
@@ -280,36 +280,36 @@ Prefer `price.agGrid('Item')` or `price.agGridIn(...)` in code: it says which gr
 ## Grids with the same columns: pick by container
 
 When both grids show exactly the same columns, no column tells them apart. Pick the grid by the element it is in
-instead. In code, pass that element's locator to `gridIn`. The step "I use the grid in ..." takes the name of a
+instead. In code, pass that element's locator to `agGridIn`. The step "I use the grid in ..." takes the name of a
 locator property, so for a feature add the element to the current page object:
 
 ```ts
 // PricePage
-readonly itemsGrid = this.page.locator('#items'); // the panel around the Items grid
+readonly <items>Grid = this.page.locator('#items'); // the panel around the Items grid
 ```
 
 Then pick it:
 
 ```gherkin
-When I use the grid in "itemsGrid"
+When I use the grid in "<items>Grid"
 Then the Price grid is loaded
 ```
 
 ```ts
-const items = await price.agGridIn(price.itemsGrid, 'items grid').waitUntilLoaded();
+const items = await price.agGridIn(price.<items>Grid, 'items grid').waitUntilLoaded();
 ```
 
 The locator can point at the element **around** the grid (a panel, a tab, a `div` with an id: `#items`) or at
 the **grid element itself** (`#items .ag-root-wrapper`); either way the grid is the one in it.
 
 The step looks the name up on the current page object, `windows.current().locatorNamed(name)`: it must be a
-locator property (`readonly itemsGrid = this.page.locator(...)`), not a method.
+locator property (`readonly <items>Grid = this.page.locator(...)`), not a method.
 
 | Message | Means | Fix |
 |---|---|---|
 | `PricePage has no locator "itemGrid": add ... or use one of: ...` | the page object has no locator property with that name | check the spelling against the list, or add the property |
-| `the grid in "itemsGrid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
-| `2 grids in "itemsGrid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
+| `the grid in "<items>Grid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
+| `2 grids in "<items>Grid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
 
 `I use the grid in` checks the grid before keeping the choice, so a wrong name or container fails at that step and
 leaves the earlier choice as it was.
@@ -327,7 +327,7 @@ finds nothing:
 | `row` | `tbody tr.item-row` | `#items-table tbody tr.item-row` |
 
 [`grid.ag-grid.json`](../src/pages/locators/grid.ag-grid.json) and
-`grid.items-table.json` are written this way.
+`grid.<items>-table.json` are written this way.
 
 ## Limits
 

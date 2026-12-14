@@ -1,17 +1,17 @@
 # Sharing data between steps: `data` and `Keys`
 
 Steps of one scenario often live in different files: the API step that creates an item is in
-`steps/api/items.steps.ts`, the GUI step that searches for it is in `steps/sample/items.steps.ts`. They
+`steps/api/<items>.steps.ts`, the GUI step that searches for it is in `steps/sample/<items>.steps.ts`. They
 share values through the **`data` fixture**, a [`ScenarioState`](../src/core/ScenarioState.ts), and every value
 is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.ts).
 
 
 ```ts
-// steps/api/items.steps.ts: an API step stores the item it created
-data.put(Keys.ITEM, await itemsApi.create({ ... }));
+// steps/api/<items>.steps.ts: an API step stores the item it created
+data.put(Keys.<ITEM>, await <items>Api.create({ ... }));
 
-// steps/sample/items.steps.ts: a GUI step of the same scenario reads it
-await pages.items().search(data.get(Keys.ITEM).name);
+// steps/sample/<items>.steps.ts: a GUI step of the same scenario reads it
+await pages.<items>().search(data.get(Keys.<ITEM>).name);
 ```
 
 ## Why keys
@@ -27,13 +27,13 @@ export const Keys = {
 
 | Without keys (`Map<string, any>`) | With `DataKey<T>` |
 |---|---|
-| `store.get('item') as Item`: a cast at every read | `data.get(Keys.ITEM)` is an `Item`, no cast |
-| `store.set('item', 'oops')` compiles and fails later | `data.put(Keys.ITEM, 'oops')` does not compile |
+| `store.get('item') as Item`: a cast at every read | `data.get(Keys.<ITEM>)` is an `<Item>`, no cast |
+| `store.set('item', 'oops')` compiles and fails later | `data.put(Keys.<ITEM>, 'oops')` does not compile |
 | `'item'` in one file, `'Item'` in another: two values | every file uses the same constant |
 | a missing value is `undefined`, the error shows up far away | `get` fails at once: `No "item" in this scenario yet: an earlier step has to create or store it` |
 
 The type travels with the key through a "phantom" field that is never set (`protected phantom?: T`), so
-`DataKey<Item>` and `DataKey<string>` are different types to the compiler. Keys are compared by object
+`DataKey<<Item>>` and `DataKey<string>` are different types to the compiler. Keys are compared by object
 identity, not by name: two keys with the same name are still two different keys, which is why every key is
 declared once in `Keys`.
 
@@ -52,10 +52,14 @@ declared once in `Keys`.
 | Key | Type | Written by | Read by |
 |---|---|---|---|
 | `SUFFIX` | `string` | `suffixOf(data)`, on first use | `scenarioName`, search steps |
-| `ITEM` | `Item` | `Given an item named {string} exists`, `I create an item ... through the API`, `I add an item named {string} through the form`, `I change the status ...` | every "that item" step, API or GUI |
+| `<ITEM>` | `<Item>` | `Given an <item> named {string} exists`, `I create an <item> ... through the API`, `I add an <item> named {string} through the form`, `I change the status ...` | every "that <item>" step, API or GUI |
+| `<ITEMS>` | `<Item>[]` | `When I create the <items> of the request` | the steps that check those <items> |
+| `NAME_TAG` | `string` | `Given {int} <items> share a unique name tag` | `When I search the <items> page for that tag` |
 | `RESPONSE` | `APIResponse` | every API step that checks a status | `Then the API responds with status {int}`, response checks |
 | `REQUEST` | `RequestTemplate` | `I load the "..." request template` | the steps that change, check and send the request |
 | `VARIABLES` | `Map<string, string>` | `putVariable(data, ...)`, e.g. `I save the zone id as {string}` | every `${name}` in a feature ([request-templates.md](request-templates.md)) |
+| `ZONE_ID` | `number` | `Given a unique zone id is set`, `Given the zone id is {string}` | the other zone id steps (`src/steps/data/zone.steps.ts`) |
+| `BASE_DATA_PATH`, `SCENARIO_PATH` | `string` | `Given the test data is` + a table with `BaseData` and `Scenario` rows | steps that read files from the scenario's test data folder |
 
 ## Kinds of values
 
@@ -64,9 +68,9 @@ declared once in `Keys`.
 ```ts
 ITEM: DataKey.of<Item>('item'),
 
-data.put(Keys.ITEM, item);
-const item = data.get(Keys.ITEM);           // throws if missing
-if (data.has(Keys.ITEM)) { ... }                 // when it is optional
+data.put(Keys.<ITEM>, item);
+const item = data.get(Keys.<ITEM>);           // throws if missing
+if (data.has(Keys.<ITEM>)) { ... }                 // when it is optional
 ```
 
 ### A list that steps add to
@@ -130,7 +134,7 @@ The step passes its `data` in: see
 1. Add it to `Keys` in `core/keys.ts`, with a comment saying what it is:
    ```ts
    /** The order placed by "I place an order", read by the order page steps. */
-   ORDER: DataKey.of<Order>('order'),
+   ORDER: DataKey.ofOrder('order'),
    ```
 2. Give it a name no other key uses. The name appears in error messages.
 3. Write with `put` or `add`, read with `get`, `find` or `has`, in any step that asks for `data`.
@@ -146,4 +150,4 @@ The step passes its `data` in: see
 
 - [fixtures.md](fixtures.md): the `data` fixture among the others
 - [unique-data.md](unique-data.md): `SUFFIX` and making names unique per scenario
-- [api.md](api.md): how API and GUI steps share "that item"
+- [api.md](api.md): how API and GUI steps share "that <item>"

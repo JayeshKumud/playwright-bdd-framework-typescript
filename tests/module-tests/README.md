@@ -1,4 +1,4 @@
-# playwright-bdd-framework
+# playwright-bdd-typescript-framework
 
 BDD test framework in TypeScript: Cucumber features run by **Playwright Test** through
 [playwright-bdd](https://vitalets.github.io/playwright-bdd). It covers:
@@ -53,7 +53,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:test:healing` | the self-healing scenarios |
 | `npm run bdd:healing:accept` | takes a pipeline's new fingerprints into `healing/fingerprints.<env>.json` ([healing.md](docs/healing.md#accepting-a-pipelines-fingerprints)) |
 | `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |
-| `SUITES=@ItemSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
+| `SUITES=@<Items>Suite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run bdd:typecheck` | TypeScript check of the whole framework |
 | `npm run bdd:format` / `bdd:format:check` | format the code with Prettier (4 spaces, 120 columns), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
 | `npm run bdd:allure:generate` then `bdd:allure:open` | static Allure report in `reports/allure` |
@@ -86,14 +86,16 @@ tests/module-tests/
 │   │   ├── ui/browser/           maximize
 │   │   ├── api/                  ApiClient and the scenario's API log
 │   │   └── healing/              self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
-│   ├── api/                      the application's API clients (ItemsApi)
+│   ├── api/                      the application's API clients (<Items>Api)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
 │   ├── core/                     test.ts (test.extend: every fixture, Given/When/Then, step screenshot hook),
-│   │                             ScenarioState + typed keys, Cleanup, unique names, ${variables}
-│   └── config/env.ts             typed settings from env/*.env
+│   │                             ScenarioState + typed keys, Cleanup, unique names, ${variables}, log, RequestTemplate
+│   └── config/                   env.ts (typed settings from env/*.env), urls.ts (module URLs), execution.ts (projects)
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)
 ├── healing/fingerprints.*.json   the self-healing baselines, one per environment (commit them; updated by local runs)
 ├── env/                          dev-z.env, kt-1.env, common.env (local.env for your own, git-ignored)
+├── scripts/                      clean.cjs (empties reports/ and .features-gen/), accept-fingerprints.cjs
+├── docs/                         the documentation (docs/README.md)
 └── playwright.config.ts          runner, reporters, browser settings
 ```
 
@@ -106,9 +108,9 @@ Generated, never edited and never committed: `.features-gen/` (tests made from t
 Steps ask for **fixtures** by name, and each scenario gets fresh instances of them:
 
 ```ts
-When('I search the items page for that item', async ({ pages, data }) => {
-  await pages.items().open();
-  await pages.items().search(data.get(Keys.ITEM).name);
+When('I search the <items> page for that <item>', async ({ pages, data }) => {
+  await pages.<items>().open();
+  await pages.<items>().search(data.get(Keys.<ITEM>).name);
 });
 ```
 
@@ -117,16 +119,16 @@ When('I search the items page for that item', async ({ pages, data }) => {
 | `page`, `context` | Playwright's. One browser context per scenario. |
 | `windows` | the windows of the scenario: `switchToWindow(Window.X)`, `open(action, title)`, `switchTo(title)`, `current()` (the page object of the window it is on) |
 | `healer` | self-healing of the scenario's locators; steps can read its heals (`healer.events()`) |
-| `pages` | the page objects of the scenario: `pages.items()`, `pages.price()` |
-| `itemsApi`, ... | API clients on `context.request`: same cookies and session as the GUI |
+| `pages` | the page objects of the scenario: `pages.<items>()`, `pages.price()` |
+| `<items>Api`, ... | API clients on `context.request`: same cookies and session as the GUI |
 | `data` | data shared between the steps of a scenario, under typed keys (`core/keys.ts`) |
 | `cleanup` | clean-up actions run after the scenario, newest first |
 
 A fixture is only created if a step asks for it, so API-only scenarios don't open a page.
 
 **Data and clean-up.** Names in features are made unique per scenario ("Ada Lovelace" becomes
-"Ada Lovelace 3f9c2a1b"), so parallel runs never clash. Items created through `itemsApi.create` (or
-passed to `itemsApi.track`) are deleted after the scenario, even when it fails. They are deleted while the
+"Ada Lovelace 3f9c2a1b"), so parallel runs never clash. Items created through `<items>Api.create` (or
+passed to `<items>Api.track`) are deleted after the scenario, even when it fails. They are deleted while the
 browser context is still open.
 
 ### Adding a page
@@ -143,7 +145,7 @@ browser context is still open.
 header text; rows are found by `{ header: value, ... }` and must show every value:
 
 ```ts
-const grid = await pages.items().agGrid().waitUntilLoaded();
+const grid = await pages.<items>().agGrid().waitUntilLoaded();
 await grid.cells('Name', 'Ada Lovelace');                           // the Name cells showing "Ada Lovelace"
 await grid.cells({ Name: 'Ada Lovelace' }, 'Status');               // the Status cells of those rows
 await grid.values({ Role: 'Admin' }, 'Name');                       // the Name of every row matching all the values
@@ -161,7 +163,7 @@ await grid.columns().resize('Name', 20);
 await grid.rowActions().setChecked({ Item: 'Item A' }, true);
 ```
 
-`locators/grid.ag-grid.json` is for AG Grid. `grid.items-table.json` shows how to describe a plain HTML table.
+`locators/grid.ag-grid.json` is for AG Grid. `grid.<items>-table.json` shows how to describe a plain HTML table.
 
 ## Moving into the application repository
 

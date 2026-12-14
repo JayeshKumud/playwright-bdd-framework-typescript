@@ -69,7 +69,7 @@ Other classes that are not page objects (like the shared components in `pages/co
 `healingPage(page, 'Buttons')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/library/healing/HealingPage.ts).
 
 ## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
-(`grid.ag-grid.json`, `grid.customers-table.json`), which [`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) reads with
+(`grid.ag-grid.json`, `grid.<items>-table.json`), which [`AgGrid`](../src/library/ui/aggrid/AgGrid.ts) reads with
 `PageElements`: the same header, row and cell selectors then work for every grid of that kind
 ([multiple-grids.md](multiple-grids.md)). Page objects don't use them: their locators are in the class.
 
@@ -126,7 +126,7 @@ selector (`HEADER`, not `a`).
 - **Typos fail clearly.** An unknown name fails with `"rooot" is not in the locators/grid.ag-grid.json; add it there`.
 - **The file is found by its name**: `new PageElements(page, 'grid.ag-grid')` reads
   `src/pages/locators/grid.ag-grid.json`, once per worker. A wrong name fails at once, with the names of the files
-  there are (`No locator file "grid.aggrid": src/pages/locators/ has grid.ag-grid, grid.customers-table`).
+  there are (`No locator file "grid.aggrid": src/pages/locators/ has grid.ag-grid, grid.<items>-table`).
 
 ## Adding elements
 

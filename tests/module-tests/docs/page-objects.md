@@ -1,14 +1,14 @@
 # Page objects, windows and grids
 
-Steps never use selectors. They call **page objects** (`ItemsPage`, `PricePage`, ...), which find their elements
+Steps never use selectors. They call **page objects** (`<Items>Page`, `PricePage`, ...), which find their elements
 with Playwright's own methods on a self-healing page (`this.page.getByRole(...)`, [locators.md](locators.md)), or
 look them up by name in a [locator file](locators.md). Steps get them from the `pages` fixture
 ([`Pages`](../src/pages/Pages.ts)): every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts
-When('I search the items page for that item', async ({ pages, data }) => {
-  await pages.items().open();
-  await pages.items().search(data.get(Keys.ITEM).name);
+When('I search the <items> page for that <item>', async ({ pages, data }) => {
+  await pages.<items>().open();
+  await pages.<items>().search(data.get(Keys.<ITEM>).name);
 });
 ```
 
@@ -27,8 +27,8 @@ add something. The framework parts that know nothing of the application are in `
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
 | `src/pages/module01/`, `src/pages/module02/` | dev-z's front-end modules (FE_MODULE01, FE_MODULE02) | `Module01Page`, `Module02Page`, and the module's next pages |
-| `src/pages/sample/` | the sample app | `CustomersPage` |
-| `src/pages/locators/` | the grid locator files (page objects keep their locators in the class) | `grid.ag-grid.json`, `grid.customers-table.json` |
+| `src/pages/sample/` | the sample app | `<Items>Page` |
+| `src/pages/locators/` | the grid locator files (page objects keep their locators in the class) | `grid.ag-grid.json`, `grid.<items>-table.json` |
 
 ## A page object
 
@@ -64,17 +64,17 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `plainPage` | the same window with plain locators that never heal |
 | `getTitle()` | the browser page's title |
 | `window()` | the Playwright `Page` the page object works on (the plain one) |
-| `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
+| `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "<items>Grid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
 | `shared()` | the shared components of its window ([`SharedComponents`](../src/pages/components/shared/SharedComponents.ts)): `buttons()`, `dropdowns()`, `pageLoad()` |
-| `agGrid(column?)`, `agGridIn(container)` | its data grid (AG Grid; override `agGrid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
+| `agGrid(column?)`, `agGridIn(container)` | its data grid (AG Grid; override `agGrid()` for another kind of table); `agGridIn` takes a locator (`this.<items>Grid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
 
-A full page object, like the sample app's [`CustomersPage`](../src/pages/sample/CustomersPage.ts):
+A full page object, like the sample app's [`<Items>Page`](../src/pages/sample/CustomersPage.ts):
 
 ```ts
-export class ItemsPage extends PageComponent {
+export class <Items>Page extends PageComponent {
   static readonly PATH = '/';
   static readonly TITLE = 'Item Management';
 
@@ -83,7 +83,7 @@ export class ItemsPage extends PageComponent {
   readonly noResultsMessage = this.plainPage.locator('#no-results');   // may rightly be missing: never healed
 
   async open(): Promise<this> {
-    await this.page.goto(ItemsPage.PATH);       // relative to BASE_URL
+    await this.page.goto(<Items>Page.PATH);       // relative to BASE_URL
     return this.verifyDisplayed();
   }
 
@@ -144,7 +144,7 @@ the server, it adds at least 500 ms to every page, and an app can still draw its
 ## The `pages` fixture
 
 ```ts
-pages.items();          // ItemsPage
+pages.<items>();          // <Items>Page
 pages.price();              // PricePage: the Price window's, once it has been opened
 pages.unique();             // UniquePage: the Unique window's, once it has been opened
 pages.get(OrdersPage);      // any page object
@@ -166,9 +166,9 @@ Which function to use (`current`, `switchToWindow`, `open`, `switchTo`, `window`
 examples: [windows.md](windows.md).
 
 ```ts
-const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // via the dropdown
-await windows.switchToWindow(Window.ITEM_WINDOW);   // from the Price window's dropdown
-await windows.switchToWindow(Window.PRICE_ITEM);     // back: already open, nothing is clicked
+const price = await windows.switchToWindow<PricePage>(Window.<PRICE_WINDOW>);   // via the dropdown
+await windows.switchToWindow(Window.<ITEMS_WINDOW>);   // from the Price window's dropdown
+await windows.switchToWindow(Window.<PRICE_WINDOW>);     // back: already open, nothing is clicked
 await windows.switchToWindow(Window.HOME);              // the first window
 await windows.open(() => someLink.click(), 'Report');   // a window opened by any other action
 windows.current();                                      // the page the scenario is on
@@ -196,11 +196,11 @@ up to `NAVIGATION_TIMEOUT_MS`, for:
 
 Cases 2 and 3 need `title`. Pass `ready` when the action may run before the current window is ready, for
 example `() => pricePage.verifyDisplayed()`. The log says which case it was (`[WINDOW] ... opened a new
-window`, `... is an already open window (reused)`, `... replaced "Price Item" in the same window`). When none
+window`, `... is an already open window (reused)`, `... replaced "<Price>" in the same window`). When none
 shows up, it fails with the open windows' titles:
 
 ```text
-Opened "Unique Window" from "Price Item", but within 30000 ms no new window opened and no open window has the title "Unique Window". Open windows: ["Home","Unique Window"]
+Opened "Unique Window" from "<Price>", but within 30000 ms no new window opened and no open window has the title "Unique Window". Open windows: ["Home","Unique Window"]
 ```
 
 ### Windows opened by URL or by your own click
@@ -211,19 +211,19 @@ window's own page object, and the next window opens from it, whichever way that 
 
 ```ts
 // Price by its URL, in the same window or in a new tab
-await windows.open(() => page.goto(priceUrl), 'Price Item');
-await windows.open(async () => (await page.context().newPage()).goto(priceUrl), 'Price Item');
+await windows.open(() => page.goto(priceUrl), '<Price>');
+await windows.open(async () => (await page.context().newPage()).goto(priceUrl), '<Price>');
 
 // from it, any way: the dropdown, or a tile
-await windows.switchToWindow(Window.ITEM_WINDOW);                                          // Price's dropdown
+await windows.switchToWindow(Window.<ITEMS_WINDOW>);                                          // Price's dropdown
 await windows.open(() => pages.price().someTile.click(), 'Unique Window');                  // a UniquePage
 
 // back
-await windows.switchToWindow(Window.PRICE_ITEM);   // the same Price window, no click
+await windows.switchToWindow(Window.<PRICE_WINDOW>);   // the same Price window, no click
 await windows.switchTo('Report');                  // a window with no Window entry, by title
 ```
 
-`open` finds the window by its title (`Price Item`): in the same window it is "a page replaced in the same window",
+`open` finds the window by its title (`<Price>`): in the same window it is "a page replaced in the same window",
 in a new tab "a new window" (the cases above). A title that is one of the app's windows ([`Window`](../src/pages/window/Window.ts))
 gets that window's page object, the same object as `pages.price()`, and the navigator remembers the window, so
 `switchToWindow` returns it later without a click.
@@ -237,7 +237,7 @@ gets that window's page object, the same object as `pages.price()`, and the navi
 | open a window with a tile, a title or any other click | `windows.open(() => ....click(), 'Title')` |
 | go back to a window with a `Window` entry, however it was opened | `switchToWindow(Window.X)` |
 | go back to a window without a `Window` entry | `switchTo('Title')` |
-| make a page object current that a step opened by its URL in the first window, when its title is not a `Window` (the sample app's items page) | `makeCurrent(await pages.items().open())` |
+| make a page object current that a step opened by its URL in the first window, when its title is not a `Window` (the sample app's items page) | `makeCurrent(await pages.<items>().open())` |
 
 Always pass the title to `open`: without it a page replaced in the same window is not found, and the window gets a
 `GenericPage`.
@@ -270,8 +270,8 @@ is also its title.
 | Window | Text | Opened from |
 |---|---|---|
 | `HOME` | Home | (the first window) |
-| `PRICE_ITEM` | Price Item | the home page's dropdown |
-| `ITEM_WINDOW` | Item Window | the Price window's dropdown |
+| `<PRICE_WINDOW>` | <Price> | the home page's dropdown |
+| `<ITEMS_WINDOW>` | <Items> Window | the Price window's dropdown |
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
 `switchToWindow` opens a window: it checks the current page
@@ -284,30 +284,30 @@ until it has finished loading ([Waiting until a page is ready](#waiting-until-a-
 the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/window/Window.ts)) on the new window,
 keeps it and checks it (`verifyDisplayed()`).
 Adding a window: one line in `Window` with its exact option text, and its page class in `WINDOW_PAGES`
-(`GenericPage` if it has none yet). The Item window uses `GenericPage`: here `ItemsPage` is the sample
+(`GenericPage` if it has none yet). The <Items> window uses `GenericPage`: here `<Items>Page` is the sample
 app's page.
 
 The steps are in [`windows.steps.ts`](../src/steps/common/windows.steps.ts):
 
 ```gherkin
-When I open the Price Item window
+When I open the <Price> window
 And I open the filter on the Price window
 And I apply the search on the Price window
   | items | Value1 | Value2 |
   | days  | Monday | Friday |
-And I open the Item window
-And I go back to the "Price Item" window
+And I open the <Items> window
+And I go back to the "<Price>" window
 Then the Price window is displayed
 When I open the Unique window
 And I switch to the "Home" window
-And I open the Item window from the Price window
+And I open the <Items> window from the Price window
 ```
 
 `I switch to the "..." window` and `I go back to the "..." window` take the window's text; an unknown text fails
 with the list of known windows. `I apply the search` selects the items (TEST1) and days (TEST2) with
-`PricePage.applySearchs`, closing each list with Escape; empty cells are skipped. `I open the Item window from the
+`PricePage.applySearchs`, closing each list with Escape; empty cells are skipped. `I open the <Items> window from the
 Price window` works from any window: it goes to the Price window first (opening it from the current page's dropdown
-if it is not open yet, else bringing it to the front), checks it, then opens the Item window from its dropdown.
+if it is not open yet, else bringing it to the front), checks it, then opens the <Items> window from its dropdown.
 
 These need the real application, not the sample app. Their features are in `features/windows/` and tagged
 `@windows`: skipped unless `REAL_APP=true` (see [running-tests.md](running-tests.md#real-application-scenarios)).
@@ -351,18 +351,18 @@ whose table is something else overrides it with its own grid locator file, and l
 names. A new page with its own kind of table needs no change to the steps:
 
 ```ts
-export class ItemsPage extends PageComponent {
-  static readonly TABLE_LOCATORS = 'grid.items-table';     // a plain HTML table
+export class <Items>Page extends PageComponent {
+  static readonly TABLE_LOCATORS = 'grid.<items>-table';     // a plain HTML table
   readonly uniqueColumns: readonly string[] = ['Header1'];
 
   agGrid(): AgGrid {
-    return new AgGrid(this.page, ItemsPage.TABLE_LOCATORS);
+    return new AgGrid(this.page, <Items>Page.TABLE_LOCATORS);
   }
 }
 ```
 
 The items page is opened by its URL, not switched to, so its steps make it the current page
-(`await windows.makeCurrent(await pages.items().open())`).
+(`await windows.makeCurrent(await pages.<items>().open())`).
 
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
@@ -373,7 +373,7 @@ A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show eve
 may sit in different parts of the row (pinned and scrolling).
 
 ```ts
-const grid = await pages.items().agGrid().waitUntilLoaded();
+const grid = await pages.<items>().agGrid().waitUntilLoaded();
 const match = { Header1: 'Header1Value', Header2: 'Header2Value' };
 
 await grid.cells('Header1', 'Header1Value');               // the Header1 cells showing "Header1Value"
@@ -414,7 +414,7 @@ one class per part, each for the same grid with its own locator file: `grid.colu
 ([`AgGridRowActions`](../src/library/ui/aggrid/AgGridRowActions.ts)).
 
 ```ts
-const grid = await pages.items().agGrid().waitUntilLoaded();
+const grid = await pages.<items>().agGrid().waitUntilLoaded();
 await grid.columns().verifyVisible(['Header1', 'Header2']);             // fails once, naming every missing column
 await grid.columns().resize('Header1', 20);                             // drags the handle, checks it got wider
 await (await grid.filters().button('Header1')).click();
@@ -594,7 +594,7 @@ A function that finds or reads goes in `AgGrid`; one that clicks, types, drags o
 `AgGridColumns`, `AgGridFilters`, `AgGridSorting` or `AgGridRowActions`, built on `AgGrid`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
 
 The grid steps work on the grid of the **current window**: the one the scenario last opened or switched to. With
-several windows open, write `When I switch to the "Price Item" window` before steps for the Price grid
+several windows open, write `When I switch to the "<Price>" window` before steps for the Price grid
 ([several windows, each with a grid](multiple-grids.md#several-windows-open-each-with-a-grid)).
 
 In a feature ([`ag-grid.steps.ts`](../src/steps/aggrid/ag-grid.steps.ts), which calls `AgGrid` and its parts), a row step ends
@@ -636,9 +636,9 @@ The result is cached for the grid object.
 | File | For |
 |---|---|
 | [`locators/grid.ag-grid.json`](../src/pages/locators/grid.ag-grid.json) | AG Grid's standard markup (the default) |
-| `locators/grid.items-table.json` | the items page's plain `<table>` |
+| `locators/grid.<items>-table.json` | the items page's plain `<table>` |
 
-A page object passes its grid's file by name in its `agGrid()`: `new AgGrid(this.page, 'grid.items-table')`. A new kind of grid needs a
+A page object passes its grid's file by name in its `agGrid()`: `new AgGrid(this.page, 'grid.<items>-table')`. A new kind of grid needs a
 new file with the same keys (`root`, `header`, `headerCell` with `HEADER`, `rowsOrNoRows`, `row`, `cell`, and
 the element types); `loadingOverlay` is optional.
 
@@ -653,7 +653,7 @@ lookup is inside its `root`, so the two grids' rows (both have a `row-index` 0) 
 pick the grid by a column only it has ([multiple-grids.md](multiple-grids.md)).
 
 ```gherkin
-When I open the Price Item window
+When I open the <Price> window
 And I use the grid with column "Header1"
 Then the Price grid is loaded
 When I check the Price grid rows matching
@@ -665,12 +665,12 @@ When I use the only grid
 | Step | Does |
 |---|---|
 | `When I use the grid with column "Header1"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
-| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.agGridIn(price.itemsGrid)` in code) |
+| `When I use the grid in "<items>Grid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.agGridIn(price.<items>Grid)` in code) |
 | `When I use the only grid` | goes back to the window's single grid |
 
 After the step, every grid on that window is the picked one: `price.agGrid()`, the Price grid steps and the
 `PricePage` methods they call (`elementsInCell`, `verifySelectionShown`, ...). The choice belongs to the window
-(other windows keep theirs), is dropped when the window's page is replaced in place (Price Item becoming Unique
+(other windows keep theirs), is dropped when the window's page is replaced in place (<Price> becoming Unique
 Window), and ends with the scenario.
 
 In code:

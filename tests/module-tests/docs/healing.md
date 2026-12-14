@@ -46,7 +46,7 @@ readonly searchInput = this.page.locator('#search-input');       // heals if #se
 readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none: never healed
 ```
 
-- **Key:** `<page class> > <locator code>`: `CustomersPage > locator('#search-input')`. The value of a method is in
+- **Key:** `<page class> > <locator code>`: `<Items>Page > locator('#search-input')`. The value of a method is in
   the code, so `buttons().text('Admin')` and `buttons().text('Log Out')` are two elements, each with its own fingerprint,
   and a heal never returns another option. The key follows the code: change a locator (or the value passed to it)
   and it starts over without a baseline; the next passing run captures it. The old one stays in
@@ -54,7 +54,7 @@ readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none
 - **Chains** (`.filter()`, `.getByRole()`, `.first()`): the whole chain is one element, fingerprinted and healed.
 - **Name in reports:** the locator code, or `.describe('...')` if given (it does not change the key). What
   `the "..." locator was healed to "..."` matches; the key works there too.
-- **"Update" points to** the line the locator is written on: `src/pages/sample/CustomersPage.ts:20`.
+- **"Update" points to** the line the locator is written on: `src/pages/sample/<Items>Page.ts:20`.
 - **The new locator in a heal** is Playwright code to paste there: the first of `getByTestId`, `getByRole` with the
   element's name, `getByLabel`, `getByPlaceholder`, `getByAltText`, `getByTitle`, `getByText` that matches
   **exactly** the healed element on the page, else `locator('<the selector the heal used>')`. The test itself
@@ -146,7 +146,7 @@ it did; the next passing run adds them.
 Empty values are left out of the file, and the scorer ignores them. The search input:
 
 ```json
-"CustomersPage > locator('#search-input')": {
+"<Items>Page > locator('#search-input')": {
   "tag": "input",
   "id": "search-input",
   "name": "q",
@@ -263,7 +263,7 @@ On success the healer:
 
 1. records a heal (scores rounded to 2 decimals),
 2. reuses the new selector for that element for the rest of the scenario,
-3. logs `[HEAL] HEALED locator('#search-input'): 'locator('#search-input')' -> 'getByPlaceholder('Search by name', { exact: true })' (score 0.88, runner-up 0.42) on http://… - update src/pages/sample/CustomersPage.ts:20`,
+3. logs `[HEAL] HEALED locator('#search-input'): 'locator('#search-input')' -> 'getByPlaceholder('Search by name', { exact: true })' (score 0.88, runner-up 0.42) on http://… - update src/pages/sample/<Items>Page.ts:20`,
 4. appends the heal as one JSON line to `reports/healing/heals.jsonl`,
 5. runs the action on the new element, and the step goes on.
 

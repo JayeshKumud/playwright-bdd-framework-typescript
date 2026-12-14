@@ -55,7 +55,7 @@ The name is the part after the level in each line, so you can see which file wro
 | You write | The logger's name |
 |---|---|
 | `Logger.of(__filename)` (the usual way) | the file's name without folder and extension: `PricePage.ts` → `PricePage`, `price.steps.ts` → `price.steps` |
-| `Logger.of(ItemsApi)` | the class's name: `ItemsApi` |
+| `Logger.of(<Items>Api)` | the class's name: `<Items>Api` |
 | `Logger.of('Search')` | a name of your own, for a logger that is not about one file |
 
 `Logger.of(__filename)` names the logger after the file, so it is never mistyped and follows a rename.

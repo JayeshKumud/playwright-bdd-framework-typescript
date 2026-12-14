@@ -5,10 +5,10 @@ instance to every step, and clean up after the scenario. All of them are defined
 [src/core/test.ts](../src/core/test.ts).
 
 ```ts
-When('I search the items page for that item', async ({ pages, data }) => {
+When('I search the <items> page for that <item>', async ({ pages, data }) => {
   //                                                         ^ fixtures this step needs
-  await pages.items().open();
-  await pages.items().search(data.get(Keys.ITEM).name);
+  await pages.<items>().open();
+  await pages.<items>().search(data.get(Keys.<ITEM>).name);
 });
 ```
 
@@ -42,8 +42,8 @@ this `test`, so every step can use these fixtures with full type checking. Steps
   is why an API-only scenario never opens a page: no step asks for `page`.
 - **One instance per scenario.** Every step of the scenario that asks for `data` gets the same `ScenarioState`.
   The next scenario gets a new one. (Worker-scoped fixtures, below, are the exception.)
-- **Dependencies first.** If `itemsApi` needs `context`, `context` is created first.
-- **Torn down in reverse.** A fixture is torn down **before** the fixtures it depends on. `itemsApi` deletes
+- **Dependencies first.** If `<items>Api` needs `context`, `context` is created first.
+- **Torn down in reverse.** A fixture is torn down **before** the fixtures it depends on. `<items>Api` deletes
   its items while `context` (and its session cookies) is still open; `windows` takes its failure screenshot
   before `page` is closed.
 - **Tear-down always runs**, pass or fail, and a failing tear-down is reported as an error of the scenario.
@@ -54,15 +54,18 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 
 | Fixture | Type | Needs | Set-up | Tear-down |
 |---|---|---|---|---|
+| `scenarioLog` | — (automatic: created for every scenario, nobody asks for it) | — | starts collecting the scenario's log lines | logs the first line of the error on failure; attaches the scenario's lines as `log` ([logging.md](logging.md)) |
 | `data` | [`ScenarioState`](../src/core/ScenarioState.ts) | — | new empty store | — (thrown away) |
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
 | `ui` | [`UiState`](../src/pages/window/WindowNavigator.ts) | — | `{ current: undefined }` | — |
-| `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
+| `viewport` | Playwright's `viewport` (overridden) | — | `null` (no fixed size) when `MAXIMIZE=true` in a headed run, else Playwright's | — |
+| `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current`; maximizes the window when `MAXIMIZE=true` in a headed run | Playwright closes it |
 | `windows` | [`WindowNavigator`](../src/pages/window/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/library/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
-| `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.items()`, `pages.price()`) | — |
+| `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.<items>()`, `pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/library/api/ApiLog.ts) | — | a log that attaches each call's request and response to the current step | nothing |
-| `itemsApi` | `ItemsApi` | `context`, `apiLog` | client on `context.request` | deletes every tracked item, newest first; attaches failures |
+| `api` | [`ApiClient`](../src/library/api/ApiClient.ts) | `context`, `apiLog` | client for any REST API on `context.request` ([api.md](api.md)) | runs the deletes it registered, newest first; attaches failures as `clean-up failures` |
+| `<items>Api` | `<Items>Api` | `context`, `apiLog` | client on `context.request` | deletes every tracked item, newest first; attaches failures |
 
 Playwright's own fixtures are available too: `page`, `context`, `browser`, `request`, `browserName`, and
 playwright-bdd's `$testInfo`, `$step`, `$tags` in hooks.
@@ -96,12 +99,12 @@ is overridden so that the first window registers itself in `ui` as soon as anyth
 
 ## The tear-down order of a mixed scenario
 
-For `features/e2e/item_journey.feature` ("An item created through the API appears on the page"):
+For `features/e2e/<item>_journey.feature` ("An item created through the API appears on the page"):
 
 ```
-Given an item named "Ada Lovelace" exists        → sets up context, apiLog, itemsApi, then data
-When I search the items page for that item → sets up ui, page, healer, pages, windows
-Then the results show only that item ...       → (all already there)
+Given an <item> named "Ada Lovelace" exists        → sets up context, apiLog, <items>Api, then data
+When I search the <items> page for that <item> → sets up ui, page, healer, pages, windows
+Then the results show only that <item> ...       → (all already there)
 
 After hooks have run
 
@@ -110,12 +113,12 @@ Tear-down, newest first, and never before the fixtures that depend on it:
   pages                                               (nothing)
   page          → closed
   data          (nothing)
-  itemsApi  → DELETE /items/<id>  (context still open: same session)
+  <items>Api  → DELETE /items/<id>  (context still open: same session)
   apiLog                                              (nothing: each call was attached in its step)
   context       → closed (trace and video saved if failed)
 ```
 
-The exact order between fixtures that do not depend on each other (`data` and `itemsApi` here) follows
+The exact order between fixtures that do not depend on each other (`data` and `<items>Api` here) follows
 the order they were set up in. Only rely on the dependency rule: a fixture's tear-down runs while everything
 it was built from is still open.
 

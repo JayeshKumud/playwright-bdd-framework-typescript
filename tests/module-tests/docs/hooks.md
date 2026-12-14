@@ -16,7 +16,7 @@ The framework has two tools for set-up and clean-up:
 | screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
 | screenshot after each step | `AfterStep` hook in `core/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
 | keep the trace and video of a failure, close the context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
-| delete what the scenario created | `itemsApi` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
+| delete what the scenario created | `<items>Api` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
 | attach API requests and responses | `apiLog`, in the step that makes the call | fixture |
 | show the step's data table in the report | `BeforeStep` hook: the step's data table or doc string | hook |
 
@@ -90,7 +90,7 @@ Before(async ({ $testInfo }) => {
 });
 
 // only scenarios tagged @api (a Cucumber tag expression)
-Before({ tags: '@api and not @smoke' }, async ({ itemsApi }) => {
+Before({ tags: '@api and not @smoke' }, async ({ <items>Api }) => {
   ...
 });
 
@@ -128,7 +128,7 @@ There is no `order = n`. Instead:
 - **`After` hooks run before fixtures are torn down**, so an `After` hook can still use the page, the API client
   and `data`.
 - **Fixture tear-downs run in reverse order of creation**, and never before the fixtures they depend on, so no
-  `order` numbers are needed: `itemsApi` deletes its items before `context` is closed simply because it depends
+  `order` numbers are needed: `<items>Api` deletes its items before `context` is closed simply because it depends
   on `context`.
 
 ## Hook or fixture?

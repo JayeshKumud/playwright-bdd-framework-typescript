@@ -36,7 +36,7 @@ npmjs.com), fix that first: `npm login --registry=<the JFrog URL of the root .np
 **With git:**
 
 ```powershell
-git clone https://github.com/JayeshKumud/playwright-bdd-framework.git $env:TEMP\bdd-framework
+git clone https://github.com/JayeshKumud/playwright-bdd-framework-typescript.git $env:TEMP\bdd-framework
 Copy-Item -Recurse $env:TEMP\bdd-framework\tests\module-tests .\tests\module-tests
 Remove-Item -Recurse -Force $env:TEMP\bdd-framework
 ```

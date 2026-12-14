@@ -48,7 +48,7 @@ sequenceDiagram
     end
     Note over F: scenario done, pass or fail
     F->>R: windows: "failure screenshot" (full page, current window), if failed
-    F->>R: itemsApi / cleanup: "clean-up failures", if any
+    F->>R: <items>Api / cleanup: "clean-up failures", if any
     PW->>R: trace.zip + video, if failed (retain-on-failure)
     R->>R: list · html · allure · extent · summary · healing
     R->>R: PublishReporter, last: Allure Docker Service, JFrog (pipeline only)
@@ -96,7 +96,7 @@ details (levels, placeholders, names, settings, examples) are in [logging.md](lo
 
 ```ts
 import { Logger } from '../core/log';
-const log = Logger.of(__filename);                // in ItemsApi.ts: the logger "ItemsApi"
+const log = Logger.of(__filename);                // in <Items>Api.ts: the logger "<Items>Api"
 
 log.info('Created item {} ({})', item.id, item.name);
 log.warn('Item {} has no email', id);
@@ -125,7 +125,7 @@ the start and result of each scenario with its error (`Scenario`).
 | a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `core/test.ts` |
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
-| `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `itemsApi` tear-downs |
+| `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `<items>Api` tear-downs |
 | trace | failed (`trace: 'retain-on-failure'`) | Playwright |
 | video | failed (`VIDEO=retain-on-failure`, kt-1); none in dev-z (`VIDEO=off` in `env/dev-z.env`: no ffmpeg download needed) | Playwright |
 

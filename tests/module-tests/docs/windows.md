@@ -1,6 +1,6 @@
 # Windows: which function to use
 
-A scenario often has several browser windows (tabs) open: Home, Price Item, Item Window, a report popup. The
+A scenario often has several browser windows (tabs) open: Home, <Price>, <Items> Window, a report popup. The
 `windows` fixture, a [`WindowNavigator`](../src/pages/window/WindowNavigator.ts), knows which one the scenario is
 **on**: the **current window**. Every grid step and `windows.current()` use that window.
 
@@ -19,7 +19,7 @@ Helpers inside the navigator, which you don't call yourself:
 | Function | In one line |
 |---|---|
 | `makeCurrent(page)` | **Make this page object's window current** (used by all the "go to" functions above) |
-| `windowWithTitle(title)` | **Is this title an app window?** `'Price Item'` → `Window.PRICE_ITEM`; `'Report'` → none |
+| `windowWithTitle(title)` | **Is this title an app window?** `'<Price>'` → `Window.<PRICE_WINDOW>`; `'Report'` → none |
 | `findByTitle(tabs, title)` | **Find a tab by title**, or fail with `No open window has the title "..."` |
 | `pageObjectOf(window)` | **Which page object belongs to this window** (a `PricePage`, the home page, or a `GenericPage`) |
 | `findOpened(...)` | **Which window did the action open**: a new tab, an open one reused, or the same tab with a new page |
@@ -40,7 +40,7 @@ Is the window one of the app's (in Window.ts)?
         └── I only want to look at it ──────────────► window('Title')
 ```
 
-In a feature you need none of them: `When I open the Price Item window` and `When I switch to the "Price Item"
+In a feature you need none of them: `When I open the <Price> window` and `When I switch to the "<Price>"
 window` call `switchToWindow`. They are for your own steps and page objects.
 
 ## `current()`: which window am I on
@@ -50,7 +50,7 @@ or switches anything.
 
 ```ts
 windows.current();                        // a HomePage at the start
-await windows.switchToWindow(Window.PRICE_ITEM);
+await windows.switchToWindow(Window.<PRICE_WINDOW>);
 windows.current();                        // now a PricePage
 await windows.current().agGrid().waitUntilLoaded();   // the Price grid
 ```
@@ -66,9 +66,9 @@ What the steps use, for the windows listed in [`Window.ts`](../src/pages/window/
 3. Either way the window becomes current, and you get its page object.
 
 ```ts
-const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // opens Price from Home's dropdown
-await windows.switchToWindow(Window.ITEM_WINDOW);                           // opens it from Price's dropdown
-await windows.switchToWindow(Window.PRICE_ITEM);                            // already open: only switches back
+const price = await windows.switchToWindow<PricePage>(Window.<PRICE_WINDOW>);   // opens Price from Home's dropdown
+await windows.switchToWindow(Window.<ITEMS_WINDOW>);                           // opens it from Price's dropdown
+await windows.switchToWindow(Window.<PRICE_WINDOW>);                            // already open: only switches back
 await windows.switchToWindow(Window.HOME);                                  // back to the first window
 ```
 
@@ -82,7 +82,7 @@ the window that appears, checks its title and makes it current.
 
 ```ts
 await windows.open(() => pages.home().page.getByRole('link', { name: 'Report' }).click(), 'Report');
-await windows.open(() => page.goto(priceUrl), 'Price Item');   // an app window: windows.current() is a PricePage
+await windows.open(() => page.goto(priceUrl), '<Price>');   // an app window: windows.current() is a PricePage
 ```
 
 It finds the window in any of three ways, and logs which:
@@ -102,20 +102,20 @@ For a window that is open but that the navigator did not open: a popup the app o
 
 1. It finds the window with `window(title)` (below).
 2. It gives it the right page object. If the title is an app window, it gets that window's page object (a
-   `PricePage` for `Price Item`); the first tab is Home; anything else is a `GenericPage`.
+   `PricePage` for `<Price>`); the first tab is Home; anything else is a `GenericPage`.
 3. It makes it current.
 
 It **never opens** a window: if none has the title, it fails with `No open window has the title "..."`.
 
 ```ts
 // after a login, the app itself opened Price in a new tab
-await windows.switchTo('Price Item');          // windows.current() is now a PricePage
-await windows.switchToWindow(Window.PRICE_ITEM);   // it is known now: switches, does not open a second one
+await windows.switchTo('<Price>');          // windows.current() is now a PricePage
+await windows.switchToWindow(Window.<PRICE_WINDOW>);   // it is known now: switches, does not open a second one
 ```
 
 `switchTo` and `switchToWindow` compared:
 
-| | `switchToWindow(Window.PRICE_ITEM)` | `switchTo('Price Item')` |
+| | `switchToWindow(Window.<PRICE_WINDOW>)` | `switchTo('<Price>')` |
 |---|---|---|
 | Takes | a name from `Window.ts` | any window title |
 | Window not open | opens it from the dropdown | fails |
@@ -139,7 +139,7 @@ Use it to read or check something in another window. To act there for several st
 ## The helpers, by example
 
 ```ts
-windowWithTitle('Price Item');   // Window.PRICE_ITEM: an app window, so switchTo gives it a PricePage
+windowWithTitle('<Price>');   // Window.<PRICE_WINDOW>: an app window, so switchTo gives it a PricePage
 windowWithTitle('Home');         // undefined: Home is always the scenario's first tab, never found by title
 windowWithTitle('Report');       // undefined: not an app window, so switchTo gives it a GenericPage
 
@@ -152,7 +152,7 @@ await titleOf(closingTab);           // "" instead of an error
 - **A window's name in `Window.ts` is also its title.** `switchToWindow` checks it; `switchTo` and `window` find it.
 - **One window, one page object.** Coming back to a window gives the same page object, so a grid picked there
   (`I use the grid with column ...`) is still picked.
-- **A window replaced in the same tab** (opening Unique Window from Price Item loads it into the Price tab) is a new
+- **A window replaced in the same tab** (opening Unique Window from <Price> loads it into the Price tab) is a new
   page: going back to Price opens it again.
 - **Each scenario has its own windows.** Nothing is shared between scenarios or workers.
 

@@ -39,13 +39,13 @@ tests/module-tests/
 │   ├── api/  ui/  e2e/  windows/
 ├── src/
 │   ├── steps/             ← 2. what each line of a scenario does (TypeScript)
-│   │   ├── api/  ui/  core/
+│   │   ├── common/  aggrid/  api/  data/  fe-module/  modules/  sample/
 │   ├── pages/             ← 3. page objects: how to work with one page of the app
-│   │   ├── Pages.ts       ←    the list of page objects steps can use (pages.items(), ...)
-│   │   └── locators/      ←    the selectors of each page, in JSON
-│   ├── api/               ← 4. API clients (ItemsApi, and ApiClient for any API)
-│   ├── core/keys.ts       ← 5. names of the data steps share (Keys.ITEM, ...)
-│   └── core/test.ts       ←    what steps can ask for (pages, data, itemsApi, api, ...)
+│   │   ├── Pages.ts       ←    the list of page objects steps can use (pages.<items>(), ...)
+│   │   └── locators/      ←    the grid selectors, in JSON (page objects keep their own locators)
+│   ├── api/               ← 4. API clients (<Items>Api, and ApiClient for any API)
+│   ├── core/keys.ts       ← 5. names of the data steps share (Keys.<ITEM>, ...)
+│   └── core/test.ts       ←    what steps can ask for (pages, data, <items>Api, api, ...)
 ├── testdata/requests/     ← 6. JSON request templates
 └── env/                   ← settings per environment (BASE_URL, workers, ...)
 ```
@@ -54,11 +54,11 @@ How one line of a scenario runs:
 
 ```mermaid
 flowchart LR
-    F["Feature line<br/>When I search the items page for that item"] --> S["Step definition<br/>src/steps/sample/items.steps.ts"]
+    F["Feature line<br/>When I search the <items> page for that <item>"] --> S["Step definition<br/>src/steps/sample/<items>.steps.ts"]
     S --> D["data<br/>(what earlier steps stored)"]
-    S --> P["Page object<br/>pages.items().search(name)"]
+    S --> P["Page object<br/>pages.<items>().search(name)"]
     P --> L["Locators<br/>in the page object"]
-    S --> A["API client<br/>itemsApi / api"]
+    S --> A["API client<br/><items>Api / api"]
 ```
 
 **The rule that keeps tests easy to change:** a feature never contains selectors or URLs, a step never contains
@@ -100,23 +100,23 @@ order and side by side. The framework helps with both (unique names, automatic c
 A feature file is a list of scenarios about one area, in business language:
 
 ```gherkin
-@ui @Parallel @ItemSuite
-Feature: Items page
+@ui @Parallel @<Items>Suite
+Feature: <Items> page
   Users can find items by name, page through results and add new items.
 
   @smoke
-  Scenario: An inactive item is shown with its status
-    Given an item named "Grace Hopper" exists
-    When I change the item status to "inactive"
-    And I search the items page for that item
-    Then the results show only that item with status "inactive"
+  Scenario: An inactive <item> is shown with its status
+    Given an <item> named "Grace Hopper" exists
+    When I change the <item> status to "inactive"
+    And I search the <items> page for that <item>
+    Then the results show only that <item> with status "inactive"
 ```
 
 - **Given** sets up the starting point, **When** does the action, **Then** checks the result. `And` continues the
   one before it.
-- Write what the user does, not how: `I search the items page for that item`, not
+- Write what the user does, not how: `I search the <items> page for that <item>`, not
   `I type into #search-input and click #search-button`.
-- Refer to data created earlier as **"that item"**: the step finds it in the scenario's data (§9). Don't write
+- Refer to data created earlier as **"that <item>"**: the step finds it in the scenario's data (§9). Don't write
   ids or emails in the feature.
 - One behaviour per scenario. Five to ten lines is normal; thirty means it tests too much.
 - Put the file in the folder of its area: `ui/` (only the page), `api/` (only the API), `e2e/` (GUI and API
@@ -143,24 +143,24 @@ Common steps you will use all the time:
 
 | Need | Step |
 |---|---|
-| an item to work with | `Given an item named "Ada Lovelace" exists` |
-| several | `Given these items exist:` + a table |
-| an API check | `Then the API responds with status 200`, `Then the item can be found by id with status "active"` |
-| the items page | `When I search the items page for that item`, `Then the results show only that item with status "active"` |
+| an item to work with | `Given an <item> named "Ada Lovelace" exists` |
+| several | `Given these <items> exist:` + a table |
+| an API check | `Then the API responds with status 200`, `Then the <item> can be found by id with status "active"` |
+| the items page | `When I search the <items> page for that <item>`, `Then the results show only that <item> with status "active"` |
 | a grid | `Then the grid column "Name" contains "Ada Lovelace"`, `When I check the grid rows matching` + table ([page-objects.md](page-objects.md#grids-gridlibrary)) |
-| any REST call | `When I send GET to "/items/${itemId}"`, `Then the response field "status" is "active"` ([api.md](api.md#any-api-with-no-code-the-api-fixture-and-the-generic-steps)) |
-| a JSON request | `Given I load the "create-item" request template` ([request-templates.md](request-templates.md)) |
+| any REST call | `When I send GET to "/<items>/${<item>Id}"`, `Then the response field "status" is "active"` ([api.md](api.md#any-api-with-no-code-the-api-fixture-and-the-generic-steps)) |
+| a JSON request | `Given I load the "create-<item>" request template` ([request-templates.md](request-templates.md)) |
 
 ### Exercise: a scenario with existing steps only
 
-Add this scenario to `features/ui/items_page.feature`, then run it:
+Add this scenario to `features/ui/<items>_page.feature`, then run it:
 
 ```gherkin
-  Scenario: An inactive item is shown with its status
-    Given an item named "Grace Hopper" exists
-    When I change the item status to "inactive"
-    And I search the items page for that item
-    Then the results show only that item with status "inactive"
+  Scenario: An inactive <item> is shown with its status
+    Given an <item> named "Grace Hopper" exists
+    When I change the <item> status to "inactive"
+    And I search the <items> page for that <item>
+    Then the results show only that <item> with status "inactive"
 ```
 
 ```bash
@@ -173,26 +173,26 @@ useful).
 
 ## 7. Write a step
 
-When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/sample/items.steps.ts` for
+When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/sample/<items>.steps.ts` for
 the items page, and so on). A step is a function:
 
 ```ts
 import { Keys } from '../../core/keys';
 import { expect, Then, When } from '../../core/test';   // always from core/test, never from playwright-bdd
 
-When('I search the items page for that item', async ({ pages, data }) => {
-  await pages.items().open();
-  await pages.items().search(data.get(Keys.ITEM).name);
+When('I search the <items> page for that <item>', async ({ pages, data }) => {
+  await pages.<items>().open();
+  await pages.<items>().search(data.get(Keys.<ITEM>).name);
 });
 
-Then('the page says no items were found', async ({ pages }) => {
-  await expect(pages.items().noResultsMessage()).toHaveText('No items found.');
+Then('the page says no <items> were found', async ({ pages }) => {
+  await expect(pages.<items>().noResultsMessage()).toHaveText('No items found.');
 });
 ```
 
 - **The text** is a Cucumber expression: `{string}` matches `"..."`, `{int}` a number, `{word}` one word,
   `item(s)` makes the `s` optional. The values come as the next parameters: `async ({ pages }, name: string) =>`.
-- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `itemsApi`, `api`, `windows`,
+- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `<items>Api`, `api`, `windows`,
   `cleanup`. Ask only for what you use: an API step that doesn't ask for `pages` never opens a browser. The full list
   is in `src/core/test.ts` and [fixtures.md](fixtures.md).
 - **A table** in the feature arrives as the last parameter, `table: DataTable` (`table.raw()`, `table.hashes()`).
@@ -280,13 +280,13 @@ Three rules, and the framework has a tool for each:
 |---|---|
 | **Make every name unique**, so parallel scenarios and other people's runs never clash | in steps: `scenarioName(data, 'Ada Lovelace')` → `"Ada Lovelace 3f9c2a1b"`; in templates: `"Ada Lovelace {unique}"`; emails: `uniqueEmail()` |
 | **Pass data between steps through `data`**, never through variables in the step file | `data.put(Keys.ORDER, order)` in one step, `data.get(Keys.ORDER)` in the next |
-| **Delete what you created** | typed clients: `itemsApi.create(...)` deletes it after the scenario; generic: `"/orders/${orderId}" is deleted after the scenario` |
+| **Delete what you created** | typed clients: `<items>Api.create(...)` deletes it after the scenario; generic: `"/orders/${orderId}" is deleted after the scenario` |
 
 **A new kind of data** gets a key in `src/core/keys.ts`, so it is typed and named once:
 
 ```ts
 /** The order the scenario works with ("that order"). */
-ORDER: DataKey.of<Order>('order'),
+ORDER: DataKey.ofOrder('order'),
 ```
 
 Then `data.get(Keys.ORDER)` is an `Order` everywhere, and a step that runs before the order exists fails with
@@ -329,7 +329,7 @@ Feature: Orders API
 **A typed client** when many steps call the API (it gives names and types, and the steps read better):
 
 1. The model, `src/api/model/Order.ts`: the shape of the JSON, as a TypeScript type (no constructor, no getters:
-   read `order.item` directly). See `model/Item.ts`:
+   read `order.item` directly). See `model/<Item>.ts`:
 
    ```ts
    export type Order = { id: number; item: string; quantity: number };
@@ -338,11 +338,11 @@ Feature: Orders API
    A field with a fixed set of values gets its own type, so the editor suggests them and a typo is caught:
    `status: 'new' | 'shipped'`.
 
-2. The client, `src/api/OrdersApi.ts`, the same shape as `ItemsApi`:
+2. The client, `src/api/OrdersApi.ts`, the same shape as `<Items>Api`:
 
    ```ts
    import { APIRequestContext, expect } from '@playwright/test';
-   import { ApiLog } from './ApiLog';
+   import { ApiLog } from '../library/api/ApiLog';
    import { Order } from './model/Order';
 
    export class OrdersApi {
@@ -351,7 +351,7 @@ Feature: Orders API
 
      constructor(private readonly request: APIRequestContext, private readonly log: ApiLog) {}
 
-     async create(input: Omit<Order, 'id'>): Promise<Order> {
+     async create(input: Omit<Order, 'id'>): PromiseOrder {
        const response = await this.log.call('POST', OrdersApi.PATH, { body: input }, () =>
          this.request.post(OrdersApi.PATH, { data: input }),
        );
@@ -373,7 +373,7 @@ Feature: Orders API
    }
    ```
 
-3. A fixture in `src/core/test.ts`: its type in `TestFixtures`, and the function next to `itemsApi`:
+3. A fixture in `src/core/test.ts`: its type in `TestFixtures`, and the function next to `<items>Api`:
 
    ```ts
    /** The orders API, on the scenario's browser context. */
@@ -430,7 +430,7 @@ Tags go on the line above `Feature:` (they then apply to every scenario) or abov
 | `@Parallel` | the scenarios make their own data: they can run side by side (**most features**) |
 | `@Sequential:<group>` | scenarios that clash only with each other (same user, same record): one at a time within the group, beside everything else |
 | `@Sequential` | must run alone, after everything else (rare: a reset of shared data) |
-| `@ItemSuite`, `@PriceSuite` | the pipeline suite it belongs to |
+| `@<Items>Suite`, `@PriceSuite` | the pipeline suite it belongs to |
 | `@windows`, `@klm`, `@gsn` | needs the real application / KLM / GSN; skipped elsewhere |
 | `@PRGBATR-1234` | the Jira test case, shown in the reports' test id |
 

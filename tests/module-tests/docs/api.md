@@ -1,7 +1,7 @@
 # API clients
 
 API calls are made by **API client classes**, one per service, such as
-`ItemsApi`. Steps get the client as a fixture (`itemsApi`). It calls the
+`<Items>Api`. Steps get the client as a fixture (`<items>Api`). It calls the
 service through **the scenario's browser context** (`context.request`), so API steps and GUI steps of a scenario
 share cookies and session: log in through the GUI and call the API as that user, or the other way round.
 
@@ -9,33 +9,33 @@ share cookies and session: log in through the GUI and call the API as that user,
 
 | Piece | Where | What it does |
 |---|---|---|
-| `ItemsApi` | `src/api/ItemsApi.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
-| `Item`, `ItemInput`, `ItemStatus` | `src/api/model/Item.ts` | The response body and the request body, as TypeScript types; `itemStatus(text)` turns a status from a feature into an `ItemStatus` and fails on a typo |
+| `<Items>Api` | `src/api/<Items>Api.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
+| `<Item>`, `<Item>Input`, `<Item>Status` | `src/api/model/<Item>.ts` | The response body and the request body, as TypeScript types; `<item>Status(text)` turns a status from a feature into an `<Item>Status` and fails on a typo |
 | `ApiLog` | `src/library/api/ApiLog.ts` | Sends a call (`call(...)`) and records it: the request and the response are attached to the step that made it, in Allure and Extent, with secret headers masked ([reporting.md](reporting.md#per-scenario-what-gets-attached)) |
-| `itemsApi` fixture | `src/core/test.ts` | Creates the client on `context.request`; deletes tracked items after the scenario |
-| Steps | `src/steps/api/items.steps.ts` | Call the client and store results in `data` |
+| `<items>Api` fixture | `src/core/test.ts` | Creates the client on `context.request`; deletes tracked items after the scenario |
+| Steps | `src/steps/api/<items>.steps.ts` | Call the client and store results in `data` |
 | Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/items` are relative to it. A backend module: `${getUrl('BE_MODULE01')}/orders`, or `${url:BE_MODULE01}/orders` in a feature |
 
 ## The client
 
 ```ts
-export class ItemsApi {
+export class <Items>Api {
   static readonly PATH = '/items';
   private readonly tracked = new Set<number>();
 
   constructor(private readonly request: APIRequestContext, private readonly log: ApiLog) {}
 
   /** Checks the status, returns the typed body, and has the item deleted after the scenario. */
-  async create(input: ItemInput): Promise<Item> {
+  async create(input: <Item>Input): Promise<Item> {
     const item = await this.ok<Item>(await this.createResponse(input), 201);
     this.track(item.id);
     return item;
   }
 
   /** The raw response, for steps that check status codes (201, 422, ...). */
-  async createResponse(input: ItemInput): Promise<APIResponse> {
-    return this.log.call('POST', ItemsApi.PATH, { body: input }, () =>
-      this.request.post(ItemsApi.PATH, { data: input }),
+  async createResponse(input: <Item>Input): Promise<APIResponse> {
+    return this.log.call('POST', <Items>Api.PATH, { body: input }, () =>
+      this.request.post(<Items>Api.PATH, { data: input }),
     );
   }
 
@@ -62,25 +62,25 @@ it, in passed and failed scenarios (secret headers shown as `***`, bodies cut at
 
 | Key | Written by | Read by |
 |---|---|---|
-| `Keys.ITEM` | API steps (created or updated item), GUI step "I add an item ... through the form" | API checks by id, GUI search and grid checks |
+| `Keys.<ITEM>` | API steps (created or updated item), GUI step "I add an item ... through the form" | API checks by id, GUI search and grid checks |
 | `Keys.RESPONSE` | API steps that check a status | `Then the API responds with status {int}` and the response checks |
 
 ```gherkin
-Given an item named "Ada Lovelace" exists                       # API: stores the item
-When I search the items page for that item                 # GUI: searches for its name
-Then the results show only that item with status "active"      # GUI: grid row compared with it
+Given an <item> named "Ada Lovelace" exists                       # API: stores the <item>
+When I search the <items> page for that <item>                 # GUI: searches for its name
+Then the results show only that <item> with status "active"      # GUI: grid row compared with it
 ```
 
-See `features/e2e/item_journey.feature` and [keys.md](keys.md).
+See `features/e2e/<item>_journey.feature` and [keys.md](keys.md).
 
 ## Clean-up
 
 Whatever a scenario creates is deleted after it, pass or fail:
 
-- `itemsApi.create(...)` tracks the new id itself.
-- An item created another way (the GUI form, a message) is tracked with `itemsApi.track(id)`. The form
+- `<items>Api.create(...)` tracks the new id itself.
+- An item created another way (the GUI form, a message) is tracked with `<items>Api.track(id)`. The form
   step looks the item up by its unique name to get the id.
-- After the scenario, the `itemsApi` fixture deletes the tracked items, newest first, **before** the
+- After the scenario, the `<items>Api` fixture deletes the tracked items, newest first, **before** the
   browser context closes, so the deletes still have the scenario's session.
 - `deleteIfExists` accepts 204 and 404: a scenario that deleted the item itself is fine.
 - A failing delete doesn't hide the scenario's result. It is attached to the report as `clean-up failures`.
@@ -93,11 +93,11 @@ cleanup.add(`delete order ${id}`, () => ordersApi.delete(id));
 
 ## Adding an endpoint
 
-A new endpoint of the items service is a new method on `ItemsApi`, in the same style:
+A new endpoint of the items service is a new method on `<Items>Api`, in the same style:
 
 ```ts
 async search(name: string): Promise<Item[]> {
-  const path = `${ItemsApi.PATH}/search`;
+  const path = `${<Items>Api.PATH}/search`;
   return this.ok(await this.log.call('GET', path, {}, () => this.request.get(path, { params: { name } })), 200);
 }
 ```
@@ -164,7 +164,7 @@ own `request.newContext({ baseURL })`. Note that a new request context does **no
 
 ## Things to know
 
-- **API-only scenarios don't open a page.** `itemsApi` needs `context`, so a browser context is created,
+- **API-only scenarios don't open a page.** `<items>Api` needs `context`, so a browser context is created,
   but no page is opened and nothing is rendered.
 - **Routing doesn't affect API calls.** `page.route(...)` only intercepts the browser's traffic;
   `context.request` calls always go to the real backend.

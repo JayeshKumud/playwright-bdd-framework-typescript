@@ -165,14 +165,14 @@ Add it to `env` in `env.ts` with `text(...)`, `int(...)` or `bool(...)` and a de
 
 Tag a feature `@Parallel` or `@Sequential`; untagged features use `EXECUTION_MODE` (`sequential` by default).
 `@Parallel` scenarios run side by side on up to `WORKERS` worker processes; `@Sequential` ones run alone, one after
-the other, after the parallel ones. For pipelines, `SUITES=@ItemSuite,@PriceSuite` runs those suites at the same
+the other, after the parallel ones. For pipelines, `SUITES=@<Items>Suite,@PriceSuite` runs those suites at the same
 time instead. All of it is in [execution-modes.md](execution-modes.md). A worker runs one scenario at a time.
 
 | Need | Do |
 |---|---|
 | a feature side by side, or alone | tag it `@Parallel` / `@Sequential` |
 | untagged features side by side | `EXECUTION_MODE=parallel` |
-| suites at the same time (pipeline) | `SUITES=@ItemSuite,@PriceSuite`, `SUITE_WORKERS=1` |
+| suites at the same time (pipeline) | `SUITES=@<Items>Suite,@PriceSuite`, `SUITE_WORKERS=1` |
 | more or fewer at once | `WORKERS=8`, or `--workers=8` |
 | everything one by one | `--workers=1` (`npm run bdd:test:headed` does this) |
 | the scenarios of one feature one after the other, in order | tag the feature `@mode:serial` |
@@ -199,7 +199,7 @@ generated (`bddgen`), so only they run:
 ```bash
 TAGS="@api and not @smoke" npm run bdd:test                      # bash
 $env:TAGS='@api and not @smoke'; npm run bdd:test                # PowerShell
-TAGS="(@ui or @api) and @ItemSuite" npm run bdd:test
+TAGS="(@ui or @api) and @<Items>Suite" npm run bdd:test
 ```
 
 `and`, `or`, `not` and brackets work. `TAGS` can also go in `env/<env>.env` (for example a pipeline env file);
