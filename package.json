@@ -1,5 +1,5 @@
 {
-  "name": "playwright-bdd-framework",
+  "name": "playwright-bdd-typescript-framework",
   "version": "1.0.0",
   "private": true,
   "description": "Application repository root: its package.json also holds the BDD test framework (tests/module-tests), whose scripts start with bdd:",
