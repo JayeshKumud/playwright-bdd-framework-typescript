@@ -4,7 +4,7 @@ export interface HealEvent {
     key: string;
     /** Readable name. */
     description: string;
-    /** What to update: a locator file, or a page object's line. */
+    /** What to update: the page object's line. */
     file: string;
     /** The locator that failed. */
     oldSelector: string;
@@ -20,8 +20,6 @@ export interface HealEvent {
     at: string;
     /** The scenario. */
     scenario?: string;
-    /** true for a page object's locator: the selectors are Playwright code. */
-    code?: true;
 }
 
 /** One line for logs and reports. */

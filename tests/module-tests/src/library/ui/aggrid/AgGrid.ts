@@ -65,7 +65,7 @@ export class AgGrid {
      */
     constructor(page: Page, locators: string | LocatorFile = AG_GRID_LOCATORS, pick: GridPick = chosenGrid(page)) {
         // never healed: rows and cells may rightly be missing
-        this.el = new PageElements(page, locators, { heal: false, name: 'grid' });
+        this.el = new PageElements(page, locators, { name: 'grid' });
         const all = this.el.get('root');
         if (pick === undefined) {
             this.gridRoot = all;

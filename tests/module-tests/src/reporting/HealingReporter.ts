@@ -24,7 +24,6 @@ interface ScenarioHeal extends HealEvent {
 interface Fix {
     file: string;
     key: string;
-    name: string;
     description: string;
     oldSelector: string;
     newSelector: string;
@@ -33,8 +32,6 @@ interface Fix {
     heals: number;
     scenarios: string[];
     expected: boolean;
-    /** A page object locator: `file` is its line; the selectors are code. */
-    code?: true;
 }
 
 /**
@@ -140,7 +137,7 @@ export default class HealingReporter implements Reporter {
             );
             for (const f of unexpected)
                 console.log(
-                    `[HEAL]   update ${f.file}: "${f.name}" '${f.oldSelector}' -> '${f.newSelector}' (score ${f.score.toFixed(2)})`,
+                    `[HEAL]   update ${f.file}: "${f.description}" '${f.oldSelector}' -> '${f.newSelector}' (score ${f.score.toFixed(2)})`,
                 );
         }
         if (baseline.changes.added.length || baseline.changes.updated.length) {
@@ -198,9 +195,6 @@ function toFixes(all: ScenarioHeal[]): Fix[] {
             fix = {
                 file: h.file,
                 key: h.key,
-                // a locator file entry is named in its key; a page object locator is not
-                name: h.code ? h.description : (h.key.split('.')[1] ?? h.key),
-                ...(h.code ? { code: true as const } : {}),
                 description: h.description,
                 oldSelector: h.oldSelector,
                 newSelector: h.newSelector,
@@ -249,7 +243,7 @@ function page(report: Report, changes: BaselineChanges): string {
             .map(
                 (f) => `<tr>
   <td><code>${html(f.file)}</code></td>
-  <td><b>${html(f.name)}</b><div class="muted">${html(f.description)}</div></td>
+  <td><b>${html(f.description)}</b><div class="muted">${html(f.key)}</div></td>
   <td><code class="old">${html(f.oldSelector)}</code></td>
   <td><code class="new">${html(f.newSelector)}</code></td>
   <td>${scoreBar(f.score, f.runnerUp)}</td>
@@ -264,20 +258,14 @@ function page(report: Report, changes: BaselineChanges): string {
     const snippets = [...new Set(toFix.map((f) => f.file))]
         .map((file) => {
             const fixes = toFix.filter((f) => f.file === file);
-            // a page object's line gets the new locator code; a locator file its new entry
-            const lines = fixes.map((f) =>
-                f.code
-                    ? `this.page.${f.newSelector}`
-                    : `  "${f.name}": { "selector": "${f.newSelector.replace(/"/g, '\\"')}", ... },`,
-            );
-            const where = fixes[0].code ? file : `src/pages/${file}`;
-            return `<div class="snippet"><div class="muted">${html(where)}</div><pre>${html(lines.join('\n'))}</pre></div>`;
+            const lines = fixes.map((f) => `this.page.${f.newSelector}`);
+            return `<div class="snippet"><div class="muted">${html(file)}</div><pre>${html(lines.join('\n'))}</pre></div>`;
         })
         .join('');
 
     const fixTable = (
         fixes: Fix[],
-    ) => `<table><thead><tr><th>Locator file or line</th><th>Element</th><th>Locator now</th><th>Locator that worked</th><th>Score vs runner-up</th><th class="num">Heals</th><th>Scenarios</th></tr></thead>
+    ) => `<table><thead><tr><th>Page object line</th><th>Element</th><th>Locator now</th><th>Locator that worked</th><th>Score vs runner-up</th><th class="num">Heals</th><th>Scenarios</th></tr></thead>
 <tbody>${fixRows(fixes)}</tbody></table>`;
 
     const healRows = report.heals

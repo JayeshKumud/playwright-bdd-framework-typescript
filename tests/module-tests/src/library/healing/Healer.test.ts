@@ -1,25 +1,28 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { expect, Page, test } from '@playwright/test';
-import { LocatorFile, PageElements } from '../ui/locators/PageElements';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { FingerprintStore } from './FingerprintStore';
 import { HealingSettings, Healer } from './Healer';
+import { healingPage } from './HealingPage';
 
 /** The healer on real pages: capture, heal, and every way it refuses. */
-
-const LOCATORS: LocatorFile = {
-    searchInput: { selector: '#search-input', description: 'search input' },
-    searchButton: { selector: '#search-button', description: 'search button' },
-    addButton: { selector: '#add-customer-button', description: 'add customer button' },
-    noResults: { selector: '#no-results', description: 'no results message', heal: false },
-    option: { selector: "li:text-is('OPTION')", description: 'option OPTION' },
-};
 
 const FORM = `
   <form><input type="text" name="q" id="search-input" placeholder="Search by name"><button type="submit" id="search-button">Search</button></form>
   <form><input type="text" name="name" id="new-customer-name" placeholder="Name"><button type="submit" id="add-customer-button">Add Customer</button></form>`;
 
 const renamed = (from: string, to: string) => FORM.replace(`id="${from}"`, `id="${to}"`);
+
+const SEARCH_KEY = "TestPage > locator('#search-input')";
+
+/** The page's elements, as a page object writes them on its self-healing page. */
+function elements(page: Page): { searchInput: () => Locator; addButton: () => Locator } {
+    const p = healingPage(page, 'TestPage');
+    return {
+        searchInput: () => p.locator('#search-input').describe('search input'),
+        addButton: () => p.locator('#add-customer-button').describe('add customer button'),
+    };
+}
 
 function setUp(page: Page, settings: Partial<HealingSettings> = {}, store = FingerprintStore.inMemory()) {
     const reportDir = test.info().outputPath('healing');
@@ -32,15 +35,15 @@ function setUp(page: Page, settings: Partial<HealingSettings> = {}, store = Fing
         ...settings,
     });
     healer.attachTo(page.context());
-    return { healer, store, reportDir, el: new PageElements(page, LOCATORS, { name: 'test' }) };
+    return { healer, store, reportDir, el: elements(page) };
 }
 
 test.describe('Healer', () => {
     test('captures the fingerprint while the selector works, and heals a renamed id with it', async ({ page }) => {
         const { healer, store, reportDir, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').fill('Ada');
-        expect(store.get('test.searchInput')).toEqual({
+        await el.searchInput().fill('Ada');
+        expect(store.get(SEARCH_KEY)).toEqual({
             tag: 'input',
             id: 'search-input',
             name: 'q',
@@ -53,52 +56,55 @@ test.describe('Healer', () => {
         expect(healer.events()).toEqual([]);
 
         await page.setContent(renamed('search-input', 'customer-search'));
-        await el.get('searchInput').fill('Grace');
+        await el.searchInput().fill('Grace');
         await expect(page.locator('#customer-search')).toHaveValue('Grace');
 
         const [heal, ...more] = healer.events();
         expect(more).toEqual([]);
         expect(heal).toMatchObject({
-            key: 'test.searchInput',
+            key: SEARCH_KEY,
             description: 'search input',
-            file: 'locators/test.json',
-            oldSelector: '#search-input',
-            newSelector: '#customer-search',
+            oldSelector: "locator('#search-input')",
+            newSelector: "getByPlaceholder('Search by name', { exact: true })",
             score: 0.88,
             runnerUp: 0.42,
         });
+        expect(heal.file).toMatch(/^src\/library\/healing\/Healer\.test\.ts:\d+$/);
         // heals never change the baseline
-        expect(store.get('test.searchInput')?.id).toBe('search-input');
+        expect(store.get(SEARCH_KEY)?.id).toBe('search-input');
         // one JSON line per heal
         const lines = fs.readFileSync(path.join(reportDir, 'heals.jsonl'), 'utf8').trim().split('\n');
-        expect(lines.map((l) => JSON.parse(l).newSelector)).toEqual(['#customer-search']);
+        expect(lines.map((l) => JSON.parse(l).newSelector)).toEqual([heal.newSelector]);
     });
 
     test('a healed selector is reused for the rest of the scenario, and assertions heal too', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await expect(el.get('addButton')).toHaveText('Add Customer');
+        await expect(el.addButton()).toHaveText('Add Customer');
         await page.setContent(renamed('add-customer-button', 'create-customer'));
-        await expect(el.get('addButton')).toBeVisible();
-        await expect(el.get('addButton')).toHaveText('Add Customer');
-        await el.get('addButton').click();
-        expect(healer.events().map((h) => h.newSelector)).toEqual(['#create-customer']);
+        await expect(el.addButton()).toBeVisible();
+        await expect(el.addButton()).toHaveText('Add Customer');
+        await el.addButton().click();
+        expect(healer.events().map((h) => h.newSelector)).toEqual([
+            "getByRole('button', { name: 'Add Customer', exact: true })",
+        ]);
         expect(healer.lookups().at(-1)?.outcome).toContain('healed earlier in this scenario');
     });
 
-    test('chained locators heal their element first', async ({ page }) => {
+    test('chained locators are one element: the chain heals as a whole', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').first().fill('x');
+        await el.searchInput().first().fill('x');
         await page.setContent(renamed('search-input', 'customer-search'));
-        await el.get('searchInput').first().fill('y');
+        await el.searchInput().first().fill('y');
+        await expect(page.locator('#customer-search')).toHaveValue('y');
         expect(healer.events()).toHaveLength(1);
     });
 
     test('without a baseline nothing heals and the step fails with the normal error', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(renamed('search-input', 'customer-search'));
-        await expect(el.get('searchInput').fill('x', { timeout: 500 })).rejects.toThrow(/#search-input/);
+        await expect(el.searchInput().fill('x', { timeout: 500 })).rejects.toThrow(/#search-input/);
         expect(healer.events()).toEqual([]);
         expect(healer.lookups().at(-1)?.outcome).toContain('no baseline fingerprint');
     });
@@ -106,12 +112,12 @@ test.describe('Healer', () => {
     test('two look-alikes are too similar to choose safely', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').fill('x');
+        await el.searchInput().fill('x');
         await page.setContent(
             FORM.replace('id="search-input"', 'id="find-a"') +
                 '<input type="text" name="q" id="find-b" placeholder="Search by name">',
         );
-        await expect(el.get('searchInput').fill('x', { timeout: 500 })).rejects.toThrow();
+        await expect(el.searchInput().fill('x', { timeout: 500 })).rejects.toThrow();
         expect(healer.events()).toEqual([]);
         expect(healer.lookups().at(-1)?.outcome).toContain('too similar');
     });
@@ -119,9 +125,9 @@ test.describe('Healer', () => {
     test('a poor match is below the minimum score', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').fill('x');
+        await el.searchInput().fill('x');
         await page.setContent('<textarea id="notes"></textarea><p>nothing like it</p>');
-        await expect(el.get('searchInput').fill('x', { timeout: 500 })).rejects.toThrow();
+        await expect(el.searchInput().fill('x', { timeout: 500 })).rejects.toThrow();
         expect(healer.events()).toEqual([]);
         expect(healer.lookups().at(-1)?.outcome).toContain('below the minimum');
     });
@@ -129,47 +135,30 @@ test.describe('Healer', () => {
     test('counts, "not" and "hidden" checks never start a heal', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').fill('x');
+        await el.searchInput().fill('x');
         await page.setContent(renamed('search-input', 'customer-search'));
-        expect(await el.get('searchInput').count()).toBe(0);
-        expect(await el.get('searchInput').isVisible()).toBe(false);
-        await expect(el.get('searchInput')).toBeHidden();
-        await expect(el.get('searchInput')).not.toBeVisible();
-        await expect(el.get('searchInput')).toHaveCount(0);
+        expect(await el.searchInput().count()).toBe(0);
+        expect(await el.searchInput().isVisible()).toBe(false);
+        await expect(el.searchInput()).toBeHidden();
+        await expect(el.searchInput()).not.toBeVisible();
+        await expect(el.searchInput()).toHaveCount(0);
         expect(healer.events()).toEqual([]);
-    });
-
-    test('elements marked "heal": false are plain locators', async ({ page }) => {
-        const { healer, store, el } = setUp(page);
-        await page.setContent('<p id="no-results">No customers found.</p>');
-        await expect(el.get('noResults')).toBeVisible();
-        expect(store.get('test.noResults')).toBeUndefined();
-        expect(healer.lookups().at(-1)?.outcome).toContain('"heal": false');
     });
 
     test('HEALING_ENABLED=false makes every element a plain locator', async ({ page }) => {
         const { healer, store, el } = setUp(page, { enabled: false });
         await page.setContent(FORM);
-        await el.get('searchInput').fill('x');
+        await el.searchInput().fill('x');
         expect(store.keys()).toEqual([]);
         expect(healer.events()).toEqual([]);
-    });
-
-    test('each placeholder value has its own key and fingerprint', async ({ page }) => {
-        const { store, el } = setUp(page);
-        await page.setContent('<ul><li>Price Booking</li><li>Unique</li></ul>');
-        await el.get('option', { OPTION: 'Price Booking' }).click();
-        await el.get('option', { OPTION: 'Unique' }).click();
-        expect(store.keys()).toEqual(['test.option.Price Booking', 'test.option.Unique']);
-        expect(el.definition('option', { OPTION: 'Unique' }).description).toBe('option Unique');
     });
 
     test('a failed step can show what it looked for', async ({ page }) => {
         const { healer, el } = setUp(page);
         await page.setContent(FORM);
-        await el.get('searchInput').fill('x');
+        await el.searchInput().fill('x');
         const text = await healer.describeLookups();
-        expect(text).toContain('test.searchInput (search input)');
+        expect(text).toContain(`${SEARCH_KEY} (search input)`);
         expect(text).toContain('1 element matches on about:blank');
     });
 });

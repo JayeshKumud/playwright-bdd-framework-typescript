@@ -84,7 +84,6 @@ test.describe('Locators written in page objects', () => {
             file: lineOf('readonly searchButton'),
             oldSelector: "getByRole('button', { name: 'Search' })",
             newSelector: "getByRole('button', { name: 'Find', exact: true })",
-            code: true,
         });
         // the heal is reused, and assertions heal too
         await expect(search.searchButton).toHaveText('Find');

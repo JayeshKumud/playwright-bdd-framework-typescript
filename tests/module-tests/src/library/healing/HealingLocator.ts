@@ -1,9 +1,6 @@
 import type { Locator } from '@playwright/test';
 import type { ElementDefinition, LookupMode } from './Healer';
 
-/** Finds the element now: the original or a healed locator. */
-export type Resolve = (mode: LookupMode) => Promise<Locator>;
-
 /** Methods that return another locator. */
 const CHAINED = new Set([
     'locator',
@@ -110,38 +107,6 @@ function modeOf(method: string, args: unknown[]): LookupMode {
     return 'heal';
 }
 
-/**
- * A self-healing Locator for a locator file entry. Browser calls resolve the element first; chained calls heal the
- * entry, then apply the chain.
- *
- * @param original - the entry's locator
- * @param resolve - finds the element now
- */
-export function healingLocator(original: Locator, resolve: Resolve): Locator {
-    return new Proxy(original, {
-        get(target, property) {
-            if (typeof property === 'string' && CHAINED.has(property)) {
-                return (...args: unknown[]) => {
-                    const call = (locator: Locator) =>
-                        (locator as unknown as Record<string, (...a: unknown[]) => Locator>)[property](...args);
-                    return healingLocator(call(target), async (mode) => call(await resolve(mode)));
-                };
-            }
-            if (typeof property === 'string' && ASYNC.has(property)) {
-                return async (...args: unknown[]) => {
-                    const locator = (await resolve(modeOf(property, args))) as unknown as Record<
-                        string,
-                        (...a: unknown[]) => unknown
-                    >;
-                    return locator[property](...args);
-                };
-            }
-            const value = Reflect.get(target, property, target);
-            return typeof value === 'function' ? value.bind(target) : value;
-        },
-    });
-}
-
 /** Where a page object's locator comes from. */
 export interface CodeOrigin {
     /** The page object class: the key's first part. */
@@ -204,7 +169,6 @@ export function codeLocator(
         description: origin.description ?? code,
         selector: code,
         file: origin.file,
-        heal: true,
         locator: original,
     };
     const proxy = new Proxy(original, {

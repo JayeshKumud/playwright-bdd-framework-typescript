@@ -81,19 +81,20 @@ Only the grids use JSON files. Each kind of grid has one under [src/pages/locato
 {
   "_comment": "Keys starting with _ are ignored.",
 
-  "searchInput": { "selector": "#search-input", "description": "search by name input" },
-  "addButton": "#add-item-button",
-  "row": "tr:has(td:text-is('NAME'))"
+  "root": { "selector": ".ag-root-wrapper", "description": "the grid" },
+  "row": ".ag-row",
+  "headerCell": ".ag-header-cell:has(.ag-header-cell-text:text-is('HEADER'))"
 }
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
 | `selector` | required | any Playwright selector: CSS, `text=...`, `role=button[name="Save"]`, `xpath=...`, chained with `>>` |
-| `description` | the name | readable name, from `el.describe(name)`, for failure messages and heal reports |
-| `heal` | `true` | self-healing ([healing.md](healing.md)); `false` for elements that may legitimately be missing (result rows, a "nothing found" message, a closing dropdown) |
+| `description` | the name | readable name, from `el.describe(name)`, for failure messages |
 
-A plain string (`"addButton": "#add-item-button"`) is short for `{ "selector": "#add-item-button" }`.
+A plain string (`"row": ".ag-row"`) is short for `{ "selector": ".ag-row" }`.
+
+Grid locators never heal: one file serves every grid of its kind, so a selector that stops matching is fixed in the file.
 
 ### Placeholders
 
@@ -117,7 +118,7 @@ selector (`HEADER`, not `a`).
 
 | Method | Returns |
 |---|---|
-| `get(name, params?)` | a Playwright `Locator` for the element, placeholders replaced; self-healing unless `"heal": false` ([healing.md](healing.md)) |
+| `get(name, params?)` | a Playwright `Locator` for the element, placeholders replaced; never healed |
 | `selector(name, params?)` | the selector string, for building other selectors (used by `AgGrid`); never healed |
 | `describe(name)` | the description, or the name |
 

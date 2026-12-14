@@ -10,20 +10,18 @@ import { score } from './HealingScorer';
 
 const log = Logger.of(__filename);
 
-/** An element as the healer sees it: a locator file entry, or a locator written in a page object. */
+/** An element as the healer sees it: a locator written in a page object. */
 export interface ElementDefinition {
-    /** Names the stored fingerprint: `<file>.<name>[.<value>]`, or `<page class> > <locator code>`. */
+    /** Names the stored fingerprint: `<page class> > <locator code>`. */
     key: string;
     /** Readable name for logs and reports. */
     description: string;
-    /** The selector to try first; for a page object's locator, its code. */
+    /** The locator's code, like `getByRole('button', { name: 'Search' })`. */
     selector: string;
-    /** Where to fix it: a locator file, or a page object's line (`src/pages/components/shared/Dropdowns.ts:28`). */
+    /** Where to fix it: the page object's line (`src/pages/components/shared/Dropdowns.ts:28`). */
     file: string;
-    /** false for elements that may be missing. */
-    heal: boolean;
-    /** The page object's own locator; heals are then reported as Playwright code. */
-    locator?: Locator;
+    /** The page object's own locator, tried first. */
+    locator: Locator;
 }
 
 /**
@@ -141,7 +139,7 @@ export class Healer {
     }
 
     private async lookUp(page: Page, element: ElementDefinition, mode: LookupMode): Promise<Locator> {
-        const original = element.locator ?? page.locator(element.selector);
+        const original = element.locator;
         if (!this.settings.enabled) {
             this.record(page, element, element.selector, 'healing is off (HEALING_ENABLED=false)');
             return original;
@@ -248,20 +246,17 @@ export class Healer {
             );
         }
 
-        // a page object's locator is fixed with Playwright code
-        const replacement = element.locator ? await this.suggest(page, best.selector) : best.selector;
         const event: HealEvent = {
             key: element.key,
             description: element.description,
             file: element.file,
             oldSelector: element.selector,
-            newSelector: replacement,
+            newSelector: await this.suggest(page, best.selector),
             score: round(best.score),
             runnerUp: round(runnerUp),
             url: page.url(),
             at: new Date().toISOString(),
             scenario: this.scenario,
-            ...(element.locator ? { code: true as const } : {}),
         };
         this.heals.push(event);
         this.healed.set(element.key, best.selector);
