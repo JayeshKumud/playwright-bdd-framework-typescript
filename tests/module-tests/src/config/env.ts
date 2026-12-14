@@ -1,6 +1,7 @@
 import * as dotenv from 'dotenv';
 import * as fs from 'fs';
 import * as path from 'path';
+import { hasDisplay, isInstalled } from './machine';
 
 /**
  * Test settings. Highest first: environment variables, env/local.env, env/<TEST_ENV>.env (dev-z by default),
@@ -77,6 +78,16 @@ function bool(key: string, fallback: boolean): boolean {
 /** Whether this run is a pipeline's: CI is set (every pipeline sets it) and not "false" or "0". */
 const inPipeline = !['', 'false', '0'].includes((process.env.CI ?? '').trim().toLowerCase());
 
+/** BROWSER_CHANNEL as set; replaced by Playwright's Chromium where its browser is not installed (a CI agent). */
+const requestedChannel = oneOf('BROWSER_CHANNEL', ['', 'msedge', 'chrome'] as const, '');
+const channelMissing = requestedChannel !== '' && !isInstalled(requestedChannel);
+// once, from the runner, not again from every worker
+if (channelMissing && process.env.TEST_WORKER_INDEX === undefined)
+    console.warn(
+        `BROWSER_CHANNEL=${requestedChannel}: that browser is not installed here, ` +
+            "using Playwright's own Chromium instead (HTTPS certificate errors are ignored)",
+    );
+
 /** The settings of this run. */
 export const env = {
     name: envName,
@@ -93,11 +104,22 @@ export const env = {
         /** A base URL used while NAMESPACE is empty (the sample app). */
         baseUrlOverride: text('BASE_URL'),
     },
-    headless: bool('HEADLESS', true),
+    /** HEADLESS, forced on where there is no screen to open a window on (Linux without a display: a CI agent). */
+    headless: bool('HEADLESS', true) || !hasDisplay(),
     /** Maximized windows instead of the viewport; headed runs only. */
     maximize: bool('MAXIMIZE', false),
-    /** The browser: `msedge` or `chrome` (installed, no download), or empty for Playwright's Chromium. */
-    browserChannel: oneOf('BROWSER_CHANNEL', ['', 'msedge', 'chrome'] as const, ''),
+    /**
+     * The browser: `msedge` or `chrome` (installed, no download), or empty for Playwright's Chromium. Empty also when
+     * BROWSER_CHANNEL names a browser this machine does not have: see `replacedChannel`.
+     */
+    browserChannel: channelMissing ? '' : requestedChannel,
+    /** The BROWSER_CHANNEL that was replaced by Playwright's Chromium because it is not installed; empty if none. */
+    replacedChannel: channelMissing ? requestedChannel : '',
+    /**
+     * Ignore HTTPS certificate errors: IGNORE_HTTPS_ERRORS, and always when the channel was replaced, since
+     * Playwright's Chromium does not trust the company certificate authority that the installed Edge trusts.
+     */
+    ignoreHttpsErrors: bool('IGNORE_HTTPS_ERRORS', false) || channelMissing,
     /** Video: `retain-on-failure`, `on` or `off` (recording needs Playwright's ffmpeg). */
     video: oneOf('VIDEO', ['retain-on-failure', 'on', 'off'] as const, 'retain-on-failure'),
     viewport: { width: int('VIEWPORT_WIDTH', 1440), height: int('VIEWPORT_HEIGHT', 900) },

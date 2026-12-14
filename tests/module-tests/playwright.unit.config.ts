@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 import * as path from 'path';
+import { isInstalled } from './src/config/machine';
+
+/** The browser of the unit tests: BROWSER_CHANNEL (msedge when not set), Playwright's Chromium if not installed. */
+const channel = process.env.BROWSER_CHANNEL ?? 'msedge';
 
 /** The framework's unit tests (src/**\/*.test.ts): no app or env file needed. */
 export default defineConfig({
@@ -7,6 +11,6 @@ export default defineConfig({
     testMatch: '**/*.test.ts',
     outputDir: path.join(__dirname, 'reports', 'unit-results'),
     reporter: [['list']],
-    // the installed Edge, like the scenarios (BROWSER_CHANNEL= for Playwright's own Chromium)
-    use: { headless: true, channel: (process.env.BROWSER_CHANNEL ?? 'msedge') || undefined },
+    // the installed Edge, like the scenarios (BROWSER_CHANNEL= or no Edge: Playwright's own Chromium)
+    use: { headless: true, channel: channel && isInstalled(channel) ? channel : undefined },
 });

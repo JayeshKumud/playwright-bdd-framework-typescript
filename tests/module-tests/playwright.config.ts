@@ -91,6 +91,8 @@ export default defineConfig({
     use: {
         baseURL: baseUrl,
         headless: env.headless,
+        // IGNORE_HTTPS_ERRORS, or Edge replaced by Playwright's Chromium (src/config/env.ts)
+        ignoreHTTPSErrors: env.ignoreHttpsErrors,
         // MAXIMIZE=true in a headed run: the fixtures drop the viewport
         viewport: env.viewport,
         actionTimeout: env.actionTimeoutMs,

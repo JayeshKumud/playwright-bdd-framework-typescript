@@ -78,8 +78,9 @@ Highest priority first:
 | `BE_...` (back ends) | `BE_MODULE01`, `BE_MODULE02` (common) | same | the APIs, in every environment |
 | `BASE_MODULE` | `FE_MODULE01` | `FE_MODULE` | the module whose URL is Playwright's base URL |
 | `BASE_URL` | `http://127.0.0.1:8000` | — | Playwright's base URL instead of BASE_MODULE's while `NAMESPACE` is empty; here the sample app |
-| `HEADLESS` | `false` | `true` | browser visible or not |
-| `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
+| `HEADLESS` | `false` | `true` | browser visible or not. Always headless on Linux without a display (`DISPLAY` / `WAYLAND_DISPLAY` not set, a CI agent), where a window cannot open |
+| `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). Where the browser named here is not installed, the run uses Playwright's own Chromium instead, ignores HTTPS certificate errors, says so in the console and shows `chromium (in place of msedge)` in the run summary |
+| `IGNORE_HTTPS_ERRORS` | `false` (common) | same | `true`: ignore HTTPS certificate errors, for internal test sites whose certificate comes from a company certificate authority the browser does not trust. Never for production |
 | `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
 | `MAXIMIZE` | `true` (common) | same | real, maximized windows instead of the viewport: the first window and every popup ([src/library/ui/browser/maximize.ts](../src/library/ui/browser/maximize.ts)). Headed runs only: `HEADLESS=false`, or `--headed` (the VS Code debug configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension). Headless runs keep the viewport, so their screenshots have the same size on every machine. Screenshots and videos of headed runs have the screen's size; `MAXIMIZE=false` in `env/local.env` keeps the viewport there too |
@@ -296,8 +297,9 @@ npx playwright install ffmpeg                   # once per agent: kt-1 records v
 TEST_ENV=kt-1 npm run bdd:test                  # in the agent's installed Edge: nothing else to install
 ```
 
-The agent needs Microsoft Edge (Windows agents have it). On one without Edge, set `BROWSER_CHANNEL=` in the job and
-run `npx playwright install --with-deps chromium` instead, which downloads Playwright's Chromium.
+On an agent with Microsoft Edge (Windows agents have it) nothing else is installed. On one without Edge (Linux), the
+run uses Playwright's own Chromium by itself, headless and with HTTPS certificate errors ignored; run
+`npx playwright install --with-deps chromium` in the job first, which downloads that Chromium and its system libraries.
 
 With `CI` set (every pipeline sets it) and `ALLURE_SERVICE_URL` / `ARTIFACTORY_URL` and their secrets given, the run
 publishes the Allure and Extent reports itself ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)).

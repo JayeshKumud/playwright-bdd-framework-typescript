@@ -236,7 +236,10 @@ export class ResultCollector {
             environment: {
                 Environment: env.name,
                 'Base URL': baseUrl,
-                Browser: `${env.browserChannel || 'chromium'}${env.headless ? ' (headless)' : ''}`,
+                Browser:
+                    (env.browserChannel || 'chromium') +
+                    (env.replacedChannel ? ` (in place of ${env.replacedChannel})` : '') +
+                    (env.headless ? ' (headless)' : ''),
                 Workers: String(this.workers),
                 Execution: env.suites.length
                     ? `suites ${env.suites.join(', ')} (${env.suiteWorkers} worker(s) each)`
