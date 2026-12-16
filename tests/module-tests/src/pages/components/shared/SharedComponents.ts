@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { Buttons } from './Buttons';
+import { DateTimeFields } from './DateTimeFields';
 import { Dropdowns } from './Dropdowns';
 import { PageLoad } from './PageLoad';
 
@@ -27,6 +28,11 @@ export class SharedComponents {
     /** The dropdowns: the window's dropdown menu, and the filter dropdowns by their label. */
     dropdowns(): Dropdowns {
         return new Dropdowns(this.page);
+    }
+
+    /** The date and time fields, by the id of the group around their parts. */
+    dateTimeFields(): DateTimeFields {
+        return new DateTimeFields(this.page);
     }
 
     /** Whether the window has finished loading, and clicks that wait for it. */

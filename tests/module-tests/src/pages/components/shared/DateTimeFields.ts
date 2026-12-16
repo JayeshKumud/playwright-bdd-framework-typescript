@@ -1,0 +1,111 @@
+import { expect, Locator, Page } from '@playwright/test';
+import { plainPage } from '../../../library/healing/HealingPage';
+
+/** The parts of a date or time field: their data-type. */
+export type DateTimePart = 'hour' | 'minute' | 'day' | 'month' | 'year';
+
+/**
+ * Date and time fields made of separate parts (React Aria: `data-type="hour"`, `"minute"`, `"day"` ...), found by the
+ * id of the `role=group` element around the parts. Never healed: a similar part, like the minutes, must not replace
+ * another.
+ *
+ * @example
+ * await this.shared().dateTimeFields().enterTime('start_time', '17:02');
+ * await this.shared().dateTimeFields().enterDate('start_date', '16/12/2025');
+ */
+export class DateTimeFields {
+    /** The window; its locators never heal. */
+    private readonly plainPage: Page;
+
+    /**
+     * @param page - the window to search
+     */
+    constructor(page: Page) {
+        this.plainPage = plainPage(page);
+    }
+
+    /**
+     * The element around one field's parts.
+     *
+     * @param groupId - its id
+     */
+    group(groupId: string): Locator {
+        return this.plainPage.locator(`[id=${JSON.stringify(groupId)}]`);
+    }
+
+    /**
+     * One part of a field.
+     *
+     * @param groupId - the id of the group around the parts
+     * @param type - the part's data-type
+     */
+    part(groupId: string, type: DateTimePart): Locator {
+        return this.group(groupId).locator(`[data-type="${type}"]`);
+    }
+
+    /**
+     * Enters a time and checks the field shows it.
+     *
+     * @param groupId - the id of the group around the parts
+     * @param time - 24-hour `HH:mm`, like `17:02`
+     * @throws Error if there is no such time, or the field does not show it
+     */
+    async enterTime(groupId: string, time: string): Promise<void> {
+        const [hour, minute] = parseTime(time);
+        await typePart(this.part(groupId, 'hour'), hour);
+        await typePart(this.part(groupId, 'minute'), minute);
+        await verifyShows(this.part(groupId, 'hour'), hour); // still, after the minutes
+    }
+
+    /**
+     * Enters a date and checks the field shows it, whatever order its parts are in. The day goes last: the month and
+     * year decide how many days there are.
+     *
+     * @param groupId - the id of the group around the parts
+     * @param date - `dd/MM/yyyy`, like `16/12/2025`
+     * @throws Error if there is no such date, or the field does not show it
+     */
+    async enterDate(groupId: string, date: string): Promise<void> {
+        const [day, month, year] = parseDate(date);
+        await typePart(this.part(groupId, 'year'), year);
+        await typePart(this.part(groupId, 'month'), month);
+        await typePart(this.part(groupId, 'day'), day);
+        await verifyShows(this.part(groupId, 'month'), month); // still, after the day
+        await verifyShows(this.part(groupId, 'year'), year);
+    }
+}
+
+/**
+ * Clicks one part and types all its digits, which replace its value. No fill() (it is no input) and no delay between
+ * the digits (the field then lost the second one).
+ */
+async function typePart(part: Locator, digits: string): Promise<void> {
+    await part.click();
+    await part.pressSequentially(digits);
+    await verifyShows(part, digits);
+}
+
+/** Waits until a part shows the number, with or without leading zeros. */
+async function verifyShows(part: Locator, digits: string): Promise<void> {
+    await expect(part).toHaveText(new RegExp(`^\\D*0*${Number(digits)}\\D*$`));
+}
+
+/** The hour and minute of `HH:mm`. */
+function parseTime(time: string): [string, string] {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+    if (!match) throw new Error(`"${time}" is not a time: use 24-hour HH:mm, like 17:02`);
+    return [match[1], match[2]];
+}
+
+/** The day, month and year of `dd/MM/yyyy`. */
+function parseDate(date: string): [string, string, string] {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date);
+    if (match) {
+        const [, day, month, year] = match;
+        // a day that does not exist, like 31/02, rolls over to another date
+        const iso = `${year}-${month}-${day}`;
+        const parsed = new Date(`${iso}T00:00:00Z`);
+        if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(iso)) return [day, month, year];
+    }
+    throw new Error(`"${date}" is not a date: use dd/MM/yyyy, like 16/12/2025`);
+}
