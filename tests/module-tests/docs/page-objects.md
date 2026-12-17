@@ -49,8 +49,8 @@ export class HomePage extends PageComponent {
   readonly saveLayoutButton = this.page.getByText('Save Layout');
   readonly layoutSavedBanner = this.plainPage.getByText('Layout saved');   // comes and goes: never healed
 
-  roleLogin(role: string): Locator {                                      // a value instead of a placeholder
-    return this.page.locator(`button.button-large.role_login_${role}`);
+  selectButtonByName(name: string): Locator {                             // a value instead of a placeholder
+    return this.page.locator(`button.button-small.role_login_${name}`);
   }
 }
 ```

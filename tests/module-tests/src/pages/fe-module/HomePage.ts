@@ -11,6 +11,9 @@ export class HomePage extends PageComponent {
     /** The home page's tab title. */
     static readonly TITLE = 'Open Platform';
 
+    /** The role grid's column that shows the role; it also tells that grid from the page's other grids. */
+    static readonly ROLE_HEADER = 'Role';
+
     /** The add tool button. */
     readonly addToolButton = this.page.locator('.add-tool-button-wrapper');
 
@@ -50,9 +53,17 @@ export class HomePage extends PageComponent {
         return this;
     }
 
-    /** A role's Select button. */
-    roleLogin(role: string): Locator {
-        return this.page.locator(`button.button-large.role_login_${role}`);
+    /**
+     * The Select button in the role's row of the role grid. Never healed: another row's button would select another
+     * role.
+     *
+     * @param role - what the Role column shows
+     * @throws Error if no row shows the role
+     */
+    async selectRoleButton(role: string): Promise<Locator> {
+        const grid = await this.agGrid(HomePage.ROLE_HEADER).waitUntilLoaded();
+        const row = await grid.rows({ [HomePage.ROLE_HEADER]: role });
+        return row.getByRole('button', { name: 'Select', exact: true });
     }
 
     /** The Select button of the row with this Name. */
@@ -61,12 +72,12 @@ export class HomePage extends PageComponent {
     }
 
     /**
-     * Selects a role and checks its button is shown.
+     * Clicks Select in the role's row of the role grid and checks the role's button is shown.
      *
-     * @throws Error if it is not shown
+     * @throws Error if the grid has no such role, or its button is not shown
      */
     async selectRole(role: string): Promise<this> {
-        await this.clickAndWait(this.roleLogin(role));
+        await this.clickAndWait(await this.selectRoleButton(role));
         await expect(this.shared().buttons().text(role), `the "${role}" role button`).toBeVisible();
         return this;
     }
