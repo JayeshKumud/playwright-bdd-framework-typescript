@@ -13,6 +13,7 @@ A scenario often has several browser windows (tabs) open: Home, <Price>, <Items>
 | `open(action, title)` | **Open a window with your own action and go to it** | your action does | yes | the browser page |
 | `switchTo(title)` | **Go to a window that is already open, by title** | never | yes | the browser page |
 | `window(title)` | **Find an open window by title, without going to it** | never | no | the browser page |
+| `closeWindow(title)` | **Close a window**: an app window (`Window.X`), one by title, or the current one (no title) | never | only if it was the closed one: then Home | the page object that is current now |
 
 Helpers inside the navigator, which you don't call yourself:
 
@@ -135,6 +136,22 @@ windows.current();   // still the PricePage: grid steps still use the Price grid
 ```
 
 Use it to read or check something in another window. To act there for several steps, use `switchTo` instead.
+
+## `closeWindow(title)`: close a window
+
+```ts
+await windows.closeWindow(Window.<PRICE_WINDOW>);   // an app window
+await windows.closeWindow('Report');                // any open window, by its title
+await windows.closeWindow();                        // the current window
+```
+
+In a feature: `When I close the "<Price>" window` or `When I close the current window`.
+
+- **Closing the window the scenario is on goes to Home**, also when it was opened from another window: use
+  `switchToWindow` to go back to that one. Closing another window changes nothing else.
+- **The scenario's first window cannot be closed**, and a title no open window has fails.
+- **Data not saved in the window is lost** without a question.
+- **Not needed to clean up**: all windows close when the scenario ends.
 
 ## The helpers, by example
 

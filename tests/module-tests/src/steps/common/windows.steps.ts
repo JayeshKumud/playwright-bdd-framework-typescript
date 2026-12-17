@@ -15,6 +15,15 @@ When('I go back to the {string} window', async ({ windows }, window: string) => 
     await windows.switchToWindow(windowOf(window));
 });
 
+// If the scenario was on that window, the home page is current again.
+When('I close the {string} window', async ({ windows }, title: string) => {
+    await windows.closeWindow(title);
+});
+
+When('I close the current window', async ({ windows }) => {
+    await windows.closeWindow();
+});
+
 When('I open the Price Booking window', async ({ windows }) => {
     await windows.switchToWindow(Window.PRICE_BOOKING);
 });

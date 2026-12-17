@@ -24,6 +24,7 @@ export class UiState {
  * - {@link open}: open a window with your own action and go to it
  * - {@link switchTo}: go to a window that is already open, by title
  * - {@link window}: find an open window by title, without going to it
+ * - {@link closeWindow}: close an app window, one by title, or the current one
  *
  * @example
  * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
@@ -137,6 +138,32 @@ export class WindowNavigator {
     async window(title: string): Promise<Page> {
         const known = this.windows.get(title);
         return known && !known.isClosed() ? known : findByTitle(this.first.context().pages(), title);
+    }
+
+    /**
+     * CLOSE A WINDOW: an app window, any open window by its title, or the current one. If the scenario was on it, the
+     * home page is current again; else it stays where it is. Data not saved in the window is lost without a question.
+     *
+     * @param title - an app window (`Window.PRICE_BOOKING`) or a title; the current window when left out
+     * @returns the page object that is current now
+     * @throws Error if no open window has that title, or it is the scenario's first window, which it needs
+     *
+     * @example
+     * await windows.closeWindow(Window.PRICE_BOOKING);
+     */
+    async closeWindow<T extends PageComponent = PageComponent>(title?: string): Promise<T> {
+        let window = this.first; // Home: its title may be another
+        if (title === undefined) window = this.current().window();
+        else if (title !== Window.HOME) window = await this.window(title);
+        const shown = await titleOf(window);
+        if (window === this.first) {
+            throw new Error(`The window "${shown}" is the scenario's first window and cannot be closed`);
+        }
+        await window.close();
+        log.info('Closed the window "{}"', shown);
+        for (const [name, page] of this.opened) if (page.window() === window) this.opened.delete(name);
+        for (const [name, page] of this.windows) if (page === window) this.windows.delete(name);
+        return (await this.makeCurrent(this.current())) as T;
     }
 
     /** AN OPEN WINDOW SHOWING THIS TITLE, else undefined. */

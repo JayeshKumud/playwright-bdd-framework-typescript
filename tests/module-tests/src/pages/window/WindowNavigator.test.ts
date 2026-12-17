@@ -76,6 +76,56 @@ test.describe('WindowNavigator.switchToWindow', () => {
     });
 });
 
+test.describe('WindowNavigator.closeWindow', () => {
+    /** A new tab with this title, opened by other code. */
+    const tabTitled = async (page: Page, title: string) => {
+        const tab = await page.context().newPage();
+        await tab.setContent(`<title>${title}</title><h1>${title}</h1>`);
+        return tab;
+    };
+
+    test('the current window: Home is current again, and the window can be opened again', async ({ page }) => {
+        await page.setContent(HOME_WITH_DROPDOWN);
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+        const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+
+        expect(await windows.closeWindow(Window.PRICE_BOOKING)).toBe(pages.home());
+        expect(price.window().isClosed()).toBe(true);
+        expect(windows.current()).toBe(pages.home());
+
+        await page.evaluate(() => (document.getElementById('menu')!.hidden = true));
+        const again = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+        expect(again.window(), 'a new window').not.toBe(price.window());
+        expect(pages.price()).toBe(again);
+        await windows.closeWindow(); // the current one
+        expect(again.window().isClosed()).toBe(true);
+        expect(windows.current().window()).toBe(page);
+    });
+
+    test('another window, by title: the current one stays', async ({ page }) => {
+        await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`);
+        const windows = navigatorOn(page);
+        const report = await tabTitled(page, 'Report');
+        const summary = await tabTitled(page, 'Summary');
+        await windows.switchTo('Summary');
+
+        const current = await windows.closeWindow('Report');
+        expect(report.isClosed()).toBe(true);
+        expect(current.window()).toBe(summary);
+        expect(windows.current()).toBe(current);
+    });
+
+    test('never the first window, nor one that is not open', async ({ page }) => {
+        await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`);
+        const windows = navigatorOn(page);
+        await expect(windows.closeWindow(Window.HOME)).rejects.toThrow(/first window and cannot be closed/);
+        await expect(windows.closeWindow()).rejects.toThrow(/first window and cannot be closed/);
+        expect(page.isClosed()).toBe(false);
+        await expect(windows.closeWindow(Window.PRICE_BOOKING)).rejects.toThrow(/No open window has the title/);
+    });
+});
+
 test.describe('WindowNavigator.makeCurrent', () => {
     test('a page opened by its URL becomes the current page, and the grid steps read its own table', async ({
         page,
