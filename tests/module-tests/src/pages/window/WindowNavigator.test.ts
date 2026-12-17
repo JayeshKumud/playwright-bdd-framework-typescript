@@ -126,6 +126,29 @@ test.describe('WindowNavigator.closeWindow', () => {
     });
 });
 
+test.describe('WindowNavigator.isOpen and isLoaded', () => {
+    test('tell whether a window is there, without moving or failing', async ({ page, context }) => {
+        await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`);
+        const windows = navigatorOn(page);
+        expect(await windows.isOpen(Window.HOME)).toBe(true);
+        expect(await windows.isLoaded(Window.HOME)).toBe(true);
+        expect(await windows.isOpen(Window.PRICE_BOOKING), 'not open yet').toBe(false);
+        expect(await windows.isLoaded(Window.PRICE_BOOKING), 'not open yet').toBe(false);
+
+        const price = await context.newPage();
+        await price.setContent('<title>Price Booking</title><p>Price</p><div class="spinner">Loading</div>');
+        expect(await windows.isOpen(Window.PRICE_BOOKING)).toBe(true);
+        expect(await windows.isLoaded(Window.PRICE_BOOKING), 'its loading indicator is visible').toBe(false);
+        await price.evaluate(() => document.querySelector('.spinner')!.remove());
+        expect(await windows.isLoaded('Price Booking')).toBe(true);
+        expect(windows.current().window(), 'the scenario did not move').toBe(page);
+
+        await price.close();
+        expect(await windows.isOpen('Price Booking'), 'closed').toBe(false);
+        expect(await windows.isLoaded('Price Booking'), 'closed').toBe(false);
+    });
+});
+
 test.describe('WindowNavigator.makeCurrent', () => {
     test('a page opened by its URL becomes the current page, and the grid steps read its own table', async ({
         page,

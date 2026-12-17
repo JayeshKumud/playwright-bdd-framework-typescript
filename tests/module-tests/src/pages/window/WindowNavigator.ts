@@ -24,6 +24,7 @@ export class UiState {
  * - {@link open}: open a window with your own action and go to it
  * - {@link switchTo}: go to a window that is already open, by title
  * - {@link window}: find an open window by title, without going to it
+ * - {@link isOpen}, {@link isLoaded}: is a window open (and loaded) right now, without waiting or failing
  * - {@link closeWindow}: close an app window, one by title, or the current one
  *
  * @example
@@ -164,6 +165,34 @@ export class WindowNavigator {
         for (const [name, page] of this.opened) if (page.window() === window) this.opened.delete(name);
         for (const [name, page] of this.windows) if (page === window) this.windows.delete(name);
         return (await this.makeCurrent(this.current())) as T;
+    }
+
+    /**
+     * IS THIS WINDOW OPEN RIGHT NOW: only looks; never waits, fails, opens or switches.
+     *
+     * @param title - an app window (`Window.PRICE_BOOKING`) or a title; `Window.HOME` is the first window
+     *
+     * @example
+     * if (await windows.isOpen(Window.PRICE_BOOKING)) await windows.closeWindow(Window.PRICE_BOOKING);
+     */
+    async isOpen(title: string): Promise<boolean> {
+        return (await this.openOrUndefined(title)) !== undefined;
+    }
+
+    /**
+     * IS THIS WINDOW OPEN AND FINISHED LOADING RIGHT NOW ({@link PageLoad.isReady}): only looks, like {@link isOpen}.
+     *
+     * @param title - an app window or a title
+     */
+    async isLoaded(title: string): Promise<boolean> {
+        const window = await this.openOrUndefined(title);
+        return window !== undefined && new PageLoad(window).isReady();
+    }
+
+    /** The open window with this title, the first window for Home (its title may be another), else undefined. */
+    private async openOrUndefined(title: string): Promise<Page | undefined> {
+        if (title !== Window.HOME) return this.openWindowTitled(title);
+        return this.first.isClosed() ? undefined : this.first;
     }
 
     /** AN OPEN WINDOW SHOWING THIS TITLE, else undefined. */

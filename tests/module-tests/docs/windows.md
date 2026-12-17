@@ -13,6 +13,8 @@ A scenario often has several browser windows (tabs) open: Home, <Price>, <Items>
 | `open(action, title)` | **Open a window with your own action and go to it** | your action does | yes | the browser page |
 | `switchTo(title)` | **Go to a window that is already open, by title** | never | yes | the browser page |
 | `window(title)` | **Find an open window by title, without going to it** | never | no | the browser page |
+| `isOpen(title)` | **Is this window open right now** (`Window.X` or a title): never waits or fails | never | no | true or false |
+| `isLoaded(title)` | **Is it open and finished loading right now**: never waits or fails | never | no | true or false |
 | `closeWindow(title)` | **Close a window**: an app window (`Window.X`), one by title, or the current one (no title) | never | only if it was the closed one: then Home | the page object that is current now |
 
 Helpers inside the navigator, which you don't call yourself:
@@ -136,6 +138,16 @@ windows.current();   // still the PricePage: grid steps still use the Price grid
 ```
 
 Use it to read or check something in another window. To act there for several steps, use `switchTo` instead.
+
+## `isOpen(title)` and `isLoaded(title)`: just look
+
+```ts
+if (await windows.isOpen(Window.<PRICE_WINDOW>)) await windows.closeWindow(Window.<PRICE_WINDOW>);
+```
+
+They answer for this moment only: right after a click that opens a window the answer can still be false.
+`switchToWindow` and `open` wait for the window and for its loading, and fail if it does not come. In a feature,
+`When I check whether the "<Price>" window is open` writes both answers to the log and the report and never fails.
 
 ## `closeWindow(title)`: close a window
 

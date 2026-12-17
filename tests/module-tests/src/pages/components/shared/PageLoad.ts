@@ -42,6 +42,19 @@ export class PageLoad {
         await this.waitUntilReady();
     }
 
+    /** Whether the window has finished loading right now: the checks of {@link waitUntilReady}, never waits or fails. */
+    async isReady(): Promise<boolean> {
+        try {
+            return (
+                (await this.plainPage.evaluate(() => document.readyState === 'complete')) &&
+                (await this.plainPage.locator('body *').filter({ visible: true }).count()) > 0 &&
+                (await this.indicators().count()) === 0
+            );
+        } catch {
+            return false; // navigating or closed
+        }
+    }
+
     /**
      * Waits until the window has loaded, shows something, and no loading indicator is visible. Call it at the end of
      * a page's verifyDisplayed.
