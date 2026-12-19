@@ -6,6 +6,7 @@ const PAGE = `
   <div id="start_time" role="group"></div>
   <div id="end_time" role="group"></div>
   <div id="twelve_hour" role="group"></div>
+  <div id="midnight_reset" role="group"></div>
   <div id="start_date" role="group"></div>
   <script>
     // parts: [type, highest value, value shown at first]
@@ -37,6 +38,16 @@ const PAGE = `
     field('end_time', [['hour', 23, '--'], ['minute', 59, '--']]);
     field('twelve_hour', [['hour', 12, '09'], ['minute', 59, '00']]);
     field('start_date', [['month', 12, '01'], ['day', 31, '31'], ['year', 9999, '2023']]);
+    // like an app that takes 00:00 as no time: a moment after the field shows 00:00, it draws it again as 00:00,
+    // so minutes typed in between are lost
+    field('midnight_reset', [['hour', 23, '09'], ['minute', 59, '00']]);
+    const reset = document.getElementById('midnight_reset');
+    reset.addEventListener('keydown', () => {
+      const parts = [...reset.querySelectorAll('[data-type]')];
+      if (parts.every(p => p.textContent === '00')) {
+        setTimeout(() => parts.forEach(p => (p.textContent = '00')), 1000);
+      }
+    });
   </script>`;
 
 const fieldsOf = (page: Page) => new SharedComponents(page).dateTimeFields();
@@ -55,6 +66,13 @@ test.describe('DateTimeFields', () => {
         const fields = fieldsOf(page);
         await fields.enterTime('end_time', '00:59');
         await expect(fields.group('end_time')).toHaveText('00 59');
+    });
+
+    test('enters an hour of zero in a field that resets at midnight', async ({ page }) => {
+        const fields = fieldsOf(page);
+        await fields.enterTime('midnight_reset', '00:25'); // hour first would show 00:00 for a moment
+        await page.waitForTimeout(1500); // longer than the app takes to draw the field again
+        await expect(fields.group('midnight_reset')).toHaveText('00 25');
     });
 
     test('enters the date, whatever order the field shows', async ({ page }) => {

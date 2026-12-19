@@ -44,7 +44,8 @@ export class DateTimeFields {
     }
 
     /**
-     * Enters a time and checks the field shows it.
+     * Enters a time and checks the field shows it. The minutes go first: typing hour 00 next to minutes 00 would make
+     * 00:00 for a moment, which some apps take as no time and reset.
      *
      * @param groupId - the id of the group around the parts
      * @param time - 24-hour `HH:mm`, like `17:02`
@@ -52,9 +53,10 @@ export class DateTimeFields {
      */
     async enterTime(groupId: string, time: string): Promise<void> {
         const [hour, minute] = parseTime(time);
-        await typePart(this.part(groupId, 'hour'), hour);
         await typePart(this.part(groupId, 'minute'), minute);
-        await verifyShows(this.part(groupId, 'hour'), hour); // still, after the minutes
+        await typePart(this.part(groupId, 'hour'), hour);
+        await verifyShows(this.part(groupId, 'minute'), minute); // still, after the hour
+        await verifyShows(this.part(groupId, 'hour'), hour);
     }
 
     /**
