@@ -7,6 +7,7 @@ const PAGE = `
   <div id="end_time" role="group"></div>
   <div id="twelve_hour" role="group"></div>
   <div id="midnight_reset" role="group"></div>
+  <div id="focus_back" role="group"></div>
   <div id="start_date" role="group"></div>
   <script>
     // parts: [type, highest value, value shown at first]
@@ -29,7 +30,10 @@ const PAGE = `
           if (!/^[0-9]$/.test(e.key)) return;
           typed = Number(typed + e.key) > highest() ? e.key : typed + e.key;
           part.textContent = typed.padStart(length, '0');
-          if (typed.length === length) part.nextElementSibling?.focus();
+          if (typed.length === length) {
+            typed = ''; // complete: the next digit starts again, as in React Aria
+            part.nextElementSibling?.focus();
+          }
         });
         group.append(part, ' ');
       }
@@ -41,6 +45,18 @@ const PAGE = `
     // like an app that takes 00:00 as no time: a moment after the field shows 00:00, it draws it again as 00:00,
     // so minutes typed in between are lost
     field('midnight_reset', [['hour', 23, '09'], ['minute', 59, '00']]);
+    // like an app that moves the focus back to the minutes whenever the time changes, so a digit typed after the
+    // hour's first one goes to the minutes
+    field('focus_back', [['hour', 23, '--'], ['minute', 59, '--']]);
+    const back = document.getElementById('focus_back');
+    let committed = back.innerText;
+    back.addEventListener('keydown', () => {
+      const shown = back.innerText;
+      if (!shown.includes('-') && shown !== committed) {
+        committed = shown;
+        back.querySelector('[data-type=minute]').focus();
+      }
+    });
     const reset = document.getElementById('midnight_reset');
     reset.addEventListener('keydown', () => {
       const parts = [...reset.querySelectorAll('[data-type]')];
@@ -73,6 +89,12 @@ test.describe('DateTimeFields', () => {
         await fields.enterTime('midnight_reset', '00:25'); // hour first would show 00:00 for a moment
         await page.waitForTimeout(1500); // longer than the app takes to draw the field again
         await expect(fields.group('midnight_reset')).toHaveText('00 25');
+    });
+
+    test('types again what was lost when the app moves the focus back to the minutes', async ({ page }) => {
+        const fields = fieldsOf(page);
+        await fields.enterTime('focus_back', '10:35'); // the hour's 0 first went to the minutes
+        await expect(fields.group('focus_back')).toHaveText('10 35');
     });
 
     test('enters the date, whatever order the field shows', async ({ page }) => {

@@ -1,6 +1,12 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { plainPage } from '../../../library/healing/HealingPage';
 
+/** How often a time's parts are typed at most, when the app moves the focus or redraws while they are typed. */
+const TIME_ROUNDS = 3;
+
+/** How long a part may take to show what was typed before it is typed again. */
+const SETTLE_MS = 1000;
+
 /** The parts of a date or time field: their data-type. */
 export type DateTimePart = 'hour' | 'minute' | 'day' | 'month' | 'year';
 
@@ -45,7 +51,9 @@ export class DateTimeFields {
 
     /**
      * Enters a time and checks the field shows it. The minutes go first: typing hour 00 next to minutes 00 would make
-     * 00:00 for a moment, which some apps take as no time and reset.
+     * 00:00 for a moment, which some apps take as no time and reset. A part that does not show its digits afterwards
+     * is typed again (up to 3 rounds): some apps move the focus back to the minutes as soon as the time is complete,
+     * after the hour's first digit, so its second one was lost.
      *
      * @param groupId - the id of the group around the parts
      * @param time - 24-hour `HH:mm`, like `17:02`
@@ -53,10 +61,19 @@ export class DateTimeFields {
      */
     async enterTime(groupId: string, time: string): Promise<void> {
         const [hour, minute] = parseTime(time);
-        await typePart(this.part(groupId, 'minute'), minute);
-        await typePart(this.part(groupId, 'hour'), hour);
-        await verifyShows(this.part(groupId, 'minute'), minute); // still, after the hour
-        await verifyShows(this.part(groupId, 'hour'), hour);
+        const minutePart = this.part(groupId, 'minute');
+        const hourPart = this.part(groupId, 'hour');
+        await type(minutePart, minute);
+        await type(hourPart, hour);
+        for (let round = 2; round <= TIME_ROUNDS; round++) {
+            const minuteShown = await shows(minutePart, minute);
+            const hourShown = await shows(hourPart, hour);
+            if (minuteShown && hourShown) break;
+            if (!minuteShown) await type(minutePart, minute);
+            if (!hourShown) await type(hourPart, hour);
+        }
+        await verifyShows(minutePart, minute);
+        await verifyShows(hourPart, hour);
     }
 
     /**
@@ -87,9 +104,28 @@ async function typePart(part: Locator, digits: string): Promise<void> {
     await verifyShows(part, digits);
 }
 
+/** Clicks one part and types all its digits, which replace its value; no check. */
+async function type(part: Locator, digits: string): Promise<void> {
+    await part.click();
+    await part.pressSequentially(digits);
+}
+
+/** Whether a part shows the number within a second, without failing. */
+async function shows(part: Locator, digits: string): Promise<boolean> {
+    return expect(part)
+        .toHaveText(showing(digits), { timeout: SETTLE_MS })
+        .then(() => true)
+        .catch(() => false);
+}
+
 /** Waits until a part shows the number, with or without leading zeros. */
 async function verifyShows(part: Locator, digits: string): Promise<void> {
-    await expect(part).toHaveText(new RegExp(`^\\D*0*${Number(digits)}\\D*$`));
+    await expect(part).toHaveText(showing(digits));
+}
+
+/** The number, with or without leading zeros and text around it. */
+function showing(digits: string): RegExp {
+    return new RegExp(`^\\D*0*${Number(digits)}\\D*$`);
 }
 
 /** The hour and minute of `HH:mm`. */
