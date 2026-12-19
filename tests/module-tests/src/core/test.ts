@@ -167,13 +167,11 @@ BeforeStep(async ({ $bddContext, $testInfo }) => {
     }
 });
 
-/** After every step: a JPEG of the current window, with SCREENSHOT_EVERY_STEP and an open page. */
+/** After every step: a PNG of the visible part of the current window, with SCREENSHOT_EVERY_STEP and an open page. */
 AfterStep(async ({ ui, $testInfo, $step }) => {
     if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
     if (ui.current.url() === 'about:blank') return; // nothing opened yet, for example after an API step
-    const jpeg = await ui.current.screenshot({ type: 'jpeg', quality: STEP_SCREENSHOT_QUALITY }).catch(() => undefined);
-    if (jpeg) await $testInfo.attach($step.title || 'step', { body: jpeg, contentType: 'image/jpeg' });
+    // PNG: smaller than JPEG for app pages (flat colours and text)
+    const png = await ui.current.screenshot().catch(() => undefined);
+    if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
 });
-
-/** JPEG quality of step screenshots. */
-const STEP_SCREENSHOT_QUALITY = 75;

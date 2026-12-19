@@ -63,14 +63,14 @@ BeforeStep(async ({ $bddContext, $testInfo }) => {
 });
 
 /**
- * After every step: a screenshot (JPEG) of the window the scenario is on (not always the first window), when
+ * After every step: a screenshot (PNG, the visible part) of the window the scenario is on (not always the first window), when
  * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
   if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
   if (ui.current.url() === 'about:blank') return;
-  const jpeg = await ui.current.screenshot({ type: 'jpeg', quality: STEP_SCREENSHOT_QUALITY }).catch(() => undefined);
-  if (jpeg) await $testInfo.attach($step.title || 'step', { body: jpeg, contentType: 'image/jpeg' });
+  const png = await ui.current.screenshot().catch(() => undefined);
+  if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
 });
 ```
 

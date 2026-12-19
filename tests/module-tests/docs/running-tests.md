@@ -82,7 +82,7 @@ Highest priority first:
 | `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). Where the browser named here is not installed, the run uses Playwright's own Chromium instead, ignores HTTPS certificate errors, says so in the console and shows `chromium (in place of msedge)` in the run summary |
 | `IGNORE_HTTPS_ERRORS` | `false` (common) | same | `true`: ignore HTTPS certificate errors, for internal test sites whose certificate comes from a company certificate authority the browser does not trust. Never for production |
 | `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
-| `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
+| `VIEWPORT_WIDTH` / `_HEIGHT` | 1280 × 720 | same | browser size |
 | `MAXIMIZE` | `true` (common) | same | real, maximized windows instead of the viewport: the first window and every popup ([src/library/ui/browser/maximize.ts](../src/library/ui/browser/maximize.ts)). Headed runs only: `HEADLESS=false`, or `--headed` (the VS Code debug configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension). Headless runs keep the viewport, so their screenshots have the same size on every machine. Screenshots and videos of headed runs have the screen's size; `MAXIMIZE=false` in `env/local.env` keeps the viewport there too |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |

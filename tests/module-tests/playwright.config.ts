@@ -33,7 +33,8 @@ export default defineConfig({
         ['list'],
         ['html', { outputFolder: reports('html'), open: 'never' }],
         [
-            'allure-playwright',
+            // allure-playwright, with a failed scenario's trace and video as paths (too big to publish)
+            './src/reporting/AllureResultsReporter.ts',
             {
                 resultsDir: reports('allure-results'),
                 detail: true,

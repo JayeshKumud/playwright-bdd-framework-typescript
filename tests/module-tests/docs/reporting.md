@@ -44,7 +44,7 @@ sequenceDiagram
         St->>St: runs (GUI, API)
         St->>R: apiLog: "Request: POST /items", "Response: 201 POST /items" per API call
         AS->>AS: screenshot of the current window (SCREENSHOT_EVERY_STEP, GUI only)
-        AS->>R: attach "<step title>" jpeg
+        AS->>R: attach "<step title>" png
     end
     Note over F: scenario done, pass or fail
     F->>R: windows: "failure screenshot" (full page, current window), if failed
@@ -122,7 +122,7 @@ the start and result of each scenario with its error (`Scenario`).
 |---|---|---|
 | `Data table` (CSV: a table in Allure and Extent) or `Doc string`, in the step | the step has one | `BeforeStep` hook in `core/test.ts`, read from the feature file ([stepArgument.ts](../src/reporting/stepDataReader.ts)) |
 | `Request: <method> <path>` and `Response: <status> <method> <path>`, in the step | every API call, passed or failed (`Response: none ...` with the error when there was no answer) | `apiLog` fixture ([ApiLog.ts](../src/library/api/ApiLog.ts)) |
-| a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `core/test.ts` |
+| a screenshot after each step (PNG, the visible part), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `core/test.ts` |
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
 | `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `<items>Api` tear-downs |
@@ -159,15 +159,18 @@ the network calls, console messages and the source line. Open it from the HTML r
 
 ## Allure
 
-`allure-playwright` is configured in [playwright.config.ts](../playwright.config.ts):
+`allure-playwright` runs through [AllureResultsReporter](../src/reporting/AllureResultsReporter.ts), configured in
+[playwright.config.ts](../playwright.config.ts):
 
 ```ts
-['allure-playwright', { resultsDir: 'reports/allure-results', detail: true, suiteTitle: true,
+['./src/reporting/AllureResultsReporter.ts', { resultsDir: 'reports/allure-results', detail: true, suiteTitle: true,
   environmentInfo: { env: env.name, baseUrl } }],
 ```
 
 - Every Gherkin step is an Allure step; its data table (shown as a table), API requests and responses and
-  screenshot show under it, the failure screenshot, log, trace and video under the test.
+  screenshot show under it, the failure screenshot and log under the test.
+- A failed scenario's trace and video are attached as their **paths**, not copied: a trace is often 50-150 MB,
+  too big to publish. The files stay in `reports/test-results/<test>/`, and the HTML report still shows them.
 - `environmentInfo` puts the environment name and base URL on the overview page.
 - Retries are shown as retries of one test, not as separate tests.
 - `bdd:allure:serve` builds a temporary report and opens it; `bdd:allure:generate` + `bdd:allure:open` makes a static one
