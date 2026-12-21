@@ -100,8 +100,8 @@ export default defineConfig({
         navigationTimeout: env.navigationTimeoutMs,
         // the framework takes screenshots of the current window (src/core/test.ts)
         screenshot: 'off',
-        trace: 'retain-on-failure',
-        // VIDEO setting: off where Playwright's ffmpeg can't be downloaded (env/dev.env)
+        // TRACE and VIDEO settings: off by default (env/common.env)
+        trace: env.trace,
         video: env.video,
     },
     projects: execution.projects,

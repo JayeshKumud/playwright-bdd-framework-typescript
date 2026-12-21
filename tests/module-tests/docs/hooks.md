@@ -15,7 +15,7 @@ The framework has two tools for set-up and clean-up:
 | attach heal events | `healer` fixture tear-down: `self-healing` attachments, and the element lookups when the scenario failed | fixture |
 | screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
 | screenshot after each step | `AfterStep` hook in `core/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
-| keep the trace and video of a failure, close the context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
+| keep the trace and video of a failure, close the context | `TRACE` and `VIDEO` (off by default), used in `playwright.config.ts`; Playwright closes the context | built in |
 | delete what the scenario created | `<items>Api` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
 | attach API requests and responses | `apiLog`, in the step that makes the call | fixture |
 | show the step's data table in the report | `BeforeStep` hook: the step's data table or doc string | hook |

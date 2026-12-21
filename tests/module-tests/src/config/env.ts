@@ -120,8 +120,10 @@ export const env = {
      * Playwright's Chromium does not trust the company certificate authority that the installed Edge trusts.
      */
     ignoreHttpsErrors: bool('IGNORE_HTTPS_ERRORS', false) || channelMissing,
-    /** Video: `retain-on-failure`, `on` or `off` (recording needs Playwright's ffmpeg). */
-    video: oneOf('VIDEO', ['retain-on-failure', 'on', 'off'] as const, 'retain-on-failure'),
+    /** Trace: `off` (none recorded), `retain-on-failure` or `on`; the last two record every scenario to disk. */
+    trace: oneOf('TRACE', ['retain-on-failure', 'on', 'off'] as const, 'off'),
+    /** Video: as `trace` (recording needs Playwright's ffmpeg). */
+    video: oneOf('VIDEO', ['retain-on-failure', 'on', 'off'] as const, 'off'),
     viewport: { width: int('VIEWPORT_WIDTH', 1280), height: int('VIEWPORT_HEIGHT', 720) },
     actionTimeoutMs: int('ACTION_TIMEOUT_MS', 10_000),
     navigationTimeoutMs: int('NAVIGATION_TIMEOUT_MS', 30_000),

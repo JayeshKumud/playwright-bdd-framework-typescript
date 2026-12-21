@@ -11,7 +11,7 @@ BDD test framework in TypeScript: Cucumber features run by **Playwright Test** t
   shared.
 - **Reports**: Allure, an Extent-style report, the run summary and the Playwright HTML report, published to
   Allure Docker Service and (zipped) JFrog Artifactory at the end of a pipeline run. Every step shows its data table, its API
-  requests and responses, and a screenshot after each GUI step; failed scenarios also get a full-page screenshot, the trace and the video.
+  requests and responses, and a screenshot after each GUI step; failed scenarios also get a full-page screenshot, and with `TRACE` / `VIDEO=retain-on-failure` the trace and the video.
 
 **Setting it up in an existing application repository?** Follow
 [docs/setup-in-existing-repo.md](docs/setup-in-existing-repo.md): step by step, with a check after each step.
@@ -188,5 +188,5 @@ Things to check when merging:
 
 In CI, in the repository root: `npm ci && TEST_ENV=kt-1 npm run bdd:test`, then publish `tests/module-tests/reports`.
 The scenarios run in the Edge installed on the agent (`BROWSER_CHANNEL=msedge`), so no browser is downloaded: use an
-agent with Edge (Windows agents have it). kt-1 records a video of failed scenarios (`VIDEO=retain-on-failure`), which
-needs Playwright's ffmpeg: run `npx playwright install ffmpeg` once on the agent, or set `VIDEO=off` in the job.
+agent with Edge (Windows agents have it). Traces and videos are off by default; a job
+that sets `VIDEO=retain-on-failure` needs Playwright's ffmpeg: run `npx playwright install ffmpeg` once on the agent.

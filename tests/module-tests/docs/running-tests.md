@@ -81,7 +81,8 @@ Highest priority first:
 | `HEADLESS` | `false` | `true` | browser visible or not. Always headless on Linux without a display (`DISPLAY` / `WAYLAND_DISPLAY` not set, a CI agent), where a window cannot open |
 | `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). Where the browser named here is not installed, the run uses Playwright's own Chromium instead, ignores HTTPS certificate errors, says so in the console and shows `chromium (in place of msedge)` in the run summary |
 | `IGNORE_HTTPS_ERRORS` | `false` (common) | same | `true`: ignore HTTPS certificate errors, for internal test sites whose certificate comes from a company certificate authority the browser does not trust. Never for production |
-| `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
+| `TRACE` | `off` (common) | same | Playwright trace of the scenarios: `off` (none recorded), `retain-on-failure` (failed ones) or `on` (all). The last two record every scenario to disk, often 50-150 MB each |
+| `VIDEO` | `off` (common) | same | video of the scenarios: the same values. Recording needs Playwright's ffmpeg (`npx playwright install ffmpeg`) |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1280 × 720 | same | browser size |
 | `MAXIMIZE` | `true` (common) | same | real, maximized windows instead of the viewport: the first window and every popup ([src/library/ui/browser/maximize.ts](../src/library/ui/browser/maximize.ts)). Headed runs only: `HEADLESS=false`, or `--headed` (the VS Code debug configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension). Headless runs keep the viewport, so their screenshots have the same size on every machine. Screenshots and videos of headed runs have the screen's size; `MAXIMIZE=false` in `env/local.env` keeps the viewport there too |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
@@ -279,7 +280,7 @@ in between: its clean step deletes that file.
 |---|---|
 | see the browser | `npm run bdd:test:headed -- --grep "scenario name"` |
 | step through actions | `PWDEBUG=1` (PowerShell `$env:PWDEBUG='1'`) then the test command |
-| a time-travel view of a failure | open the trace from `npm run bdd:report:html` |
+| a time-travel view of a failure | run it with `TRACE=retain-on-failure` (PowerShell `$env:TRACE='retain-on-failure'`), then open the trace from `npm run bdd:report:html` |
 | Playwright's UI mode | `npm run bdd:open` (or `npx bddgen && npx playwright test --ui` in `tests/module-tests/`) |
 | breakpoints in VS Code | the Playwright Test extension, on files in `.features-gen/` (they call your steps) |
 
@@ -293,7 +294,7 @@ There is no workflow that runs the scenarios yet, because they need the applicat
 
 ```bash
 npm ci                                          # in the repository root
-npx playwright install ffmpeg                   # once per agent: kt-1 records videos of failures (or VIDEO=off)
+npx playwright install ffmpeg                   # once per agent, only with VIDEO=retain-on-failure
 TEST_ENV=kt-1 npm run bdd:test                  # in the agent's installed Edge: nothing else to install
 ```
 
@@ -303,8 +304,8 @@ run uses Playwright's own Chromium by itself, headless and with HTTPS certificat
 
 With `CI` set (every pipeline sets it) and `ALLURE_SERVICE_URL` / `ARTIFACTORY_URL` and their secrets given, the run
 publishes the Allure and Extent reports itself ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)).
-Keep `tests/module-tests/reports` as the job's artifact too (the HTML report, traces and videos of failures in
-`reports/test-results`).
+Keep `tests/module-tests/reports` as the job's artifact too (the HTML report; with `TRACE` / `VIDEO` on,
+traces and videos in `reports/test-results`).
 
 ## Prerequisites
 

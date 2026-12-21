@@ -126,8 +126,8 @@ the start and result of each scenario with its error (`Scenario`).
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
 | `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `<items>Api` tear-downs |
-| trace | failed (`trace: 'retain-on-failure'`) | Playwright |
-| video | failed (`VIDEO=retain-on-failure`, kt-1); none in dev-z (`VIDEO=off` in `env/dev-z.env`: no ffmpeg download needed) | Playwright |
+| trace | failed, with `TRACE=retain-on-failure` (default `off`) | Playwright |
+| video | failed, with `VIDEO=retain-on-failure` (default `off`; needs Playwright's ffmpeg) | Playwright |
 
 Screenshots are of the window the scenario **is on** (`ui.current`), not always the first page. That is why
 Playwright's own `screenshot` option is `off` in the config: it only captures the first page.
@@ -152,6 +152,8 @@ than 4000 characters is cut ([apiCallFormatter.ts](../src/library/api/apiCallFor
 too, so a report published to Allure Docker Service shows what every step sent and got.
 
 ### The trace
+
+Off by default: run the scenario again with `TRACE=retain-on-failure` to get one.
 
 The trace is the most useful piece for a failed GUI scenario: every action with a before/after DOM snapshot,
 the network calls, console messages and the source line. Open it from the HTML report, or with

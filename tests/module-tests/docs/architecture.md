@@ -219,7 +219,8 @@ sequenceDiagram
    `data`. After each step the `AfterStep` hook screenshots the current window, if a page is open.
 6. **After.** `After` hooks run. Then the fixtures are torn down, newest first and never before what they depend
    on: the failure screenshot is taken while the page is open, items are deleted while the context still has
-   the session, then the context closes and Playwright keeps the trace and video if the scenario failed.
+   the session, then the context closes and Playwright keeps the trace and video if the scenario failed
+   and `TRACE` / `VIDEO` are on (off by default).
 7. **Retry.** A failed scenario with retries left runs again in a new worker, with new fixtures.
 8. **Reporting.** The reporters receive every step, attachment and result as the run goes, and write their
    reports at the end.

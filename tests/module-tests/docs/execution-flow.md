@@ -230,7 +230,7 @@ after `await use(...)`)
 | 3 | `page`, `ui`, `data` | nothing of their own (the page closes with the context) | |
 | 4 | `<items>Api` | deletes every item it tracked, newest first (a 404 counts as already gone); failures attached as `clean-up failures` | **fixture** code: `api.deleteTracked()` |
 | 5 | `apiLog` | nothing: each call was attached in its step | |
-| 6 | `context` | closed; **if failed**, the trace and video are kept | **Playwright**'s own fixture; **config** `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` |
+| 6 | `context` | closed; **if failed**, the trace and video are kept | **Playwright**'s own fixture; **config** `TRACE`, `VIDEO` (off by default) |
 | 7 | `scenarioLog` | logs `PASSED` / `FAILED` (with the error), attaches the scenario's log as `log` | **fixture** code; last, because it was created first |
 
 Then the result goes to the reporters (**Playwright**). If the scenario **passed**, the worker takes the next

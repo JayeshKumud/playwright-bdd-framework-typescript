@@ -454,7 +454,7 @@ When a scenario fails, look in this order:
 1. **The console**: the failing step and the `expect` message.
 2. **The report** (`reports/extent/index.html` or `npm run bdd:report:html`): the screenshot after each step, the
    failure screenshot, the scenario's log, the API calls it made.
-3. **The trace** (`npm run bdd:report:html`, open the failed test, *Trace*): every action with the page before and after.
+3. **The trace** (off by default: run again with `TRACE=retain-on-failure`, then `npm run bdd:report:html`, open the failed test, *Trace*): every action with the page before and after.
 
 ## Common mistakes
 

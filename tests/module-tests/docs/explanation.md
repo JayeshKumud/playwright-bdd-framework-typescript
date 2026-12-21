@@ -14,7 +14,7 @@ Not as one class. Each job is its own fixture:
 | the browser context and page, opened lazily | Playwright's `context` and `page` fixtures, created on first use |
 | the page objects of the scenario (`pageComponent`) | the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), which keeps one page object per window |
 | the current window | `ui` and `windows` |
-| `close(failed)`: trace, context, clean-up | fixture tear-downs and `trace: 'retain-on-failure'` |
+| `close(failed)`: trace, context, clean-up | fixture tear-downs and the `TRACE` setting (off by default) |
 | the scenario name | `$testInfo.title` in a hook, `testInfo.title` in a fixture |
 | settings | `env` from `config/env.ts` |
 
