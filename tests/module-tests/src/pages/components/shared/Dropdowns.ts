@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { Logger } from '../../../core/log';
 import { healingPage, plainPage } from '../../../library/healing/HealingPage';
 import { PageLoad } from './PageLoad';
@@ -9,12 +9,14 @@ const log = Logger.of(__filename);
 const OPTION_TIMEOUT_MS = 5_000;
 
 /**
- * The window's dropdowns: the dropdown menu and its options, and the filter dropdowns, found by their label.
+ * The window's dropdowns: the dropdown menu and its options, the filter dropdowns, found by their label, and any
+ * dropdown field (dropdownV2), by its data-testid or label.
  *
  * @example
  * await windows.current().shared().dropdowns().select('Unique Window');
  * await windows.current().shared().dropdowns().openFilter('TEST1');
  * const value = await windows.current().shared().dropdowns().filterValue('TEST1');
+ * await windows.current().shared().dropdowns().selectByTestId('type-dropdown', 'Value A');
  */
 export class Dropdowns {
     /** The window; its locators heal. */
@@ -138,4 +140,77 @@ export class Dropdowns {
     async filterValue(label: string): Promise<string> {
         return this.filterInput(label).inputValue();
     }
+
+    // Any dropdown field (dropdownV2)
+
+    /**
+     * Selects a value in the dropdown field with this data-testid and checks the field shows it. Nothing is clicked
+     * if it shows the value already. For fields that hold one value.
+     *
+     * @param testId - the data-testid of the field or of an element around it
+     * @param value - its text, exactly as shown
+     * @throws Error if the open list has no such value
+     *
+     * @example
+     * await this.shared().dropdowns().selectByTestId('type-dropdown', 'Value A');
+     */
+    async selectByTestId(testId: string, value: string): Promise<void> {
+        const around = `[data-testid=${JSON.stringify(testId)}]`;
+        const field = this.plainPage.locator(`${around} .dropdownV2-container, ${around}.dropdownV2-container`);
+        await this.selectIn(field, testId, value);
+    }
+
+    /**
+     * Like {@link selectByTestId}, for the dropdown field with this label above it.
+     *
+     * @param label - the dropdown's label, exactly as shown
+     * @param value - its text, exactly as shown
+     * @throws Error if the open list has no such value
+     */
+    async selectByLabel(label: string, value: string): Promise<void> {
+        const field = this.plainPage.locator(
+            `.dropdownV2-container:has(p.dropdownV2-label:text-is(${JSON.stringify(label)}))`,
+        );
+        await this.selectIn(field, label, value);
+    }
+
+    /** Opens the field unless it is open, clicks the value and checks the field shows it. */
+    private async selectIn(field: Locator, name: string, value: string): Promise<void> {
+        const input = field.getByTestId('dropdown-v2-input');
+        const shown = wholeText(value);
+        if (shown.test(await input.inputValue())) return;
+        if ((await field.locator('.dropdownV2-input-container-open').count()) === 0) await input.click();
+        const option = this.fieldOption(field, value);
+        try {
+            await option.waitFor({ timeout: OPTION_TIMEOUT_MS });
+        } catch (cause) {
+            const texts = (await field.innerText()).split('\n').map((text) => text.trim());
+            await this.plainPage.keyboard.press('Escape');
+            throw new Error(
+                `The dropdown "${name}" has no value "${value}". It shows: ${JSON.stringify(texts.filter(Boolean))}`,
+                { cause },
+            );
+        }
+        await option.click();
+        await expect(input).toHaveValue(shown);
+    }
+
+    /**
+     * A value of an open field, by its exact text: inside the field, or an option of a list the app draws elsewhere on
+     * the page. Never the field's own label.
+     */
+    private fieldOption(field: Locator, value: string): Locator {
+        return field
+            .locator(':not(.dropdownV2-label)')
+            .and(field.getByText(value, { exact: true }))
+            .or(this.plainPage.getByRole('option', { name: value, exact: true }))
+            .locator('visible=true')
+            .first();
+    }
+}
+
+/** The whole of a text, any spaces in it matching any spaces. */
+function wholeText(text: string): RegExp {
+    const escaped = text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^\\s*${escaped.replace(/\s+/g, '\\s+')}\\s*$`);
 }
