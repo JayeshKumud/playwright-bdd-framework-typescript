@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { Dropdowns } from './Dropdowns';
+import { OptionUnit } from './OptionUnit';
 
 /**
  * Two dropdown fields (dropdownV2): "first" shows its list inside the field, "second" elsewhere on the page, as
@@ -70,5 +71,55 @@ test.describe('Dropdowns: dropdown fields', () => {
         );
         await expect(page.locator('.dropdownV2-input-container-open')).toHaveCount(0);
         await expect(input(page, 'first')).toHaveValue('Value B');
+    });
+});
+
+/** Two unit buttons in grid cells; a right click on either opens one list, and a click on an option writes it to #picked. */
+const UNIT_LIST = `
+  <div class="ag-row">
+    <div class="ag-cell"><button>Value A</button></div>
+    <div class="ag-cell"><button>Value B</button></div>
+  </div>
+  <div id="menu" class="ag-menu" style="display:none">
+    <div class="ag-menu-option"><span class="ag-menu-option-text">Edit</span></div>
+    <div class="ag-menu-option"><span class="ag-menu-option-text">Edit all</span></div>
+    <div class="ag-menu-option"><span class="ag-menu-option-text">Delete</span></div>
+  </div>
+  <div id="picked"></div>
+  <script>
+    const menu = document.getElementById('menu');
+    let target = '';
+    document.querySelectorAll('button').forEach((b) => b.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      target = b.innerText;
+      menu.style.display = 'block';
+    }));
+    document.querySelectorAll('.ag-menu-option').forEach((o) => o.addEventListener('click', () => {
+      document.getElementById('picked').innerText = target + ': ' + o.innerText.trim();
+      menu.style.display = 'none';
+    }));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.style.display = 'none'; });
+  </script>`;
+
+test.describe('Dropdowns.selectUnit', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setContent(UNIT_LIST);
+    });
+
+    test('picks the option with exactly that text', async ({ page }) => {
+        await new Dropdowns(page).selectUnit('Value B', OptionUnit.EDIT);
+        await expect(page.locator('#picked')).toHaveText('Value B: Edit');
+    });
+
+    test('picks the option of the button right-clicked', async ({ page }) => {
+        await new Dropdowns(page).selectUnit('Value A', OptionUnit.DELETE);
+        await expect(page.locator('#picked')).toHaveText('Value A: Delete');
+    });
+
+    test('fails at once naming the options and closes the list', async ({ page }) => {
+        await expect(new Dropdowns(page).selectUnit('Value A', OptionUnit.COPY)).rejects.toThrow(
+            'the list has no option "Copy". It shows: ["Edit","Edit all","Delete"]',
+        );
+        await expect(page.locator('#menu')).toBeHidden();
     });
 });

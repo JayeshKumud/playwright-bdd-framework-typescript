@@ -1,6 +1,8 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { Logger } from '../../../core/log';
 import { healingPage, plainPage } from '../../../library/healing/HealingPage';
+import type { WindowNavigator } from '../../window/WindowNavigator';
+import { OptionUnit } from './OptionUnit';
 import { PageLoad } from './PageLoad';
 
 const log = Logger.of(__filename);
@@ -10,13 +12,14 @@ const OPTION_TIMEOUT_MS = 5_000;
 
 /**
  * The window's dropdowns: the dropdown menu and its options, the filter dropdowns, found by their label, and any
- * dropdown field (dropdownV2), by its data-testid or label.
+ * dropdown field (dropdownV2), by its data-testid or label, and a unit button's right-click list.
  *
  * @example
  * await windows.current().shared().dropdowns().select('Unique Window');
  * await windows.current().shared().dropdowns().openFilter('TEST1');
  * const value = await windows.current().shared().dropdowns().filterValue('TEST1');
  * await windows.current().shared().dropdowns().selectByTestId('type-dropdown', 'Value A');
+ * await windows.current().shared().dropdowns().selectUnit('Value A', OptionUnit.EDIT);
  */
 export class Dropdowns {
     /** The window; its locators heal. */
@@ -206,6 +209,66 @@ export class Dropdowns {
             .or(this.plainPage.getByRole('option', { name: value, exact: true }))
             .locator('visible=true')
             .first();
+    }
+
+    // A unit button's right-click list
+
+    /**
+     * Right-clicks the button whose name is exactly `buttonText` (anywhere on the page, a grid cell included) and
+     * clicks the option of the list it opens. If the list has no such option it is closed and the call fails at once,
+     * naming the options it shows.
+     *
+     * @param buttonText - the button's name, like `Value A`
+     * @param option - the option, like `OptionUnit.EDIT`
+     * @throws Error if the list has no such option
+     */
+    async selectUnit(buttonText: string, option: OptionUnit): Promise<void> {
+        await (await this.unitOption(buttonText, option)).click();
+    }
+
+    /**
+     * {@link selectUnit} for an option that opens a window: the right click opens only the list, and the click on
+     * the option is the one waited on for the new window. That window's title is checked (no title accepts any new
+     * window) and it becomes current, so the steps after it work on it.
+     *
+     * @example
+     * await windows.current().shared().dropdowns().selectUnitAndOpen(windows, 'Value A', OptionUnit.VIEW, 'Window Title');
+     *
+     * @param windows - the scenario's windows (the `windows` fixture)
+     * @returns the window the option opened
+     * @throws Error if the list has no such option, or no window with that title opens
+     */
+    async selectUnitAndOpen(
+        windows: WindowNavigator,
+        buttonText: string,
+        option: OptionUnit,
+        title?: string,
+    ): Promise<Page> {
+        const item = await this.unitOption(buttonText, option);
+        return windows.open(() => item.click(), title);
+    }
+
+    /** Right-clicks the button and waits for the option in the list it opens (never healed). */
+    private async unitOption(buttonText: string, option: OptionUnit): Promise<Locator> {
+        await this.page
+            .getByRole('button', { name: buttonText, exact: true })
+            .locator('visible=true')
+            .first()
+            .click({ button: 'right' });
+        const options = this.plainPage.locator(".ag-menu-option, [role='menuitem']").locator('visible=true');
+        const item = options.filter({ has: this.plainPage.getByText(option, { exact: true }) }).first();
+        try {
+            await item.waitFor({ timeout: OPTION_TIMEOUT_MS });
+        } catch (cause) {
+            const shown = (await options.allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+            await this.plainPage.keyboard.press('Escape');
+            throw new Error(
+                `After a right click on the button "${buttonText}" the list has no option "${option}". ` +
+                    `It shows: ${JSON.stringify(shown)}`,
+                { cause },
+            );
+        }
+        return item;
     }
 }
 

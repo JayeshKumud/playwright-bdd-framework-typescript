@@ -8,6 +8,8 @@ import { UniquePage } from '../fe-module/UniquePage';
 import { Window } from './Window';
 import { GenericPage } from '../GenericPage';
 import { UiState, WindowNavigator } from './WindowNavigator';
+import { Dropdowns } from '../components/shared/Dropdowns';
+import { OptionUnit } from '../components/shared/OptionUnit';
 
 /** WindowNavigator on real pages: open() waits for the window to load, and current() follows it. */
 
@@ -235,5 +237,21 @@ test.describe('WindowNavigator with a window opened without it (page.goto)', () 
         expect(uniquePage.window()).toBe(unique);
         expect(windows.current()).toBe(uniquePage);
         expect(context.pages().length, 'no window opened').toBe(2);
+    });
+});
+
+test.describe('Dropdowns.selectUnitAndOpen', () => {
+    test('a unit option that opens a window makes it current', async ({ page }) => {
+        await page.setContent(
+            `<title>Home</title><button>Value A</button>` +
+                `<div id="menu" class="ag-menu" style="display:none"><div class="ag-menu-option" onclick="details()">View</div></div>` +
+                `<script>document.querySelector('button').addEventListener('contextmenu', (e) => { e.preventDefault(); ` +
+                `document.getElementById('menu').style.display = 'block'; }); ` +
+                `function details() { const w = window.open('', '_blank'); w.document.title = 'Details'; ${LOAD('w.document')} }</script>`,
+        );
+        const windows = navigatorOn(page);
+        const details = await new Dropdowns(page).selectUnitAndOpen(windows, 'Value A', OptionUnit.VIEW, 'Details');
+        expect(await details.title()).toBe('Details');
+        expect(windows.current().window(), 'the current window').toBe(details);
     });
 });
