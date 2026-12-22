@@ -1,6 +1,9 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { healingPage, plainPage } from '../../../library/healing/HealingPage';
+import { ContextMenuOption } from './ContextMenuOption';
 import { PageLoad } from './PageLoad';
+
+const OPTION_TIMEOUT_MS = 5_000;
 
 /**
  * The window's buttons: help, keyboard shortcuts, log out, any button by its text.
@@ -9,6 +12,7 @@ import { PageLoad } from './PageLoad';
  * await windows.current().shared().buttons().verifyHelp('Price - Help Guide');
  * await expect(pages.home().shared().buttons().text('Admin')).toBeVisible();
  * await pages.home().shared().buttons().logout();
+ * await windows.current().shared().buttons().rightClickAndSelect('Value A', ContextMenuOption.EDIT);
  */
 export class Buttons {
     /** Text of the log out button (home page). */
@@ -80,6 +84,37 @@ export class Buttons {
         } finally {
             await helpPage.close();
         }
+    }
+
+    /**
+     * Right-clicks the button whose name is exactly `buttonText` (anywhere on the page, a grid cell included), then
+     * clicks the option of the list that opens whose text is exactly `option`. If the list has no such option it is
+     * closed and the call fails, naming the options it shows.
+     *
+     * @param buttonText - the button's name, like `Value A`
+     * @param option - the option, like `ContextMenuOption.EDIT`
+     * @throws Error if the list has no such option
+     */
+    async rightClickAndSelect(buttonText: string, option: ContextMenuOption): Promise<void> {
+        await this.page
+            .getByRole('button', { name: buttonText, exact: true })
+            .locator('visible=true')
+            .first()
+            .click({ button: 'right' });
+        const options = this.plainPage.locator(".ag-menu-option, [role='menuitem']").locator('visible=true');
+        const item = options.filter({ has: this.plainPage.getByText(option, { exact: true }) }).first();
+        try {
+            await item.waitFor({ timeout: OPTION_TIMEOUT_MS });
+        } catch (cause) {
+            const shown = (await options.allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+            await this.plainPage.keyboard.press('Escape');
+            throw new Error(
+                `After a right click on the button "${buttonText}" the list has no option "${option}". ` +
+                    `It shows: ${JSON.stringify(shown)}`,
+                { cause },
+            );
+        }
+        await item.click();
     }
 
     /** Clicks the keyboard shortcuts button. */
