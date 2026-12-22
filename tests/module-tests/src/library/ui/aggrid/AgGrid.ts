@@ -222,6 +222,34 @@ export class AgGrid {
     }
 
     /**
+     * Scrolls the grid down, from its top, until a row whose column shows the value is drawn: a long grid only has the
+     * rows near the visible part in the page, so {@link rows} cannot find one further down. Does not scroll if the row
+     * is there already, or if the grid's locator file has no "rowsViewport". If no row shows the value, the grid is
+     * left at its end, and {@link rows} then fails naming it.
+     *
+     * @param header - the column
+     * @param value - the value
+     *
+     * @example
+     * await (await grid.scrollToRow('Header1', 'Header1Value')).rows({ Header1: 'Header1Value' });
+     */
+    async scrollToRow(header: string, value: string): Promise<this> {
+        const cells = this.inGrid('row').locator(await this.cellSelector(header));
+        const drawn = async () => (await this.scan(cells, value)).some((c) => c.matches);
+        if ((await drawn()) || !this.el.has('rowsViewport')) return this;
+        const viewport = this.inGrid('rowsViewport').first();
+        if ((await viewport.count()) === 0) return this;
+        const page = this.gridRoot.page();
+        await viewport.evaluate((v) => (v.scrollTop = 0));
+        await page.waitForTimeout(ROWS_DRAWN_MS);
+        while (!(await drawn())) {
+            if (!(await viewport.evaluate(scrollDown))) return this;
+            await page.waitForTimeout(ROWS_DRAWN_MS);
+        }
+        return this;
+    }
+
+    /**
      * The rows that show every value of `match`; waits for one.
      *
      * @param match - header to value
@@ -356,6 +384,16 @@ export class AgGrid {
         const name = elementType.trim().toLowerCase();
         return (ELEMENT_TYPES as readonly string[]).includes(name) ? this.el.selector(name) : elementType.trim();
     }
+}
+
+/** How long the grid gets to draw its rows after each scroll. */
+const ROWS_DRAWN_MS = 150;
+
+/** Browser code: scrolls down by most of the element's height; false if it was at the end already. */
+function scrollDown(viewport: Element): boolean {
+    const before = viewport.scrollTop;
+    viewport.scrollTop = before + Math.max(viewport.clientHeight * 0.8, 1);
+    return viewport.scrollTop > before;
 }
 
 /** A window's grid pick: a column, or a container selector. */

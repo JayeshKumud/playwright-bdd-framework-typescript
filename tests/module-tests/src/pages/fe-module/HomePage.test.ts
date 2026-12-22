@@ -78,7 +78,47 @@ const ROLES = `
     function select(role) { document.getElementById('selected').innerHTML += '<button>' + role + '</button>'; }
   </script>`;
 
+/** 200 roles, of which only those near the visible part are in the page, redrawn on scroll as AG Grid does. */
+const MANY_ROLES = `
+  <div id="selected"></div>
+  <div class="ag-root-wrapper">
+    <div class="ag-header"><div class="ag-header-cell" col-id="c1"><span class="ag-header-cell-text">Role</span></div></div>
+    <div class="ag-body-viewport" style="height: 200px; overflow-y: auto">
+      <div class="ag-center-cols-container" style="height: 8000px; position: relative"></div>
+    </div>
+  </div>
+  <script>
+    const viewport = document.querySelector('.ag-body-viewport');
+    function select(role) { document.getElementById('selected').innerHTML = '<button>' + role + '</button>'; }
+    function draw() {
+      const first = Math.max(0, Math.floor(viewport.scrollTop / 40) - 2);
+      let html = '';
+      for (let i = first; i < Math.min(200, first + 9); i++) {
+        html += '<div class="ag-row" row-index="' + i + '" style="position: absolute; height: 40px; top: ' + i * 40 + 'px">' +
+          '<div class="ag-cell" col-id="c1">ROLE' + i + '</div>' +
+          '<div class="ag-cell" col-id="c2"><button onclick="select(\\'ROLE' + i + '\\')">Select</button></div></div>';
+      }
+      document.querySelector('.ag-center-cols-container').innerHTML = html;
+    }
+    viewport.addEventListener('scroll', () => requestAnimationFrame(draw));
+    draw();
+  </script>`;
+
 test.describe('HomePage.selectRole', () => {
+    test('scrolls down to a role that is not drawn yet', async ({ page }) => {
+        await page.setContent(MANY_ROLES);
+        await expect(page.getByText('ROLE150', { exact: true })).toHaveCount(0);
+        for (const role of ['ROLE150', 'ROLE199', 'ROLE3']) {
+            await new HomePage(page).selectRole(role);
+            await expect(page.locator('#selected')).toHaveText(role);
+        }
+    });
+
+    test('fails clearly when a long grid has no such role', async ({ page }) => {
+        await page.setContent(MANY_ROLES);
+        await expect(new HomePage(page).selectRole('ABC')).rejects.toThrow(/a grid row where "Role" is "ABC" is shown/);
+    });
+
     test("clicks Select in exactly this role's row", async ({ page }) => {
         await page.setContent(ROLES);
         await new HomePage(page).selectRole('COE');

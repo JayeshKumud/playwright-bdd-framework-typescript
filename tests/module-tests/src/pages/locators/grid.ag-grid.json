@@ -1,5 +1,5 @@
 {
-  "_comment": "GridLibrary locators for AG Grid: header cells and cells carry col-id, rows row-index; HEADER is the header text. headerResize, headerFilterButton and headerLabel are searched inside a header cell; a click on headerLabel sorts the column; filterPopup holds an open filter's checkboxes, filterSearch its search box.",
+  "_comment": "GridLibrary locators for AG Grid: header cells and cells carry col-id, rows row-index; HEADER is the header text. headerResize, headerFilterButton and headerLabel are searched inside a header cell; a click on headerLabel sorts the column; filterPopup holds an open filter's checkboxes, filterSearch its search box; rowsViewport is the part that scrolls up and down (scrollToRow).",
   "root": ".ag-root-wrapper",
   "header": ".ag-header",
   "headerCell": ".ag-header-cell:has(.ag-header-cell-text:text-is('HEADER'))",
@@ -10,6 +10,7 @@
   "filterSearch": ".ag-mini-filter input",
   "loadingOverlay": ".ag-overlay-loading-wrapper",
   "rowsOrNoRows": ".ag-center-cols-container .ag-row, .ag-overlay-no-rows-wrapper",
+  "rowsViewport": ".ag-body-viewport",
   "row": ".ag-row",
   "cell": ".ag-cell",
   "checkbox": "input[type='checkbox']",

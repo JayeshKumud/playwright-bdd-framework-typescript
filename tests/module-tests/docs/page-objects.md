@@ -380,6 +380,7 @@ await grid.cells('Header1', 'Header1Value');               // the Header1 cells 
 await grid.cellWithValue('Header1Value');                   // every cell, in any column, showing it
 await grid.contains('Header1', 'Header1Value');            // true / false, waits up to the action timeout
 await grid.columnValues('Header1');                         // ['Header1Value', 'Header1Value2']
+await grid.scrollToRow('Header1', 'Header1Value');          // scrolls a long grid down until that row is drawn, then use rows
 await grid.rows(match);                                     // every row matching both columns
 await grid.cells(match, 'Header3');                         // the Header3 cells of those rows
 await grid.values(match, 'Header3');                        // their texts: ['Header3Value']
@@ -398,6 +399,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `cellWithValue(value)` | every cell, in any column, whose whole text is `value` |
 | `contains(header, value)` | whether the column shows the value |
 | `columnValues(header)` | the texts of the column, top to bottom (by `row-index` for AG Grid), trimmed |
+| `scrollToRow(header, value)` | the grid, scrolled down until a row showing the value in that column is drawn; a long grid only has the rows near the visible part in the page. Does not fail when there is none: `rows` then does |
 | `rows(match)` | every row showing all the values, top to bottom; for AG Grid, all parts of them (pinned and scrolling parts share a `row-index`) |
 | `cells(match, targetHeader)` | the `targetHeader` cells of those rows |
 | `values(match, targetHeader)` | their trimmed texts, as `string[]` |
@@ -439,8 +441,9 @@ await grid.rowActions().clickElement({ Header1: 'Header1Value' }, 'link', 'Heade
 | `sorting().verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
 | `sorting().verify(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
 | `filters().button(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
-| `filters().verify(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, then puts the filter back and closes it |
-| `filters().verifyAll(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
+| `filters().verify(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, and closes the filter; it stays on until `reset` |
+| `filters().reset(header)` | takes the column's filter off |
+| `filters().verifyAll(columns)` | `verify`, then `reset`, for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
 | `rowActions().verifyValues(match, targetHeader, expected)` | **one cell**: every matching row shows `expected` in that column (`70` is `70.00`); fails if the rows show no such cell |
 | `rowActions().verifyRow(row)` | **one row, several cells**: the first entry finds the row, each other entry is checked with `verifyValues`. The steps "the grid displays row details" and "the Price grid displays row details" call it for each table row |
 | `rowActions().verifyRowWhoseKeyColumnHasNoHeader(row)` | **one row, when the column that names it has no header text** (the table's top-left cell is empty): the row showing the other values is found, and it must show the first value. `verifyRow` calls it for such a row. An empty value matches an empty cell or `-` |
@@ -640,7 +643,7 @@ The result is cached for the grid object.
 
 A page object passes its grid's file by name in its `agGrid()`: `new AgGrid(this.page, 'grid.<items>-table')`. A new kind of grid needs a
 new file with the same keys (`root`, `header`, `headerCell` with `HEADER`, `rowsOrNoRows`, `row`, `cell`, and
-the element types); `loadingOverlay` is optional.
+the element types); `loadingOverlay` and `rowsViewport` (the part `scrollToRow` scrolls) are optional.
 
 Every selector except `root` is searched **inside the grid's root**, so write them relative to it: `thead`, not
 `#items-table thead` (Playwright does not count the root itself when it searches inside it, so a selector that

@@ -12,7 +12,8 @@ const log = Logger.of(__filename);
  *
  * @example
  * const grid = await pages.price().agGrid().waitUntilLoaded();
- * await grid.filters().verify('Header1', 'Header1Value');
+ * await grid.filters().verify('Header1', 'Header1Value'); // the filter stays on
+ * await grid.filters().reset('Header1');
  * await grid.filters().verifyAll({ Header1: 'Header1Value', Header2: 'Header2Value' });
  */
 export class AgGridFilters {
@@ -37,11 +38,11 @@ export class AgGridFilters {
     // Filtering
 
     /**
-     * Filters a column by one of its values and checks the grid then shows only that value in it: opens the column's
-     * filter, unticks "(Select All)" if the filter has it, types the value in the filter's search box if it has one (a
-     * long list shows only some of its values), ticks the checkbox named the value, and checks every value shown in
-     * the column. Then puts the filter back (empties the search box, ticks "(Select All)" again, or unticks the value)
-     * and closes it, so the next column starts from the whole grid.
+     * Filters a column by one of its values and checks the column then shows only that value: opens the column's
+     * filter, unticks every value ("(Select All)" if the filter has it), types the value in the filter's search box if
+     * it has one (a long list shows only some of its values), ticks it, and closes the filter. The filter stays on,
+     * also when the check fails: take it off with {@link reset}. A filter already on this column is replaced; those of
+     * other columns stay.
      *
      * The checkboxes are found on the window's plain page (never healed: a value missing from the filter must fail,
      * not find another checkbox), inside the locator file's "filterPopup" if it has one.
@@ -56,34 +57,61 @@ export class AgGridFilters {
     async verify(header: string, value: string): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         const popup = await this.openFilter(header, what);
-        const item = filterItem(popup, value);
-        const selectAll = (await filterItem(popup, SELECT_ALL).count()) ? filterItem(popup, SELECT_ALL) : null;
-        const search = await this.filterSearch(popup);
         try {
+            const search = await this.emptiedSearch(popup);
+            const selectAll = await selectAllOf(popup);
             if (selectAll) {
                 // from all or part ticked: tick them all, then untick them all
                 await setTicked(selectAll, true, SELECT_ALL_TEXT);
                 await setTicked(selectAll, false, SELECT_ALL_TEXT);
+            } else if (!isWholeWindow(popup)) {
+                await untickAll(popup);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search) await search.fill(value);
+            const item = filterItem(popup, value);
             await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
             await setTicked(item, true, value);
             // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
             const tree = await item.evaluate((element) => element.getAttribute('role') === 'treeitem');
             await this.verifyOnly(header, value, tree ? holdsWord : sameValue);
         } finally {
-            // back to the whole grid; a failure here must not hide the check's own
-            await this.undoFilter(header, item, selectAll, search).catch((error: Error) =>
-                log.warn('Could not clear the filter of {}: {}', what, error.message.split('\n')[0]),
-            );
+            await this.closeFilter(header, popup);
         }
         return this;
     }
 
     /**
-     * Checks each column's filter in turn, as verifyFilter: filters by the value, checks the column, clears the filter.
-     * Checks all the columns, then fails once, naming every failure.
+     * Takes a column's filter off, so it hides no rows: empties its search box and ticks "(Select All)", or unticks
+     * every value if the filter has no "(Select All)". The filters of other columns stay.
+     *
+     * @throws Error if the filter does not open, or its values cannot be told from the window's other checkboxes
+     */
+    async reset(header: string): Promise<this> {
+        const what = `the column "${header}" of ${this.grid.name()}`;
+        const popup = await this.openFilter(header, what);
+        try {
+            await this.emptiedSearch(popup);
+            const selectAll = await selectAllOf(popup);
+            if (selectAll) {
+                await setTicked(selectAll, true, SELECT_ALL_TEXT);
+            } else if (!isWholeWindow(popup)) {
+                await untickAll(popup);
+            } else {
+                throw new Error(
+                    `Cannot reset the filter of ${what}: it has no ${SELECT_ALL_TEXT} and is not inside the locator ` +
+                        `file's "filterPopup", so its values cannot be told from the window's other checkboxes`,
+                );
+            }
+        } finally {
+            await this.closeFilter(header, popup);
+        }
+        return this;
+    }
+
+    /**
+     * Checks each column's filter on its own: {@link verify}, then {@link reset}, so no filter is left on. Checks all
+     * the columns, then fails once, naming every failure.
      *
      * @param columns - each header with the value to filter it by
      * @throws Error naming each column that failed
@@ -102,6 +130,10 @@ export class AgGridFilters {
             } catch (error) {
                 failures.push(`- ${header} = ${quoted(value)}: ${(error as Error).message.split('\n')[0]}`);
             }
+            // a failure here must not hide the check's own
+            await this.reset(header).catch((error: Error) =>
+                log.warn('Could not reset the filter of the column "{}": {}', header, error.message.split('\n')[0]),
+            );
         }
         if (failures.length) {
             throw new Error(
@@ -174,24 +206,18 @@ export class AgGridFilters {
         }
     }
 
-    /**
-     * Puts a column's filter back and closes it, opening it again if it closed: empties its search box, then ticks
-     * "(Select All)", or (without it) unticks the value's checkbox.
-     */
-    private async undoFilter(
-        header: string,
-        checkbox: Locator,
-        selectAll: Locator | null,
-        search: Locator | null,
-    ): Promise<void> {
-        const opened = selectAll ?? search ?? checkbox;
-        if (!(await opened.isVisible())) await (await this.button(header)).click();
+    /** An open filter's search box, emptied so that the filter lists every value, or null if it has none. */
+    private async emptiedSearch(popup: Locator | Page): Promise<Locator | null> {
+        const search = await this.filterSearch(popup);
         if (search && (await search.inputValue())) await search.fill('');
-        if (selectAll) await setTicked(selectAll, true, SELECT_ALL_TEXT);
-        else if (await checkbox.isVisible()) await setTicked(checkbox, false, 'the value');
+        return search;
+    }
+
+    /** Closes an open filter, so the next one opened is the only one; what it filters by stays. */
+    private async closeFilter(header: string, popup: Locator | Page): Promise<void> {
+        if (!(await filterItems(popup).first().isVisible()) && !(await this.filterSearch(popup))) return;
         const page = this.grid.root().page();
         await page.keyboard.press('Escape');
-        // closed, so the next column's filter is the only one open
         const selector = this.grid.partSelector('filterPopup');
         if (selector) {
             await expect(page.locator(selector).filter({ visible: true }))
@@ -281,6 +307,22 @@ function filterItems(where: Locator | Page): Locator {
         .or(where.getByRole('treeitem'))
         .or(where.getByRole('option'))
         .filter({ visible: true });
+}
+
+/** The "(Select All)" of an open filter, or null if it has none. */
+async function selectAllOf(popup: Locator | Page): Promise<Locator | null> {
+    const selectAll = filterItem(popup, SELECT_ALL);
+    return (await selectAll.count()) ? selectAll : null;
+}
+
+/** Unticks every ticked value of an open filter. */
+async function untickAll(popup: Locator | Page): Promise<void> {
+    for (const item of await filterItems(popup).all()) await setTicked(item, false, 'a value');
+}
+
+/** Whether the filter's values are looked for on the whole window, which has other checkboxes too. */
+function isWholeWindow(popup: Locator | Page): boolean {
+    return !('page' in popup);
 }
 
 /**

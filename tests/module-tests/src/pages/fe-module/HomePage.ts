@@ -54,14 +54,15 @@ export class HomePage extends PageComponent {
     }
 
     /**
-     * The Select button in the role's row of the role grid. Never healed: another row's button would select another
-     * role.
+     * The Select button in the role's row of the role grid, scrolling the grid down to it if needed. Never healed:
+     * another row's button would select another role.
      *
      * @param role - what the Role column shows
      * @throws Error if no row shows the role
      */
     async selectRoleButton(role: string): Promise<Locator> {
         const grid = await this.agGrid(HomePage.ROLE_HEADER).waitUntilLoaded();
+        await grid.scrollToRow(HomePage.ROLE_HEADER, role);
         const row = await grid.rows({ [HomePage.ROLE_HEADER]: role });
         return row.getByRole('button', { name: 'Select', exact: true });
     }

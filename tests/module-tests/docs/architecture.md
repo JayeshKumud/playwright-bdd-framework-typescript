@@ -140,6 +140,8 @@ classDiagram
     }
     class AgGridFilters {
         +button(header)
+        +verify(header, value)
+        +reset(header)
         +verifyAll(columns)
     }
     class AgGridRowActions {

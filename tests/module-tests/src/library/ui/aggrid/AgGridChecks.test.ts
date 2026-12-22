@@ -415,6 +415,8 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         await page.keyboard.press('Escape');
         expect(await grid.columnValues('Name')).toEqual(['Alan']);
         await grid.filters().verify('Time', '09:15');
+        expect(await grid.columnValues('Name')).toEqual(['Alan']);
+        await grid.filters().reset('Time');
         // the search box emptied, every value ticked again
         await (await grid.filters().button('Time')).click();
         await expect(page.locator('.ag-mini-filter input')).toHaveValue('');
@@ -426,6 +428,7 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         await expect(grid.filters().verify('Time', '23:59')).rejects.toThrow(
             'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
         );
+        await grid.filters().reset('Time');
         await expect(grid.filters().verify('Count', '300')).rejects.toThrow(
             'the column "Count" of the grid shows other values after filtering by "300": "251" (2 of 3 rows)',
         );
@@ -451,8 +454,30 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
             document.querySelectorAll('.ag-filter').forEach((e) => e.classList.replace('ag-filter', 'ag-menu'));
         });
         await grid.filters().verify('Time', '09:15');
+        expect(await grid.columnValues('Name')).toEqual(['Alan']);
+        await grid.filters().reset('Time');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
+
+    for (const [kind, html] of Object.entries({ FILTER_GRID, SELECT_ALL_GRID, TREE_GRID, TREE_CHECKBOX_GRID })) {
+        test(`a verified filter stays on until reset: ${kind}`, async ({ page }) => {
+            await page.setContent(html);
+            const grid = await new AgGrid(page).waitUntilLoaded();
+            const filters = grid.filters();
+            await filters.verify('Time', '21:01');
+            await expect(page.locator('.ag-filter')).toBeHidden();
+            expect(await grid.columnValues('Name')).toEqual(['Ada', 'Grace']);
+            // another column's filter comes on top; another value of the same column replaces the first
+            await filters.verify('Count', '300');
+            expect(await grid.columnValues('Name')).toEqual(['Grace']);
+            await filters.reset('Count');
+            await filters.verify('Time', '09:15');
+            expect(await grid.columnValues('Name')).toEqual(['Alan']);
+            await filters.reset('Time');
+            await expect(page.locator('.ag-filter')).toBeHidden();
+            expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+        });
+    }
 
     test('a tree list filter: its values are tree items, found by their text, ticked by a click', async ({ page }) => {
         await page.setContent(TREE_GRID);
@@ -488,7 +513,10 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         const grid = await new AgGrid(page).waitUntilLoaded();
         // searched, 2024 is the only year listed: "(Select All)" shows ticked with it, and the cells are 22/03/2024
         await grid.filters().verify('Created', '2024');
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Grace']);
         await grid.filters().verify('Created', '2023');
+        expect(await grid.columnValues('Name')).toEqual(['Alan']);
+        await grid.filters().reset('Created');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // a value is still a whole word: 202 is in no cell as one
         await expect(grid.filters().verify('Created', '202')).rejects.toThrow('has no value "202"');
