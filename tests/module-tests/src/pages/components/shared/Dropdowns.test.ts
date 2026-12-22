@@ -123,3 +123,27 @@ test.describe('Dropdowns.selectUnit', () => {
         await expect(page.locator('#menu')).toBeHidden();
     });
 });
+
+/** A field whose list items take the clicks: the text inside them ignores the pointer. */
+const LIST_ITEMS = `
+  <div data-testid="items"><div class="dropdownV2-container">
+    <p class="dropdownV2-label">Header 3</p>
+    <div class="dropdownV2-input-container"><input readonly data-testid="dropdown-v2-input" value="Value A"></div>
+    <ul class="list" hidden>
+      <li data-testid="dropdown-v2-list-item-0"><p class="dropdownV2-list-item-text">Value A</p></li>
+      <li data-testid="dropdown-v2-list-item-1"><p class="dropdownV2-list-item-text">Value B</p></li>
+    </ul></div></div>
+  <style>.dropdownV2-list-item-text { pointer-events: none; }</style>
+  <script>
+    const list = document.querySelector('.list');
+    const field = document.querySelector('input');
+    field.onclick = () => { list.hidden = !list.hidden; };
+    for (const item of list.children) item.onclick = () => { field.value = item.innerText; list.hidden = true; };
+  </script>`;
+
+test('Dropdowns clicks the list item when it takes the clicks instead of its text', async ({ page }) => {
+    await page.setContent(LIST_ITEMS);
+    await new Dropdowns(page).selectByTestId('items', 'Value B');
+    await expect(input(page, 'items')).toHaveValue('Value B');
+    await expect(page.locator('.list')).toBeHidden();
+});

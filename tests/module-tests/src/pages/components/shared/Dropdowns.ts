@@ -199,13 +199,15 @@ export class Dropdowns {
     }
 
     /**
-     * A value of an open field, by its exact text: inside the field, or an option of a list the app draws elsewhere on
-     * the page. Never the field's own label.
+     * A value of an open field, by its exact text: the list item (li) holding it, as the item takes the clicks and not
+     * the text inside it; else the element with the text inside the field, or an option of a list the app draws
+     * elsewhere on the page. Never the field's own label.
      */
     private fieldOption(field: Locator, value: string): Locator {
         return field
-            .locator(':not(.dropdownV2-label)')
-            .and(field.getByText(value, { exact: true }))
+            .locator('li')
+            .filter({ has: this.plainPage.getByText(value, { exact: true }) })
+            .or(field.locator(':not(.dropdownV2-label)').and(field.getByText(value, { exact: true })))
             .or(this.plainPage.getByRole('option', { name: value, exact: true }))
             .locator('visible=true')
             .first();
