@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 import { Buttons } from './Buttons';
 import { Checkbox } from './Checkbox';
 import { DateTimeFields } from './DateTimeFields';
+import { Dialog } from './Dialog';
 import { Dropdowns } from './Dropdowns';
 import { PageLoad } from './PageLoad';
 import { Switches } from './Switches';
@@ -45,6 +46,11 @@ export class SharedComponents {
     /** The checkboxes, by their label. */
     checkbox(): Checkbox {
         return new Checkbox(this.page);
+    }
+
+    /** The open dialog: its title, text and buttons. */
+    dialog(): Dialog {
+        return new Dialog(this.page);
     }
 
     /** Whether the window has finished loading, and clicks that wait for it. */

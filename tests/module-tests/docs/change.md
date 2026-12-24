@@ -2,6 +2,23 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-24: the open dialog
+
+| What | New or changed | File |
+|---|---|---|
+| `Dialog.verifyTitle(title)`, `verifyText(text)`: the dialog's h1 and first paragraph | new | `src/pages/components/shared/Dialog.ts` |
+| `Dialog.clickContinue()`, `clickCancel()`: by the end of the button's `data-testid`, else by its name; `click(button)`: by its name; only inside the dialog | new | same |
+| `Dialog.verifyClosed()`, `root()` | new | same |
+| `SharedComponents.dialog()` | new | `src/pages/components/shared/SharedComponents.ts` |
+| 5 tests | new | `src/pages/components/shared/Dialog.test.ts` |
+| `Dialog` in the lists of shared components | changed | `README.md`, `docs/page-objects.md` |
+
+```ts
+const dialog = this.shared().dialog();
+await dialog.verifyTitle('Title A');
+await dialog.clickContinue();
+```
+
 ## 2026-12-24: working with several windows, explained
 
 | What | New or changed | File |
