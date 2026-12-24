@@ -12,6 +12,8 @@
     "bdd:test:api": "npm run bdd:test -- --grep @api",
     "bdd:test:e2e": "npm run bdd:test -- --grep @e2e",
     "bdd:test:smoke": "npm run bdd:test -- --grep @smoke",
+    "bdd:test:regression": "npm run bdd:test -- --grep @regression",
+    "bdd:ci:regression": "npm ci && npx playwright install chromium && CI=true npm run bdd:test:regression",
     "bdd:test:windows": "npm run bdd:test -- --grep @windows",
     "bdd:test:headed": "npm run bdd:test -- --headed --workers=1",
     "bdd:test:healing": "npm run bdd:test -- --grep @healing",
