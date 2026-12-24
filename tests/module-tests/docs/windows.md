@@ -53,6 +53,106 @@ Is the window one of the app's (in Window.ts)?
 In a feature you need none of them: `When I open the <Price> window` and `When I switch to the "<Price>"
 window` call `switchToWindow`. They are for your own steps and page objects.
 
+## Working with several windows: questions and answers
+
+**In short:** open each window once through `windows`, then call `pages.xxx()` whenever you like. Every page object
+remembers its own window, so its actions go there, whichever window is current or in front.
+
+```ts
+await windows.switchToWindow(Window.<PRICE_WINDOW>);   // window A: opened, registered and current
+await pages.price().openItemsWindow();                 // window B: your own method, opens it by a click (below)
+
+await pages.price().openFilter();                      // runs in window A
+await pages.items().search('Item A');                  // runs in window B
+await pages.price().openFilter();                      // window A again: no switching
+```
+
+### How do I open a window?
+
+| The window opens | Use |
+|---|---|
+| from the dropdown | `windows.switchToWindow(Window.<PRICE_WINDOW>)` |
+| by a click | `windows.open(...)`, see [the same page, opened from the dropdown or by a click](#the-same-page-opened-from-the-dropdown-or-by-a-click) |
+| on its own, the app opened it | `windows.switchTo('Window Title')`, once it is open |
+
+### When do I make a window current?
+
+**Once, when it opens.** `switchToWindow`, `open` and `switchTo` do it for you. Only a window whose title is not exactly
+the one in `Window` (a suffix, for example) needs `makeCurrent(opened, PricePage)` as well. This also registers the page
+object, so `pages.price()` finds it from then on. The scenario's first window needs nothing.
+
+**Again, only for what names no page:**
+
+| You use | Which window | Make it current first? |
+|---|---|---|
+| `pages.price().openFilter()`, any method of a page object | that page's own | no |
+| `pages.price().window().screenshot()` | that page's own | no |
+| `windows.current()` | the current one | yes |
+| `pages.onCurrentWindow(ChartComponent)` | the current one | yes |
+| the shared grid steps in a feature | the current one | yes |
+| the screenshots taken for the report | the current one | yes |
+
+To go back to a window that is open: `await windows.makeCurrent(pages.price())`, whatever its title.
+
+### What if more windows are open?
+
+- **Windows of different pages:** nothing to do. `pages.price()` and `pages.items()` each use their own.
+- **Two windows of the same page:** `pages.price()` is only the one made current **last**. Keep each page object in a
+  variable to use both in one step:
+
+```ts
+const first = await windows.makeCurrent(openedA, PricePage);
+const second = await windows.makeCurrent(openedB, PricePage);
+await first.openFilter();    // window A
+await second.openFilter();   // window B
+```
+
+- **The current window was closed:** Home is current again. Do not use the closed window's page object: open the window
+  again first.
+
+### How do I reach a page's methods?
+
+| Call | Use it |
+|---|---|
+| `pages.price().openFilter()` | **normally**, in any step |
+| `windows.current().shared()...`, `windows.current().agGrid()...` | in a step that works on any window |
+| `pages.onCurrentWindow(ChartComponent)` | for a part of a page shown in several windows |
+| the page object that `switchToWindow` or `makeCurrent` returned | in the same step, or with two windows of one page |
+
+`pages.price()` needs two things: `PricePage` in `Window` and `WINDOW_PAGES` (or in `FIRST_WINDOW_PAGES` for a page of the
+first window), and a method in `Pages` that returns `this.get(PricePage)`.
+
+### What not to do
+
+| Do not | Why | Do instead |
+|---|---|---|
+| use `pages.price()` before its window is open | it is built on the **first** window and finds nothing | open the window first |
+| `new PricePage(page)` in a step | `page` is the first window, and the page object is not registered | `pages.price()` |
+| `makeCurrent(this.window(), PricePage)` in the page that opens it | `this.window()` is the window you are **leaving** | pass the `Page` that `open(...)` returned |
+| click the button, then call `makeCurrent` with no `open(...)` | nothing waits for the new window | `windows.open(() => button.click())` |
+| `open(action, '<Price>')` or `switchTo('<Price>')` when the title has a suffix | titles must match exactly | `open(action)`, then `makeCurrent` |
+| `makeCurrent` before every action | not needed: page objects know their window | call the page's method |
+| forget `await` on `open`, `makeCurrent` or `switchToWindow` | the next line runs before the window is there | `await` each of them |
+| keep a page object in a variable outside the step | it stays on the old window after the window is opened again | call `pages.price()` each time |
+
+### It still does not find the element
+
+Print these right before the line that fails:
+
+```ts
+const used = pages.price().window();
+console.log('used by the page object:', await used.title());
+console.log('all open windows:', await Promise.all(used.context().pages().map((p) => p.title())));
+console.log('found:', await used.locator('YOUR_SELECTOR').count(), 'frames:', used.frames().length);
+```
+
+| Output | Cause |
+|---|---|
+| `used by the page object` is another window | the window was not registered: see "When do I make a window current?" |
+| the right window, `found: 0`, `frames` above 1 | the element may be in an iframe: use `frameLocator(...)` |
+| the right window, `found: 0`, `frames: 1` | the selector is wrong, or the page is still loading: call `verifyDisplayed()` first |
+| the right window, `found: 1` | the locator in the page object differs from the selector you tried |
+
 ## The same page, opened from the dropdown or by a click
 
 Opening differs; using the page is the same, `pages.price()`.

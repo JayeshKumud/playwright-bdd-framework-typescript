@@ -2,6 +2,12 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-24: working with several windows, explained
+
+| What | New or changed | File |
+|---|---|---|
+| "Working with several windows: questions and answers": opening, when to make current, several windows, what not to do | new section | `docs/windows.md` |
+
 ## 2026-12-24: checkboxes by their label
 
 | What | New or changed | File |
