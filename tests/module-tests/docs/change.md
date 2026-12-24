@@ -2,6 +2,17 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-24: pages.xxx() after a window opened by a click
+
+A page opened by a click, whose window title has a suffix, was current but not kept, so `pages.price()` gave an older page
+object or one on the first window. The same fix is in the Java framework.
+
+| What | New or changed | File |
+|---|---|---|
+| `WindowNavigator.makeCurrent`: also keeps the page object, so `pages.xxx()` is the one made current last | changed | `src/pages/window/WindowNavigator.ts` |
+| A test that opens the same page both ways | new | `src/pages/window/WindowNavigator.test.ts` |
+| "The same page, opened from the dropdown or by a click" | new section | `docs/windows.md` |
+
 ## 2026-12-24: login and role pages, components, window size, FTP load test
 
 The rest of the changes of the Java framework (agentic-qa-java) from 14 to 24 December.

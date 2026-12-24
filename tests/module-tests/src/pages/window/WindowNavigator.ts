@@ -4,7 +4,7 @@ import { Logger } from '../../core/log';
 import { useGrid } from '../../library/ui/aggrid/AgGrid';
 import type { Pages } from '../Pages';
 import { PageComponent } from '../PageComponent';
-import type { PageType } from '../PageComponentFactory';
+import { isWindowPage, PageType } from '../PageComponentFactory';
 import { registerNavigator } from './navigators';
 import { pageOf, Window } from './Window';
 import { GenericPage } from '../GenericPage';
@@ -209,7 +209,10 @@ export class WindowNavigator {
         return undefined;
     }
 
-    /** MAKE THIS PAGE OBJECT'S WINDOW CURRENT: brings it to the front; no lookup, no checks. */
+    /**
+     * MAKE THIS PAGE OBJECT'S WINDOW CURRENT: brings it to the front; no lookup, no checks. The page of a window is also
+     * kept, so `pages.price()` is the PricePage made current last, whether its window came from the dropdown or a click.
+     */
     async makeCurrent<T extends PageComponent>(page: T): Promise<T>;
     /**
      * MAKE A WINDOW YOU HAVE CURRENT, WITH YOUR PAGE OBJECT: for a window opened by any code. A new page object each
@@ -229,6 +232,8 @@ export class WindowNavigator {
         const page = type ? this.pages.factory.create(type, target as Page) : (target as T);
         const window = page.window();
         await window.bringToFront();
+        const pageType = page.constructor as PageType<T>;
+        if (isWindowPage(pageType)) this.pages.factory.keep(pageType, page);
         this.currentPage = page;
         this.ui.current = window;
         log.info('Now on the window "{}"', await window.title().catch(() => window.url()));

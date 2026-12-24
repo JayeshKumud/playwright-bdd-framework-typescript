@@ -171,6 +171,30 @@ test.describe('WindowNavigator.makeCurrent', () => {
         expect(await grid.columnValues('Status')).toEqual(['active']);
     });
 
+    test('a page opened from the dropdown or by a click is the one pages gives', async ({ page }) => {
+        await page.setContent(
+            HOME_WITH_DROPDOWN +
+                `<button id="item" onclick="const w = window.open('', '_blank'); ` +
+                `w.document.title = 'Price Booking - Item A'; w.document.body.innerHTML = '<p>Item A</p>'">Item A</button>`,
+        );
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+        const fromDropdown = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+        expect(pages.price()).toBe(fromDropdown);
+
+        await windows.switchToWindow(Window.HOME);
+        const opened = await windows.open(() => page.locator('#item').click()); // its title has a suffix
+        const fromClick = await windows.makeCurrent(opened, PricePage);
+        await expect(opened).toHaveTitle('Price Booking - Item A');
+        expect(pages.price()).toBe(fromClick);
+        expect(pages.price().window()).toBe(opened);
+
+        await windows.switchToWindow(Window.HOME);
+        expect(pages.price(), 'still that window after leaving it').toBe(fromClick);
+        expect(await windows.switchToWindow(Window.PRICE_BOOKING)).toBe(fromDropdown);
+        expect(pages.price(), 'the one made current last').toBe(fromDropdown);
+    });
+
     test('a window you have gets a page object of your class, also from a page object', async ({ page, context }) => {
         await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`);
         const pages = new Pages(page);

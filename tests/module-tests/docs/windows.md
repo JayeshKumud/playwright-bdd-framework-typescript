@@ -53,6 +53,34 @@ Is the window one of the app's (in Window.ts)?
 In a feature you need none of them: `When I open the <Price> window` and `When I switch to the "<Price>"
 window` call `switchToWindow`. They are for your own steps and page objects.
 
+## The same page, opened from the dropdown or by a click
+
+Opening differs; using the page is the same, `pages.price()`.
+
+| The window opens | Open it with |
+|---|---|
+| from the dropdown | `windows.switchToWindow(Window.<PRICE_WINDOW>)` |
+| by a click, its title exactly the one in `Window` | `windows.open(() => button.click(), '<Price>')` |
+| by a click, its title with a suffix or changing | `windows.open(() => button.click())`, then `makeCurrent(opened, PricePage)` |
+
+```ts
+// a page object method that opens <Price> for one item: "<Price> - Item A"
+async openPrice(): Promise<PricePage> {
+    const opened = await this.windows().open(() => this.priceButton.click());   // no title: any new window
+    return this.windows().makeCurrent(opened, PricePage);
+}
+
+// a later step, whichever way the window was opened
+await pages.price().openFilter();
+```
+
+- `pages.price()` is the `PricePage` made current **last**, also after switching to another window.
+- To go back to a window whose title has a suffix: `windows.makeCurrent(pages.price())`. `switchTo` needs the exact title.
+- The page class must be in `Window` and `WINDOW_PAGES`, also if only a click opens it; otherwise `pages.get(...)` refuses it.
+- Without a title only a **new** window is found. For a page that replaces another in the same tab, give the exact title.
+- `makeCurrent` checks nothing: call `verifyDisplayed()` to wait for the page. If that checks the exact title, it fails for
+  a title with a suffix.
+
 ## `current()`: which window am I on
 
 The page object of the window the scenario last opened or switched to. At the start, that is Home. It never opens
