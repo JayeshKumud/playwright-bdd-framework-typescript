@@ -2,6 +2,20 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-24: checkboxes by their label
+
+| What | New or changed | File |
+|---|---|---|
+| `Checkbox.check(label)`, `uncheck(label)`: click only if the state differs, then check it | new | `src/pages/components/shared/Checkbox.ts` |
+| `Checkbox.isChecked(label)`, `byLabel(label)` | new | same |
+| `SharedComponents.checkbox()` | new | `src/pages/components/shared/SharedComponents.ts` |
+| 5 tests | new | `src/pages/components/shared/Checkbox.test.ts` |
+| `Checkbox` in the lists of shared components | changed | `README.md`, `docs/page-objects.md` |
+
+```ts
+await this.shared().checkbox().check('Item A');
+```
+
 ## 2026-12-24: pages.xxx() after a window opened by a click
 
 A page opened by a click, whose window title has a suffix, was current but not kept, so `pages.price()` gave an older page

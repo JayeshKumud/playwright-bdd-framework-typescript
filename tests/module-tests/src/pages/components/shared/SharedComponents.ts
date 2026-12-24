@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { Buttons } from './Buttons';
+import { Checkbox } from './Checkbox';
 import { DateTimeFields } from './DateTimeFields';
 import { Dropdowns } from './Dropdowns';
 import { PageLoad } from './PageLoad';
@@ -39,6 +40,11 @@ export class SharedComponents {
     /** The on/off switches, by their data-testid. */
     switches(): Switches {
         return new Switches(this.page);
+    }
+
+    /** The checkboxes, by their label. */
+    checkbox(): Checkbox {
+        return new Checkbox(this.page);
     }
 
     /** Whether the window has finished loading, and clicks that wait for it. */
