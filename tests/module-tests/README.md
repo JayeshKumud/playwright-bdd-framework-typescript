@@ -75,7 +75,7 @@ file, then `env/common.env`. Module URLs come from `getUrl(moduleName)`: `https:
 tests/module-tests/
 ├── features/                     Gherkin, by area: ui/ api/ e2e/ windows/ (real application)
 ├── src/
-│   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, sample, modules
+│   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, ftp, sample, modules
 │   ├── pages/                    page objects, one folder per module; PageComponent, Pages (the lists), GenericPage
 │   │   ├── components/           the application's own components
 │   │   │   └── shared/           shared(): SharedComponents, Buttons, Dropdowns, DateTimeFields, Switches, PageLoad
@@ -84,7 +84,8 @@ tests/module-tests/
 │   ├── library/                  the parts that know nothing of the application
 │   │   ├── ui/aggrid/            AgGrid (finds and reads grids): columns(), filters(), sorting(), rowActions()
 │   │   ├── ui/locators/          PageElements (reads the grid locator files)
-│   │   ├── ui/browser/           maximize
+│   │   ├── ui/browser/           maximize, windowSize
+│   │   ├── ftp/                  FtpUploader (docs/ftp.md)
 │   │   ├── api/                  ApiClient and the scenario's API log
 │   │   └── healing/              self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── api/                      the application's API clients (<Items>Api)
@@ -93,6 +94,7 @@ tests/module-tests/
 │   │                             ScenarioState + typed keys, Cleanup, unique names, ${variables}, log, RequestTemplate
 │   └── config/                   env.ts (typed settings from env/*.env), urls.ts (module URLs), execution.ts (projects)
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)
+├── testdata/ftp-load/            the files the FTP load test sends
 ├── healing/fingerprints.*.json   the self-healing baselines, one per environment (commit them; updated by local runs)
 ├── env/                          dev-z.env, kt-1.env, common.env (local.env for your own, git-ignored)
 ├── scripts/                      clean.cjs (empties reports/ and .features-gen/), accept-fingerprints.cjs

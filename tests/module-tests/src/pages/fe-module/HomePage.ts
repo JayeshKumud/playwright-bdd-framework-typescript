@@ -1,5 +1,7 @@
 import { expect, Locator } from '@playwright/test';
 import { PageComponent } from '../PageComponent';
+import { LoginPage } from './LoginPage';
+import { RolePage } from './RolePage';
 
 /**
  * The application's home page: the first window after sign in, where other windows are opened from.
@@ -12,7 +14,7 @@ export class HomePage extends PageComponent {
     static readonly TITLE = 'Open Platform';
 
     /** The role grid's column that shows the role; it also tells that grid from the page's other grids. */
-    static readonly ROLE_HEADER = 'Role';
+    static readonly ROLE_HEADER = RolePage.ROLE_HEADER;
 
     /** The add tool button. */
     readonly addToolButton = this.page.locator('.add-tool-button-wrapper');
@@ -54,6 +56,29 @@ export class HomePage extends PageComponent {
     }
 
     /**
+     * Opens the app and gives the page it shows: the {@link LoginPage}, or the {@link RolePage} when the app goes
+     * straight to it (the login server still has a session). With a user, signs in only if the login page appears, and
+     * gives the role page once it is shown.
+     *
+     * @throws Error if neither page appears
+     *
+     * @example
+     * const role = await pages.home().open(env.appUsername, env.appPassword);
+     * await role.selectRole('Admin');
+     */
+    async open(): Promise<LoginPage | RolePage>;
+    async open(username: string, password: string): Promise<RolePage>;
+    async open(username?: string, password?: string): Promise<LoginPage | RolePage> {
+        await this.page.goto('/');
+        const login = new LoginPage(this.plainPage);
+        const role = new RolePage(this.plainPage);
+        if (username === undefined || password === undefined)
+            return (await login.waitForLoginOrRolePage()) ? login : role;
+        await login.signIn(username, password);
+        return role.verifyDisplayed();
+    }
+
+    /**
      * The Select button in the role's row of the role grid, scrolling the grid down to it if needed. Never healed:
      * another row's button would select another role.
      *
@@ -61,10 +86,7 @@ export class HomePage extends PageComponent {
      * @throws Error if no row shows the role
      */
     async selectRoleButton(role: string): Promise<Locator> {
-        const grid = await this.agGrid(HomePage.ROLE_HEADER).waitUntilLoaded();
-        await grid.scrollToRow(HomePage.ROLE_HEADER, role);
-        const row = await grid.rows({ [HomePage.ROLE_HEADER]: role });
-        return row.getByRole('button', { name: 'Select', exact: true });
+        return new RolePage(this.plainPage).selectRoleButton(role);
     }
 
     /** The Select button of the row with this Name. */

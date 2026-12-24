@@ -2,7 +2,9 @@ import { Locator, Page } from '@playwright/test';
 import { plainLocator } from '../library/healing/HealingLocator';
 import { healingPage, plainPage } from '../library/healing/HealingPage';
 import { AgGrid } from '../library/ui/aggrid/AgGrid';
+import { fillWindow, maximizeWindow, resizeWindow } from '../library/ui/browser/windowSize';
 import { SharedComponents } from './components/shared/SharedComponents';
+import type { PageType } from './PageComponentFactory';
 import { navigatorOf } from './window/navigators';
 import type { WindowNavigator } from './window/WindowNavigator';
 
@@ -70,6 +72,44 @@ export abstract class PageComponent {
     /** The shared elements of this window. */
     shared(): SharedComponents {
         return new SharedComponents(this.plainPage);
+    }
+
+    /**
+     * Maximizes this page's window, like its maximize button; follow with {@link resize} so the page fills it. Headless
+     * runs have no real window. Chromium and Edge only.
+     */
+    async maximize(): Promise<this> {
+        await maximizeWindow(this.plainPage);
+        return this;
+    }
+
+    /**
+     * Makes this page fill its window, or gives the window a size and makes the page fill that. Headless, the page
+     * itself gets the size.
+     *
+     * @example
+     * await (await price.maximize()).resize();
+     * await price.resize(1600, 900);
+     */
+    async resize(): Promise<this>;
+    async resize(width: number, height: number): Promise<this>;
+    async resize(width?: number, height?: number): Promise<this> {
+        if (width === undefined || height === undefined) await fillWindow(this.plainPage);
+        else await resizeWindow(this.plainPage, width, height);
+        return this;
+    }
+
+    /**
+     * A part of this page in its own class, on this page's window. A component creates its own parts the same way, so
+     * all of them use the window of the page that opened it. A new object each time: a component keeps no state.
+     *
+     * @example
+     * chart(): ChartComponent {
+     *     return this.component(ChartComponent);
+     * }
+     */
+    component<T extends PageComponent>(type: PageType<T>): T {
+        return new type(this.plainPage);
     }
 
     /**

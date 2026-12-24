@@ -1,6 +1,7 @@
 import { HomePage } from '../fe-module/HomePage';
 import { PricePage } from '../fe-module/PricePage';
 import { UniquePage } from '../fe-module/UniquePage';
+import { TestInstLoggerPage } from '../instlogger/TestInstLoggerPage';
 import { PageComponent } from '../PageComponent';
 import { PageType } from '../PageComponentFactory';
 import { GenericPage } from '../GenericPage';
@@ -21,6 +22,8 @@ export enum Window {
     CUSTOMER_WINDOW = 'Customer Window',
     /** Replaces the Price window (UniquePage). */
     UNIQUE_WINDOW = 'Unique Window',
+    /** From the home page's dropdown (TestInstLoggerPage). */
+    INST_LOGGER = 'Inst Logger',
 }
 
 /** Each window's page object class; {@link GenericPage} if it has none. */
@@ -29,6 +32,7 @@ export const WINDOW_PAGES: Readonly<Record<Window, PageType<PageComponent>>> = {
     [Window.PRICE_BOOKING]: PricePage,
     [Window.CUSTOMER_WINDOW]: GenericPage,
     [Window.UNIQUE_WINDOW]: UniquePage,
+    [Window.INST_LOGGER]: TestInstLoggerPage,
 };
 
 /** A window's page object class. */

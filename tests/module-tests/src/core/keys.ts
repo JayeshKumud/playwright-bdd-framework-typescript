@@ -1,5 +1,6 @@
 import { APIResponse } from '@playwright/test';
 import { Customer } from '../api/model/Customer';
+import type { FtpUploadResult } from '../library/ftp/FtpUploadResult';
 import type { RequestTemplate } from './RequestTemplate';
 import { DataKey, ScenarioState } from './ScenarioState';
 import { uniqueSuffix } from './unique';
@@ -26,6 +27,8 @@ export const Keys = {
     BASE_DATA_PATH: DataKey.of<string>('base test data path'),
     /** The scenario's test data folder. */
     SCENARIO_PATH: DataKey.of<string>('scenario test data path'),
+    /** The last FTP upload. */
+    FTP_UPLOAD: DataKey.of<FtpUploadResult>('FTP upload'),
 } as const;
 
 /** The scenario's unique suffix, created on first use. */

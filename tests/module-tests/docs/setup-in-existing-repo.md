@@ -93,6 +93,7 @@ npm install -D typescript@^7.0.2            # only if missing
 npm install -D prettier@^3.10.1             # only if missing
 npm install -D @types/node                  # only if missing
 npm install -D dotenv@^18.0.10              # only if missing
+npm install -D basic-ftp@^6.2.8             # only if missing (the FTP load test, docs/ftp.md)
 ```
 
 **If npm reports `ERESOLVE` / a peer dependency conflict:** `playwright-bdd` does not support the application's
@@ -110,7 +111,7 @@ Install the newest `playwright-bdd` whose `peerDependencies` accept the app's `@
 **Check:**
 
 ```powershell
-npm ls playwright-bdd allure-playwright allure-commandline @playwright/test typescript prettier dotenv --depth=0
+npm ls playwright-bdd allure-playwright allure-commandline @playwright/test typescript prettier dotenv basic-ftp --depth=0
 ```
 
 Every line has a version; none says `missing`, `invalid` or `UNMET`.
@@ -129,6 +130,9 @@ application's last script. Put a comma after the script that was last before.
     "bdd:test:e2e": "npm run bdd:test -- --grep @e2e",
     "bdd:test:smoke": "npm run bdd:test -- --grep @smoke",
     "bdd:test:windows": "npm run bdd:test -- --grep @windows",
+    "bdd:test:ftp": "npm run bdd:test -- --grep @ftp",
+    "bdd:test:regression": "npm run bdd:test -- --grep @regression",
+    "bdd:ci:regression": "npm ci && npx playwright install chromium && CI=true npm run bdd:test:regression",
     "bdd:test:headed": "npm run bdd:test -- --headed --workers=1",
     "bdd:test:healing": "npm run bdd:test -- --grep @healing",
     "bdd:healing:accept": "node tests/module-tests/scripts/accept-fingerprints.cjs",

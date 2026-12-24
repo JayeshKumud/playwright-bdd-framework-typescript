@@ -21,6 +21,9 @@ A scenario often has several browser windows (tabs) open: Home, <Price>, <Items>
 From a page object, `this.windows()` is the same navigator. A step of the scenario must use the `windows` fixture,
 which creates it.
 
+**A window's size**, from any page object: `await page.maximize()` maximizes its window (headed runs only),
+`await page.resize()` makes the page fill it, and `await page.resize(1600, 900)` gives it that size.
+
 Helpers inside the navigator, which you don't call yourself:
 
 | Function | In one line |

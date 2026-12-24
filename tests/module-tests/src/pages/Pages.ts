@@ -2,14 +2,18 @@ import { Page } from '@playwright/test';
 import { CustomersPage } from './sample/CustomersPage';
 import { GsnPage } from './gsn/GsnPage';
 import { HomePage } from './fe-module/HomePage';
+import { LoginPage } from './fe-module/LoginPage';
+import { RolePage } from './fe-module/RolePage';
+import { TestEditor } from './instlogger/TestEditor';
+import { TestInstLoggerPage } from './instlogger/TestInstLoggerPage';
 import { KlmPage } from './klm/KlmPage';
-
 import { Module01Page } from './module01/Module01Page';
 import { Module02Page } from './module02/Module02Page';
 import { PricePage } from './fe-module/PricePage';
 import { UniquePage } from './fe-module/UniquePage';
 import { PageComponent } from './PageComponent';
 import { PageComponentFactory, PageType } from './PageComponentFactory';
+import { navigatorOf } from './window/navigators';
 
 /**
  * The scenario's page objects (the `pages` fixture), one instance each, created on first use. To add a page:
@@ -30,6 +34,16 @@ export class Pages {
     /** The application's home page. */
     home(): HomePage {
         return this.get(HomePage);
+    }
+
+    /** The login page (the first window). */
+    login(): LoginPage {
+        return this.get(LoginPage);
+    }
+
+    /** The role page (the first window), where a role is picked after sign in. */
+    role(): RolePage {
+        return this.get(RolePage);
     }
 
     /** FE_MODULE01's page. */
@@ -76,6 +90,16 @@ export class Pages {
         return this.get(UniquePage);
     }
 
+    /** The Inst Logger window; open it with `windows.switchToWindow(Window.INST_LOGGER)`. */
+    instLogger(): TestInstLoggerPage {
+        return this.get(TestInstLoggerPage);
+    }
+
+    /** The editor of the Inst Logger window, a component of it. */
+    testEditor(): TestEditor {
+        return this.instLogger().editor();
+    }
+
     /** The KLM GUI. */
     klm(): KlmPage {
         return this.get(KlmPage);
@@ -87,9 +111,20 @@ export class Pages {
     }
 
     /**
-     * Any page object of this scenario.
+     * A component on the window the scenario is on now, for a step used on several windows. A new object each call.
      *
-     * @throws Error if it can't be used
+     * @example
+     * await pages.onCurrentWindow(DateRangePanel).enterStart('00:25');
+     */
+    onCurrentWindow<T extends PageComponent>(type: PageType<T>): T {
+        const first = this.factory.first;
+        return this.factory.create(type, navigatorOf(first)?.current().window() ?? first);
+    }
+
+    /**
+     * Any window's page object of this scenario.
+     *
+     * @throws Error if it can't be used, or it is a component: use {@link onCurrentWindow} or its page's component()
      */
     get<T extends PageComponent>(type: PageType<T>): T {
         return this.factory.get(type);

@@ -1,0 +1,1 @@
+Sample file 2 for the FTP load test. Replace the files in this folder with your own.

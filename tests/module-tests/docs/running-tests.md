@@ -246,6 +246,7 @@ report, unless their settings are there:
 | `@modules` | dev-z: `FE_MODULE01` / `FE_MODULE02` | `NAMESPACE`, `BASE_DOMAIN` (`env/dev-z.env`); the real page titles in `Module01Page` / `Module02Page` |
 | `@klm` | `getUrl('FE_KLM')` can be composed | `NAMESPACE` (dev-z) or `FE_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 | `@gsn` | `getUrl('FE_GSN')` can be composed | `NAMESPACE` (dev-z) or `FE_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@ftp` | `FTP_ENABLED=true` | `FTP_HOST`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_REMOTE_DIR` ([ftp.md](ftp.md)) |
 
 ```bash
 npm run bdd:test:windows        # with REAL_APP=true in env/local.env

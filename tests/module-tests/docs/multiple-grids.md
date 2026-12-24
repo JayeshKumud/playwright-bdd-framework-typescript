@@ -160,6 +160,25 @@ picked grid.
 | several grids, one picked | the picked grid |
 | several grids, none picked | an error at `waitUntilLoaded()` that says to pick one |
 
+## How `AgGrid` finds a value
+
+This is what `grid.values({ Item: 'Item A' }, 'Status')` does:
+
+| Step | What happens |
+|---|---|
+| 1. Grid | looks only inside this grid's root |
+| 2. Column | finds the header showing exactly "Item" and reads its `col-id` |
+| 3. Row | waits until a cell with that `col-id` shows "Item A", and reads the `row-index` of its row |
+| 4. Cell | in the row with that index, takes the cell with the `col-id` of "Status" |
+| 5. Value | reads the cell's text, or the value of an input or dropdown in it |
+
+- **Moving a column breaks nothing:** columns are found by header text, never by position.
+- **Only what is drawn is found:** AG Grid draws the rows near the visible area. Use `scrollToRow` or a filter to reach
+  others.
+- **Rows are remembered by index:** after sorting or filtering, call `rows` or `cells` again.
+- **Pinned columns:** AG Grid draws such a row in two or three parts with the same `row-index`, so `rows(match).count()`
+  can be more than the number of rows.
+
 ## In feature files
 
 | Step | Does |

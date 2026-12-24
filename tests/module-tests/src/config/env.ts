@@ -183,6 +183,21 @@ export const env = {
     guiOpenTimeoutMs: int('GUI_OPEN_TIMEOUT_MS', 60_000),
     /** The test data folder. */
     testDataDir: process.env.TEST_DATA_DIR ?? 'testdata/',
+    /** Whether there is an FTP server: @ftp scenarios are skipped otherwise. */
+    ftpEnabled: bool('FTP_ENABLED', false),
+    /** The FTP load test (docs/ftp.md). */
+    ftp: {
+        host: text('FTP_HOST'),
+        port: int('FTP_PORT', 21),
+        username: text('FTP_USERNAME'),
+        password: process.env.FTP_PASSWORD ?? '',
+        remoteDir: text('FTP_REMOTE_DIR') || '/',
+        localDir: text('FTP_LOCAL_DIR') || 'testdata/ftp-load',
+        sets: int('FTP_SETS', 4),
+        repeat: int('FTP_REPEAT', 1),
+        secure: bool('FTP_SECURE', false),
+        timeoutMs: int('FTP_TIMEOUT_MS', 30_000),
+    },
     /** Self-healing (docs/healing.md). */
     healing: {
         /** false: nothing is captured or healed. */

@@ -35,8 +35,11 @@ is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
 | [naming-conventions.md](naming-conventions.md) | **how to name things**: folders, files, classes, methods, locators, settings, module keys, features, tags; a checklist |
 | [api.md](api.md) | API clients on the browser context, sharing data with GUI steps, clean-up |
 | [page-objects.md](page-objects.md) | page objects as fixtures, waiting until a page is ready, popups (`windows`), grids (`AgGrid`) |
+| [pages-holder.md](pages-holder.md) | why steps use `pages`, window pages and components (`component()`, `onCurrentWindow()`), adding a page |
 | [windows.md](windows.md) | which window function to use, each in one line: `current`, `switchToWindow`, `open`, `switchTo`, `window`, and the helpers behind them |
 | [multiple-grids.md](multiple-grids.md) | grids on several windows (switch and use the current grid, or `pages.price().agGrid()` without switching) and several grids on one page: `I use the grid with column "..."`, `I use the grid in "..."`, `agGrid('column')`, `agGridIn(page.<items>Grid)`, `root()`, how long a choice lasts, errors, limits |
+| [dropdown-problems.md](dropdown-problems.md) | checks to run when a dropdown does not select |
+| [ftp.md](ftp.md) | the FTP load test: sending files in parallel sets, settings, the summary |
 | [locators.md](locators.md) | locators in page objects; the grids' JSON files and `PageElements` |
 | [healing.md](healing.md) | self-healing locators: fingerprints, scoring, the baseline, the healing report, settings |
 | [locator-guide.md](locator-guide.md) | finding an element and choosing a selector that keeps working |

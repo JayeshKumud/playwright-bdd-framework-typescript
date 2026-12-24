@@ -2,6 +2,65 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-24: login and role pages, components, window size, FTP load test
+
+The rest of the changes of the Java framework (agentic-qa-java) from 14 to 24 December.
+
+**Before you copy this into another project:**
+
+- **`pages.get(X)` now refuses a page that is not listed.** Add each of your own pages to `FIRST_WINDOW_PAGES`
+  (`PageComponentFactory.ts`) or `WINDOW_PAGES` (`Window.ts`), or it fails with "X is a component, not the page of a
+  window".
+- **A new npm package:** `npm install -D basic-ftp` (only the FTP load test uses it).
+- **Example values to replace:** `LoginPage.TITLE`, the class prefixes in `typeLogin` and `officeLogin`, and
+  `Window.INST_LOGGER`.
+
+### Functions
+
+| Function | New or changed | File | What it does |
+|---|---|---|---|
+| `HomePage.open()` | new | `src/pages/fe-module/HomePage.ts` | opens the app and gives the page it shows: `LoginPage` or `RolePage` |
+| `HomePage.open(username, password)` | new | same | signs in only if the login page appears; gives the `RolePage` |
+| `HomePage.selectRoleButton(role)` | changed | same | now calls `RolePage`; works as before |
+| `LoginPage`: `signIn`, `waitForLoginOrRolePage`, `verifyDisplayed`, `roleLogin`, `typeLogin`, `officeLogin` | new | `src/pages/fe-module/LoginPage.ts` | the login page; `signIn` does nothing if already signed in |
+| `RolePage`: `selectRole`, `selectRoleButton`, `roleGrid`, `verifyDisplayed` | new | `src/pages/fe-module/RolePage.ts` | the page where a role is picked |
+| `PageComponent.maximize()`, `resize()`, `resize(width, height)` | new | `src/pages/PageComponent.ts` | the window's size, from any page object |
+| `PageComponent.component(Class)` | new | same | a part of a page in its own class, on the same window |
+| `Pages.onCurrentWindow(Class)` | new | `src/pages/Pages.ts` | a component on the window the scenario is on |
+| `Pages.login()`, `role()`, `instLogger()`, `testEditor()` | new | same | the new pages |
+| `PageComponentFactory.get(Class)` | changed | `src/pages/PageComponentFactory.ts` | refuses a component |
+| `FIRST_WINDOW_PAGES`, `isWindowPage(Class)` | new | same | which pages `Pages` may keep |
+| `Window.INST_LOGGER` | new | `src/pages/window/Window.ts` | the example window |
+| `TestInstLoggerPage`, `TestEditor`, `TestGMComponent`, `TestRightPanel` | new | `src/pages/instlogger/` | an example of a window page with components |
+| `maximizeWindow`, `fillWindow`, `resizeWindow` | new | `src/library/ui/browser/windowSize.ts` | behind `maximize` and `resize` |
+| `FtpUploader`: `uploadAll`, `upload`, `localFiles` | new | `src/library/ftp/FtpUploader.ts` | sends a folder's files in parallel sets |
+| `FtpUploadResult`: `summary`, `assertAllSucceeded`, `percentileMs`, ... | new | `src/library/ftp/FtpUploadResult.ts` | what was sent, how fast, what failed |
+| `ftpSettings(changes?)`, `ftpTarget` | new | `src/library/ftp/FtpSettings.ts` | the `FTP_*` settings, checked |
+| `Keys.FTP_UPLOAD` | new | `src/core/keys.ts` | the last upload, for the next step |
+
+### Steps, settings and scripts
+
+| Added | File |
+|---|---|
+| Steps `I upload the FTP load test files`, `I upload all files from {string} to FTP in {int} parallel sets`, `all FTP uploads succeeded`; `@ftp` skip hook | `src/steps/ftp/ftp.steps.ts` |
+| Settings `FTP_ENABLED`, `FTP_HOST`, `FTP_PORT`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_REMOTE_DIR`, `FTP_LOCAL_DIR`, `FTP_SETS`, `FTP_REPEAT`, `FTP_SECURE`, `FTP_TIMEOUT_MS` | `env/common.env`, `src/config/env.ts` |
+| Script `bdd:test:ftp`, package `basic-ftp` | root `package.json`, `package-lock.json` |
+
+### Other files
+
+| File | New or changed |
+|---|---|
+| `features/api/ftp.feature`, `testdata/ftp-load/` (2 sample files) | new |
+| `src/pages/Components.test.ts`, `src/pages/fe-module/HomePageOpen.test.ts`, `src/pages/instlogger/TestInstLoggerPage.test.ts`, `src/library/ui/browser/windowSize.test.ts`, `src/library/ftp/FtpUploader.test.ts` | new |
+| `docs/ftp.md`, `docs/pages-holder.md`, `docs/dropdown-problems.md` | new |
+| `README.md`, `docs/README.md`, `docs/windows.md`, `docs/running-tests.md`, `docs/multiple-grids.md`, `docs/setup-in-existing-repo.md` | changed |
+
+### Different from Java
+
+- **FTP uses passive mode only:** `basic-ftp` has no active mode.
+- **No separate FTP main class:** `npm run bdd:test:ftp` runs the upload on its own and fails if a file was not sent.
+- **`UiAssertions.assertVisible` with a wait time** is not needed: use `expect(locator).toBeVisible({ timeout: 30_000 })`.
+
 ## 2026-12-24: date/time fields, switches, Back button, windows from page objects
 
 Ported from the Java framework (agentic-qa-java). Existing calls and step texts work as before.
@@ -77,10 +136,3 @@ return this.windows().makeCurrent(opened, OrdersPage);
 navigator. Otherwise it fails and says so: add `windows` to that step's fixtures.
 
 If the app still loses digits, raise `KEY_DELAY_MS`, for example `KEY_DELAY_MS=300`.
-
-### In the Java framework, not ported
-
-- `maximize()` and `resize()` on every page
-- `component()` and `onCurrentWindow()`, and the `instlogger` example pages
-- `RolePage`, `LoginPage` and `HomePage.open()`
-- the FTP upload load test
