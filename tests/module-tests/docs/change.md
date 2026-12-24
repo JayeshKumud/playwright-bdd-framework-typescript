@@ -55,6 +55,29 @@ The rest of the changes of the Java framework (agentic-qa-java) from 14 to 24 De
 | `docs/ftp.md`, `docs/pages-holder.md`, `docs/dropdown-problems.md` | new |
 | `README.md`, `docs/README.md`, `docs/windows.md`, `docs/running-tests.md`, `docs/multiple-grids.md`, `docs/setup-in-existing-repo.md` | changed |
 
+### How to use them
+
+```ts
+// open the app and sign in only if it asks to
+const role = await pages.home().open(env.appUsername, env.appPassword);
+await role.selectRole('Admin');
+await pages.home().verifyDisplayed();
+
+// a part of a page in its own class: a method of the page object
+chart(): ChartComponent {
+    return this.component(ChartComponent);
+}
+
+// the same part, on the window the scenario is on now
+await pages.onCurrentWindow(ChartComponent).verifyDisplayed();
+
+// the window's size
+await (await pages.price().maximize()).resize();   // headed runs only
+await pages.price().resize(1600, 900);
+```
+
+More in [pages-holder.md](pages-holder.md), [windows.md](windows.md) and [ftp.md](ftp.md).
+
 ### Different from Java
 
 - **FTP uses passive mode only:** `basic-ftp` has no active mode.
@@ -136,3 +159,13 @@ return this.windows().makeCurrent(opened, OrdersPage);
 navigator. Otherwise it fails and says so: add `windows` to that step's fixtures.
 
 If the app still loses digits, raise `KEY_DELAY_MS`, for example `KEY_DELAY_MS=300`.
+
+## 2026-12-24: scripts for the @regression scenarios
+
+| Script (root `package.json`) | New or changed | What it does |
+|---|---|---|
+| `bdd:test:regression` | new | runs the scenarios tagged `@regression`; for your machine |
+| `bdd:ci:regression` | new | installs the packages and Chromium, then runs `bdd:test:regression` with `CI=true`; for a Linux pipeline only |
+
+The pipeline runs `npm run bdd:ci:regression`. It needs `NAMESPACE` as an environment variable (dev-z is the default
+environment). Tag at least one scenario `@regression`, or the run fails with "No tests found".
