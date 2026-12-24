@@ -8,6 +8,7 @@ import { Before, Given, Then, When } from '../../core/test';
 // Steps every window of the application has, and log out. They act on the current window.
 //
 //   When I open help
+//   When I click the back button
 //   When I log out
 
 // The application's scenarios run only where it is; elsewhere they are skipped with the reason.
@@ -36,6 +37,10 @@ Before({ tags: '@gsn' }, async ({ $test }) => {
 
 When('I open help', async ({ windows }) => {
     await windows.current().shared().buttons().openHelp();
+});
+
+When('I click the back button', async ({ windows }) => {
+    await windows.current().shared().buttons().goBack();
 });
 
 When('I open the keyboard shortcuts', async ({ windows }) => {

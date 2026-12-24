@@ -4,6 +4,8 @@ import { Logger } from '../../core/log';
 import { useGrid } from '../../library/ui/aggrid/AgGrid';
 import type { Pages } from '../Pages';
 import { PageComponent } from '../PageComponent';
+import type { PageType } from '../PageComponentFactory';
+import { registerNavigator } from './navigators';
 import { pageOf, Window } from './Window';
 import { GenericPage } from '../GenericPage';
 import { PageLoad } from '../components/shared/PageLoad';
@@ -24,6 +26,7 @@ export class UiState {
  * - {@link open}: open a window with your own action and go to it
  * - {@link switchTo}: go to a window that is already open, by title
  * - {@link window}: find an open window by title, without going to it
+ * - {@link makeCurrent}: make a page object current, or a new one of your class on a window you have
  * - {@link isOpen}, {@link isLoaded}: is a window open (and loaded) right now, without waiting or failing
  * - {@link closeWindow}: close an app window, one by title, or the current one
  *
@@ -50,6 +53,7 @@ export class WindowNavigator {
         private readonly ui: UiState,
     ) {
         ui.current = first;
+        registerNavigator(this);
     }
 
     /**
@@ -206,7 +210,23 @@ export class WindowNavigator {
     }
 
     /** MAKE THIS PAGE OBJECT'S WINDOW CURRENT: brings it to the front; no lookup, no checks. */
-    async makeCurrent<T extends PageComponent>(page: T): Promise<T> {
+    async makeCurrent<T extends PageComponent>(page: T): Promise<T>;
+    /**
+     * MAKE A WINDOW YOU HAVE CURRENT, WITH YOUR PAGE OBJECT: for a window opened by any code. A new page object each
+     * call; no checks.
+     *
+     * @param window - the browser page
+     * @param type - the page object's class
+     * @throws Error if the window is closed
+     *
+     * @example
+     * const orders = await windows.makeCurrent(opened, OrdersPage);
+     */
+    async makeCurrent<T extends PageComponent>(window: Page, type: PageType<T>): Promise<T>;
+    async makeCurrent<T extends PageComponent>(target: T | Page, type?: PageType<T>): Promise<T> {
+        if (type && (target as Page).isClosed())
+            throw new Error(`Cannot make ${type.name} current: its window is closed`);
+        const page = type ? this.pages.factory.create(type, target as Page) : (target as T);
         const window = page.window();
         await window.bringToFront();
         this.currentPage = page;

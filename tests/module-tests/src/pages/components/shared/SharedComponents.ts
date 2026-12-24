@@ -3,6 +3,7 @@ import { Buttons } from './Buttons';
 import { DateTimeFields } from './DateTimeFields';
 import { Dropdowns } from './Dropdowns';
 import { PageLoad } from './PageLoad';
+import { Switches } from './Switches';
 
 /**
  * The pieces every window has, bound to the window of the page object that asked. A new shared piece is a new class
@@ -20,7 +21,7 @@ export class SharedComponents {
      */
     constructor(private readonly page: Page) {}
 
-    /** The buttons: help, keyboard shortcuts, log out, any button by its text. */
+    /** The buttons: help, back, keyboard shortcuts, log out, any button by its text. */
     buttons(): Buttons {
         return new Buttons(this.page);
     }
@@ -33,6 +34,11 @@ export class SharedComponents {
     /** The date and time fields, by the id of the group around their parts. */
     dateTimeFields(): DateTimeFields {
         return new DateTimeFields(this.page);
+    }
+
+    /** The on/off switches, by their data-testid. */
+    switches(): Switches {
+        return new Switches(this.page);
     }
 
     /** Whether the window has finished loading, and clicks that wait for it. */

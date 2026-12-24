@@ -1,11 +1,19 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { env } from '../../../config/env';
+import { Logger } from '../../../core/log';
 import { plainPage } from '../../../library/healing/HealingPage';
+
+const log = Logger.of(__filename);
 
 /** How often a time's parts are typed at most, when the app moves the focus or redraws while they are typed. */
 const TIME_ROUNDS = 3;
 
 /** How long a part may take to show what was typed before it is typed again. */
 const SETTLE_MS = 1000;
+
+/** How long a field must show the same value to count as settled, and how often it is read meanwhile. */
+const STEADY_MS = 1000;
+const POLL_MS = 100;
 
 /** The parts of a date or time field: their data-type. */
 export type DateTimePart = 'hour' | 'minute' | 'day' | 'month' | 'year';
@@ -50,10 +58,45 @@ export class DateTimeFields {
     }
 
     /**
+     * Waits until the field shows the same value for a second: for a field the app is still setting, for example just
+     * after a switch changed how it is filled. Typing before that would mix the typed digits with the app's value.
+     *
+     * @param groupId - the id of the group around the parts
+     * @param timeout - the longest wait, in ms (EXPECT_TIMEOUT_MS)
+     * @throws Error if the field keeps changing
+     *
+     * @example
+     * await fields.waitUntilSettled('start_time');
+     * await fields.enterTime('start_time', '12:48');
+     */
+    async waitUntilSettled(groupId: string, timeout = env.expectTimeoutMs): Promise<void> {
+        const group = this.group(groupId);
+        await group.waitFor();
+        const deadline = Date.now() + timeout;
+        let shown = (await group.innerText()).trim();
+        let steadySince = Date.now();
+        while (Date.now() - steadySince < STEADY_MS) {
+            if (Date.now() > deadline)
+                throw new Error(
+                    `The field "${groupId}" kept changing for ${timeout} ms (last showed "${shown}"): ` +
+                        'the app is still setting it',
+                );
+            await this.plainPage.waitForTimeout(POLL_MS);
+            const now = (await group.innerText()).trim();
+            if (now !== shown) {
+                log.info('Field "{}" changed from "{}" to "{}" while settling', groupId, shown, now);
+                shown = now;
+                steadySince = Date.now();
+            }
+        }
+    }
+
+    /**
      * Enters a time and checks the field shows it. The minutes go first: typing hour 00 next to minutes 00 would make
      * 00:00 for a moment, which some apps take as no time and reset. A part that does not show its digits afterwards
      * is typed again (up to 3 rounds): some apps move the focus back to the minutes as soon as the time is complete,
-     * after the hour's first digit, so its second one was lost.
+     * after the hour's first digit, so its second one was lost. A part that still ignores typed digits is then stepped
+     * to its number with the arrow keys.
      *
      * @param groupId - the id of the group around the parts
      * @param time - 24-hour `HH:mm`, like `17:02`
@@ -72,6 +115,8 @@ export class DateTimeFields {
             if (!minuteShown) await type(minutePart, minute);
             if (!hourShown) await type(hourPart, hour);
         }
+        if (!(await shows(minutePart, minute))) await arrowTo(minutePart, Number(minute), 60);
+        if (!(await shows(hourPart, hour))) await arrowTo(hourPart, Number(hour), 24);
         await verifyShows(minutePart, minute);
         await verifyShows(hourPart, hour);
     }
@@ -94,20 +139,51 @@ export class DateTimeFields {
     }
 }
 
-/**
- * Clicks one part and types all its digits, which replace its value. No fill() (it is no input) and no delay between
- * the digits (the field then lost the second one).
- */
+/** Clicks one part, types all its digits, which replace its value, and checks it shows them. */
 async function typePart(part: Locator, digits: string): Promise<void> {
-    await part.click();
-    await part.pressSequentially(digits);
+    await type(part, digits);
     await verifyShows(part, digits);
 }
 
-/** Clicks one part and types all its digits, which replace its value; no check. */
+/**
+ * Clicks one part and types all its digits, which replace its value; no check. No fill() (it is no input). It pauses
+ * between keys (KEY_DELAY_MS): the app redraws the field after every key, and a key typed before it has finished is
+ * lost (13 became 01).
+ */
 async function type(part: Locator, digits: string): Promise<void> {
     await part.click();
-    await part.pressSequentially(digits);
+    await part.pressSequentially(digits, { delay: env.keyDelayMs });
+}
+
+/**
+ * Steps a part to the number with ArrowUp or ArrowDown, the shorter way, wrapping around like React Aria (59, 00, 01):
+ * for a part that ignores typed digits. An empty part gets its first value from one ArrowUp.
+ */
+async function arrowTo(part: Locator, number: number, range: number): Promise<void> {
+    let shown = await valueOf(part);
+    log.info('Time part {} shows {} after typing {}: using the arrow keys', String(part), shown ?? 'nothing', number);
+    if (shown === undefined) {
+        await pressAndPause(part, 'ArrowUp');
+        shown = await valueOf(part);
+        if (shown === undefined) return; // the check after reports what it shows
+    }
+    const up = (((number - shown) % range) + range) % range;
+    const down = range - up;
+    const key = up <= down ? 'ArrowUp' : 'ArrowDown';
+    for (let step = 0; step < Math.min(up, down); step++) await pressAndPause(part, key);
+}
+
+/** Presses a key on a part, which focuses it first, then pauses as between typed digits. */
+async function pressAndPause(part: Locator, key: string): Promise<void> {
+    await part.press(key);
+    await part.page().waitForTimeout(env.keyDelayMs);
+}
+
+/** The number a part shows: its aria-valuenow, else the digits of its text; undefined while it is empty. */
+async function valueOf(part: Locator): Promise<number | undefined> {
+    const now = await part.getAttribute('aria-valuenow');
+    const digits = (now?.trim() ? now : await part.innerText()).replace(/\D/g, '');
+    return digits ? Number(digits) : undefined;
 }
 
 /** Whether a part shows the number within a second, without failing. */

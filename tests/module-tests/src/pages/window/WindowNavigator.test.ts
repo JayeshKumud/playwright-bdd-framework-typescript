@@ -170,6 +170,26 @@ test.describe('WindowNavigator.makeCurrent', () => {
         const grid = await current.agGrid().waitUntilLoaded(); // the plain table, not AG Grid
         expect(await grid.columnValues('Status')).toEqual(['active']);
     });
+
+    test('a window you have gets a page object of your class, also from a page object', async ({ page, context }) => {
+        await page.setContent(`<title>${HomePage.TITLE}</title><h1>Home</h1>`);
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+        const opened = await context.newPage();
+        await opened.setContent('<title>Item A</title><h1>Item A</h1>');
+
+        expect(pages.home().windows(), 'the scenario navigator, from a page object').toBe(windows);
+        const unique = await pages.home().windows().makeCurrent(opened, UniquePage);
+        expect(unique).toBeInstanceOf(UniquePage);
+        expect(unique.window()).toBe(opened);
+        expect(windows.current()).toBe(unique);
+        expect(unique.windows(), 'the same navigator from the new window').toBe(windows);
+
+        await opened.close();
+        await expect(windows.makeCurrent(opened, UniquePage)).rejects.toThrow(
+            'Cannot make UniquePage current: its window is closed',
+        );
+    });
 });
 
 /** The Price window as opened by its URL, with a dropdown that opens another window. */

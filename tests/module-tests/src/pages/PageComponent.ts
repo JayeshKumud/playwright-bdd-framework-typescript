@@ -3,6 +3,8 @@ import { plainLocator } from '../library/healing/HealingLocator';
 import { healingPage, plainPage } from '../library/healing/HealingPage';
 import { AgGrid } from '../library/ui/aggrid/AgGrid';
 import { SharedComponents } from './components/shared/SharedComponents';
+import { navigatorOf } from './window/navigators';
+import type { WindowNavigator } from './window/WindowNavigator';
 
 /**
  * A page object. Elements are found on `this.page` (self-healing) or `this.plainPage` (never heals). Override
@@ -68,6 +70,25 @@ export abstract class PageComponent {
     /** The shared elements of this window. */
     shared(): SharedComponents {
         return new SharedComponents(this.plainPage);
+    }
+
+    /**
+     * The scenario's window navigator (the `windows` fixture), to open, switch or close windows from a page object.
+     *
+     * @throws Error if no step or hook of the scenario uses the `windows` fixture, which creates it
+     *
+     * @example
+     * const opened = await this.windows().open(() => this.openButton.click(), 'Window Title');
+     * return this.windows().makeCurrent(opened, OrdersPage);
+     */
+    windows(): WindowNavigator {
+        const navigator = navigatorOf(this.plainPage);
+        if (!navigator)
+            throw new Error(
+                `${this.constructor.name}.windows(): this scenario has no WindowNavigator. A step that uses the ` +
+                    '`windows` fixture creates it: add `windows` to the fixtures of the step that calls this',
+            );
+        return navigator;
     }
 
     /**

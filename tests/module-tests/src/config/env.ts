@@ -128,6 +128,8 @@ export const env = {
     actionTimeoutMs: int('ACTION_TIMEOUT_MS', 10_000),
     navigationTimeoutMs: int('NAVIGATION_TIMEOUT_MS', 30_000),
     expectTimeoutMs: int('EXPECT_TIMEOUT_MS', 10_000),
+    /** Pause between keys typed into a date or time field; a slower app loses digits without it. */
+    keyDelayMs: int('KEY_DELAY_MS', 200),
     testTimeoutMs: int('TEST_TIMEOUT_MS', 120_000),
     workers: int('WORKERS', 4),
     /** A tag expression of the scenarios to run, like "@api and not @smoke". Empty: all. */

@@ -22,7 +22,7 @@ add something. The framework parts that know nothing of the application are in `
 | `src/library/ui/` | the framework's building blocks, for any page | `aggrid/`: `AgGrid` (finds and reads data grids) with `AgGridColumns`, `AgGridFilters`, `AgGridSorting` and `AgGridRowActions` (act on them); `locators/`: `PageElements`, which reads its locator files; `browser/`: `maximize` |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `GenericPage` (a window with no page object of its own) |
 | `src/pages/components/` | the application's own components (one module's, like a zone picker) | |
-| `src/pages/components/shared/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Buttons` (text, help, keyboard shortcuts, log out, clickAndWait), `Dropdowns` (the menu: menuButton, option, select, selectAndWait; the filter dropdowns: filterInput, openFilter, filterValue; any dropdown field: selectByTestId, selectByLabel; a unit button's right-click list: selectUnit, selectUnitAndOpen with `OptionUnit`), `DateTimeFields` (enterTime, enterDate, group, part), `PageLoad` (waitUntilReady, clickAndWait) |
+| `src/pages/components/shared/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Buttons` (text, help, back, goBack, keyboard shortcuts, log out, clickAndWait), `Dropdowns` (the menu: menuButton, option, select, selectAndWait; the filter dropdowns: filterInput, openFilter, filterValue; any dropdown field: selectByTestId, selectByLabel; a unit button's right-click list: selectUnit, selectUnitAndOpen with `OptionUnit`), `DateTimeFields` (enterTime, enterDate, waitUntilSettled, group, part), `Switches` (turnOn, turnOff, isOn, byTestId), `PageLoad` (waitUntilReady, clickAndWait) |
 | `src/pages/window/` | the windows | `Window` (every window and its page object), `WindowNavigator` (switching between windows) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
@@ -182,6 +182,7 @@ await windows.current().agGrid().waitUntilLoaded();       // its grid
 | `switchTo(title)` | makes an open window current, by title, however it was opened; its page object as for `open`. Fails with `No open window has the title "..."` |
 | `window(title)` | an open window by title, without making it current (for page objects of one window) |
 | `makeCurrent(page)` | makes a page object the current page: for a page a step opened by its URL (the items steps do this) |
+| `makeCurrent(window, PageClass)` | creates a page object of your class on a browser page you have and makes it current |
 | `current()` | the current page object |
 | `first` | the scenario's first window |
 

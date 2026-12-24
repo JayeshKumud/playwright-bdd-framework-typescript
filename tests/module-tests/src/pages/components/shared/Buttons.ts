@@ -3,7 +3,7 @@ import { healingPage, plainPage } from '../../../library/healing/HealingPage';
 import { PageLoad } from './PageLoad';
 
 /**
- * The window's buttons: help, keyboard shortcuts, log out, any button by its text.
+ * The window's buttons: help, back, keyboard shortcuts, log out, any button by its text.
  *
  * @example
  * await windows.current().shared().buttons().verifyHelp('Price - Help Guide');
@@ -39,6 +39,11 @@ export class Buttons {
     /** The help button; it opens the help page in a new window. */
     help(): Locator {
         return this.page.getByRole('button', { name: 'Help', exact: true });
+    }
+
+    /** The app's Back button. */
+    back(): Locator {
+        return this.page.getByRole('button', { name: 'Back', exact: true });
     }
 
     /** The keyboard shortcuts button. */
@@ -80,6 +85,11 @@ export class Buttons {
         } finally {
             await helpPage.close();
         }
+    }
+
+    /** Clicks the app's Back button, then waits until the window has finished loading ({@link PageLoad}). */
+    async goBack(): Promise<void> {
+        await new PageLoad(this.plainPage).clickAndWait(this.back());
     }
 
     /** Clicks the keyboard shortcuts button. */

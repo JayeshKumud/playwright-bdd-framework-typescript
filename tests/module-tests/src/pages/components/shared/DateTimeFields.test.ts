@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { env } from '../../../config/env';
 import { SharedComponents } from './SharedComponents';
 
 /** Fields that take typed digits like the app's: "1" shows 01, then "7" shows 17 and the next part gets the focus. */
@@ -8,10 +9,14 @@ const PAGE = `
   <div id="twelve_hour" role="group"></div>
   <div id="midnight_reset" role="group"></div>
   <div id="focus_back" role="group"></div>
+  <div id="digits_ignored" role="group"></div>
+  <div id="late_set" role="group"></div>
+  <div id="slow_app" role="group"></div>
   <div id="start_date" role="group"></div>
   <script>
     // parts: [type, highest value, value shown at first]
-    function field(id, parts) {
+    // digits false: the parts ignore typed digits and change only with the arrow keys
+    function field(id, parts, digits = true) {
       const group = document.getElementById(id);
       for (const [type, max, value] of parts) {
         const part = document.createElement('span');
@@ -27,7 +32,14 @@ const PAGE = `
         let typed = '';
         part.addEventListener('focus', () => (typed = ''));
         part.addEventListener('keydown', e => {
-          if (!/^[0-9]$/.test(e.key)) return;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { // wraps around, like React Aria
+            const shown = Number(part.textContent);
+            const next = Number.isNaN(shown) ? 0 : (shown + (e.key === 'ArrowUp' ? 1 : max)) % (max + 1);
+            part.textContent = String(next).padStart(length, '0');
+            typed = '';
+            return;
+          }
+          if (!digits || !/^[0-9]$/.test(e.key)) return;
           typed = Number(typed + e.key) > highest() ? e.key : typed + e.key;
           part.textContent = typed.padStart(length, '0');
           if (typed.length === length) {
@@ -48,6 +60,19 @@ const PAGE = `
     // like an app that moves the focus back to the minutes whenever the time changes, so a digit typed after the
     // hour's first one goes to the minutes
     field('focus_back', [['hour', 23, '--'], ['minute', 59, '--']]);
+    field('digits_ignored', [['hour', 23, '--'], ['minute', 59, '48']], false);
+    field('late_set', [['hour', 23, '09'], ['minute', 59, '17']]);
+    // like an app that redraws the field after every key: a key less than 100 ms after the last one is lost
+    field('slow_app', [['hour', 23, '09'], ['minute', 59, '17']]);
+    let lastKey = 0;
+    document.getElementById('slow_app').addEventListener('keydown', e => {
+      if (performance.now() - lastKey < 100) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      lastKey = performance.now();
+    }, true);
     const back = document.getElementById('focus_back');
     let committed = back.innerText;
     back.addEventListener('keydown', () => {
@@ -95,6 +120,55 @@ test.describe('DateTimeFields', () => {
         const fields = fieldsOf(page);
         await fields.enterTime('focus_back', '10:35'); // the hour's 0 first went to the minutes
         await expect(fields.group('focus_back')).toHaveText('10 35');
+    });
+
+    test('uses the arrow keys when the parts ignore typed digits', async ({ page }) => {
+        const fields = fieldsOf(page);
+        await fields.enterTime('digits_ignored', '17:02'); // the hour starts empty, the minutes at 48
+        await expect(fields.group('digits_ignored')).toHaveText('17 02');
+    });
+
+    test('waits until the app has set the field before typing', async ({ page }) => {
+        await page.evaluate(() => {
+            // like an app that sets the field twice, a little after a switch changed
+            const [hour, minute] = document.querySelectorAll('#late_set [data-type]');
+            setTimeout(() => {
+                hour.textContent = '01';
+                minute.textContent = '17';
+            }, 300);
+            setTimeout(() => (minute.textContent = '18'), 700);
+        });
+        const fields = fieldsOf(page);
+        await fields.waitUntilSettled('late_set');
+        await expect(fields.group('late_set')).toHaveText('01 18', { timeout: 1 }); // it waited for both
+        await fields.enterTime('late_set', '12:48');
+        await expect(fields.group('late_set')).toHaveText('12 48');
+    });
+
+    test('fails when the field keeps changing', async ({ page }) => {
+        await page.evaluate(() => {
+            const minute = document.querySelector('#late_set [data-type=minute]')!;
+            let n = 0;
+            setInterval(() => (minute.textContent = String(n++ % 60).padStart(2, '0')), 200);
+        });
+        await expect(fieldsOf(page).waitUntilSettled('late_set', 1_500)).rejects.toThrow(/kept changing/);
+    });
+
+    test('pauses between keys for a field that loses fast keys', async ({ page }) => {
+        const fields = fieldsOf(page);
+        await fields.enterTime('slow_app', '13:06');
+        await expect(fields.group('slow_app')).toHaveText('13 06');
+    });
+
+    test('loses keys without the pause', async ({ page }) => {
+        const settings = env as { keyDelayMs: number };
+        const before = settings.keyDelayMs;
+        settings.keyDelayMs = 0;
+        try {
+            await expect(fieldsOf(page).enterTime('slow_app', '13:06')).rejects.toThrow();
+        } finally {
+            settings.keyDelayMs = before;
+        }
     });
 
     test('enters the date, whatever order the field shows', async ({ page }) => {

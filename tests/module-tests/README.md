@@ -78,7 +78,7 @@ tests/module-tests/
 │   ├── steps/                    step definitions, by area: common, aggrid, api, data, fe-module, sample, modules
 │   ├── pages/                    page objects, one folder per module; PageComponent, Pages (the lists), GenericPage
 │   │   ├── components/           the application's own components
-│   │   │   └── shared/           shared(): SharedComponents, Buttons, Dropdowns, DateTimeFields, PageLoad
+│   │   │   └── shared/           shared(): SharedComponents, Buttons, Dropdowns, DateTimeFields, Switches, PageLoad
 │   │   ├── window/               Window, WindowNavigator
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
 │   ├── library/                  the parts that know nothing of the application

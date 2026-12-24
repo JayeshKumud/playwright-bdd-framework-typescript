@@ -88,6 +88,7 @@ Highest priority first:
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |
 | `EXPECT_TIMEOUT_MS` | 10000 | 15000 | `expect(locator).toHaveText(...)` and other web assertions |
+| `KEY_DELAY_MS` | 200 (common) | same | pause between keys typed into a date or time field; raise it if a slower app loses digits |
 | `TEST_TIMEOUT_MS` | 120000 | 180000 | a whole scenario, including its hooks and fixtures |
 | `WORKERS` | 4 | 2 | scenarios at a time |
 | `RETRIES` | 0 | 1 | retries of a failed scenario |

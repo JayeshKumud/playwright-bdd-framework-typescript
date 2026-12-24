@@ -16,6 +16,10 @@ A scenario often has several browser windows (tabs) open: Home, <Price>, <Items>
 | `isOpen(title)` | **Is this window open right now** (`Window.X` or a title): never waits or fails | never | no | true or false |
 | `isLoaded(title)` | **Is it open and finished loading right now**: never waits or fails | never | no | true or false |
 | `closeWindow(title)` | **Close a window**: an app window (`Window.X`), one by title, or the current one (no title) | never | only if it was the closed one: then Home | the page object that is current now |
+| `makeCurrent(window, PageClass)` | **Work on a window you have, with your own page object** | never | yes | the page object |
+
+From a page object, `this.windows()` is the same navigator. A step of the scenario must use the `windows` fixture,
+which creates it.
 
 Helpers inside the navigator, which you don't call yourself:
 

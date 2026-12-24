@@ -16,6 +16,7 @@ is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
 | [workflow.md](workflow.md) | **the architecture and the control flow in block diagrams** (plain text, shown in any Markdown preview): layers, the run, workers, a scenario, a GUI step, an API step, fixtures, a window switch, settings, reports |
 | [execution-flow.md](execution-flow.md) | **what runs, in which order**: `npm run bdd:test`, bddgen, workers, fixtures, hooks, steps, page objects, API, test data, clean-up, reports, publishing |
 | [architecture.md](architecture.md) | layers, components, what happens on `npm run bdd:test`, a scenario's lifecycle, extension points |
+| [change.md](change.md) | what changed in the framework, newest first: files and functions, new or changed |
 | [explanation.md](explanation.md) | questions and answers: how a step gets its objects, helpers, breakpoints, ... |
 
 ## How it works

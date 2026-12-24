@@ -22,6 +22,10 @@ test.describe('PageComponent', () => {
         expect(() => twoGrids.locatorNamed('missing')).toThrow('TwoGridsPage has no locator "missing"');
     });
 
+    test('windows() says what is missing in a scenario without the windows fixture', async ({ page }) => {
+        expect(() => new TwoGridsPage(page).windows()).toThrow('TwoGridsPage.windows(): this scenario has no');
+    });
+
     test('a grid picked by its container stays picked for the window', async ({ page }) => {
         await page.setContent(grid('orders', 'Order', 'O-1') + grid('items', 'Item', 'I-1'));
         const twoGrids = new TwoGridsPage(page);
