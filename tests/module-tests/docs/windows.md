@@ -94,6 +94,40 @@ object, so `pages.price()` finds it from then on. The scenario's first window ne
 
 To go back to a window that is open: `await windows.makeCurrent(pages.price())`, whatever its title.
 
+### When do I call `makeCurrent`, and when not?
+
+Calling a page's method **uses** its window. `makeCurrent` **moves** the scenario to it, for the steps that come after.
+
+| Situation | Call `makeCurrent`? |
+|---|---|
+| a click opened a window whose title has a suffix | **yes**, once: `windows.makeCurrent(opened, PricePage)` |
+| the next step is a shared one (`onCurrentWindow`, `windows.current()`, a grid step) and the scenario is on another window | **yes**: `windows.makeCurrent(pages.price())` |
+| you went to another window for a check, and shared steps go on with the first one | **yes**, back to the first one |
+| you call a page's own method: `pages.price().openFilter()` | no |
+| you just called `switchToWindow`, `switchTo` or `open` with the exact title | no, they did it |
+
+In a step use the `windows` fixture; in a page object, `this.windows()` is the same navigator.
+
+```ts
+// a step followed by shared steps: from here the scenario is on <Price>
+const price = await windows.makeCurrent(pages.price());
+await price.openFilter();
+
+// a shared step, for a component that several pages use: it runs on the window the scenario is on
+await pages.onCurrentWindow(ChartComponent).verifyDisplayed();
+
+// a step for one page: it names the page, so the current window does not matter
+await pages.price().component(ChartComponent).verifyDisplayed();
+```
+
+A typical mistake: the scenario works on <Price>, goes to <Items>, and then runs the shared step for <Price> again. The
+current window is still <Items>, so the shared step looks there and finds nothing. Go back first: `When I switch to the
+"<Price>" window`, or `makeCurrent` in the step before.
+
+**Do not put `makeCurrent` in the getters of `Pages`** (`price()`, `items()`). Any look at another page, even a short
+check, would then move the scenario, and the next shared step would run on the wrong window. Keep the getters plain and
+move in the step, where it can be seen.
+
 ### What if more windows are open?
 
 - **Windows of different pages:** nothing to do. `pages.price()` and `pages.items()` each use their own.

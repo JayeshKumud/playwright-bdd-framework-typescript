@@ -7,6 +7,7 @@ What changed in the framework, newest first: files, functions, and whether each 
 | What | New or changed | File |
 |---|---|---|
 | "Working with several windows: questions and answers": opening, when to make current, several windows, what not to do | new section | `docs/windows.md` |
+| "When do I call `makeCurrent`, and when not?" | new section | `docs/windows.md` |
 
 ## 2026-12-24: checkboxes by their label
 
