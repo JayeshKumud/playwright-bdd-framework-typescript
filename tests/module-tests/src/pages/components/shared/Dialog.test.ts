@@ -66,6 +66,23 @@ test.describe('Dialog', () => {
         expect(await clicked(page)).toBe('No, go back');
     });
 
+    test('waits for a dialog that appears later', async ({ page }) => {
+        await page.evaluate(() => {
+            const dialog = document.querySelector('[role=dialog]')!;
+            dialog.remove();
+            setTimeout(() => document.body.append(dialog), 700);
+        });
+        const dialog = dialogOf(page);
+        expect(await dialog.root().count()).toBe(0);
+        await dialog.waitUntilOpen();
+        await dialog.verifyTitle('Title A');
+    });
+
+    test('says that no dialog appeared', async ({ page }) => {
+        await page.setContent('<p>No dialog</p>');
+        await expect(dialogOf(page).waitUntilOpen(500)).rejects.toThrow(/the dialog is open, on about:blank/);
+    });
+
     test('fails for another title or text', async ({ page }) => {
         const dialog = dialogOf(page);
         await Promise.all([

@@ -28,6 +28,15 @@ export class Dialog {
         return this.plainPage.locator('[role="dialog"][data-slot="dialog"]');
     }
 
+    /**
+     * Waits until the dialog appears.
+     *
+     * @param timeout - its own wait in ms, for a dialog that takes longer; without it, the usual wait of `expect`
+     */
+    async waitUntilOpen(timeout?: number): Promise<void> {
+        await expect(this.root(), `the dialog is open, on ${this.plainPage.url()}`).toBeVisible({ timeout });
+    }
+
     /** Waits until the dialog's title, its h1, is exactly this text. */
     async verifyTitle(title: string): Promise<void> {
         await expect(this.root().locator('h1'), 'the title of the dialog').toHaveText(title);
