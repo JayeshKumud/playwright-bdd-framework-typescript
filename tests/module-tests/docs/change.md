@@ -2,6 +2,16 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-25: switches inside a wrapper
+
+With the `data-testid` on an element around the switch, `Switches` always read "off": `turnOn` failed, and `turnOff` did
+nothing and passed.
+
+| What | New or changed | File |
+|---|---|---|
+| `Switches.isOn`, `turnOn`, `turnOff`: read the state of the switch inside (its input, `data-selected`, `aria-checked` or `aria-pressed`) and click that switch | changed | `src/pages/components/shared/Switches.ts` |
+| 3 tests | new | `src/pages/components/shared/Switches.test.ts` |
+
 ## 2026-12-25: waiting for a switch
 
 | What | New or changed | File |

@@ -30,6 +30,17 @@ const PAGE = `
     }
   </script>`;
 
+/** The data-testid on an element around the switch, which itself never says whether the switch is on. */
+const WRAPPERS = `
+  <div id="instructions-toggle-wrapper" data-testid="wrapper">
+    <label>Instructions</label>
+    <label class="switch"><span style="position: absolute; clip: rect(0 0 0 0)">
+      <input type="checkbox" role="switch"></span><span>Send</span></label>
+  </div>
+  <div data-testid="button-wrapper"><button aria-pressed="false"
+    onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">Bold</button></div>
+  <div data-testid="stuck"><label><input type="checkbox" onclick="event.preventDefault()">Stuck</label></div>`;
+
 const switchesOf = (page: Page) => new SharedComponents(page).switches();
 const changes = (page: Page) => page.evaluate(() => (window as unknown as { changes: Record<string, number> }).changes);
 
@@ -59,6 +70,24 @@ test.describe('Switches', () => {
         await switches.turnOn('wrapped');
         await switches.turnOff('label');
         expect(await changes(page)).toEqual({ wrapped: 0, label: 0 });
+    });
+
+    for (const testId of ['wrapper', 'button-wrapper']) {
+        test(`reads the state of a switch inside a wrapper: ${testId}`, async ({ page }) => {
+            await page.setContent(WRAPPERS);
+            const switches = switchesOf(page);
+            expect(await switches.isOn(testId)).toBe(false);
+            await switches.turnOn(testId);
+            await switches.turnOn(testId);
+            expect(await switches.isOn(testId)).toBe(true);
+            await switches.turnOff(testId);
+            expect(await switches.isOn(testId)).toBe(false);
+        });
+    }
+
+    test('says that the switch did not change', async ({ page }) => {
+        await page.setContent(WRAPPERS);
+        await expect(switchesOf(page).turnOn('stuck')).rejects.toThrow(/the switch "stuck" is on/);
     });
 
     test('waits for a switch that appears, and is enabled, later', async ({ page }) => {

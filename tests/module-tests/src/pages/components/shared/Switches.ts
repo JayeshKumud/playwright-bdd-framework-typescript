@@ -4,7 +4,8 @@ import { plainPage } from '../../../library/healing/HealingPage';
 /**
  * On/off switches (React Aria Switch), found by their data-testid. React Aria marks a switch that is on with
  * `data-selected="true"` and drops the attribute when it is off; its own input is hidden, so the visible label is
- * clicked. Never healed: a similar switch must not replace another.
+ * clicked. The data-testid may be on the switch or on an element around it. Never healed: a similar switch must not
+ * replace another.
  *
  * @example
  * await this.shared().switches().turnOff('switch-test-id');
@@ -20,7 +21,7 @@ export class Switches {
     }
 
     /**
-     * The switch: the element that carries data-selected.
+     * The switch, or the element around it that has the data-testid.
      *
      * @param testId - its data-testid
      */
@@ -34,7 +35,8 @@ export class Switches {
      * @throws Error if there is no such switch
      */
     async isOn(testId: string): Promise<boolean> {
-        return (await this.byTestId(testId).getAttribute('data-selected')) === 'true';
+        await this.byTestId(testId).waitFor({ state: 'attached' });
+        return (await this.whenOn(testId).count()) > 0;
     }
 
     /**
@@ -75,15 +77,24 @@ export class Switches {
 
     /** Clicks the switch if it is not in the wanted state, then waits until it is. */
     private async turn(testId: string, on: boolean): Promise<void> {
-        const toggle = this.byTestId(testId);
-        if ((await this.isOn(testId)) !== on) await (await clickTarget(toggle)).click();
-        const state = expect(toggle, `the switch "${testId}" is ${on ? 'on' : 'off'}`);
-        await (on ? state : state.not).toHaveAttribute('data-selected', 'true');
+        if ((await this.isOn(testId)) !== on) await (await clickTarget(this.byTestId(testId))).click();
+        await expect(this.whenOn(testId), `the switch "${testId}" is ${on ? 'on' : 'off'}`).toHaveCount(on ? 1 : 0);
+    }
+
+    /** The switch only while it is on: the element with the data-testid, or one inside it, says so. */
+    private whenOn(testId: string): Locator {
+        return this.byTestId(testId).and(this.plainPage.locator(`:is(${ON}), :has(${ON})`));
     }
 }
 
-/** The label inside the switch (the input is hidden), else the switch itself when it is the label. */
+/** What a switch that is on shows: a ticked input, or React Aria's or ARIA's mark for on. */
+const ON = 'input:checked, [data-selected="true"], [aria-checked="true"], [aria-pressed="true"]';
+
+/** The label around the hidden input, or the button; else any label inside; else the switch itself. */
 async function clickTarget(toggle: Locator): Promise<Locator> {
-    const label = toggle.locator('label').first();
-    return (await label.count()) > 0 ? label : toggle;
+    for (const inside of ['label:has(input), button', 'label']) {
+        const target = toggle.locator(inside).first();
+        if ((await target.count()) > 0) return target;
+    }
+    return toggle;
 }
