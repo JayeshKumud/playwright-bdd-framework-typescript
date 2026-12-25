@@ -61,6 +61,45 @@ test.describe('Switches', () => {
         expect(await changes(page)).toEqual({ wrapped: 0, label: 0 });
     });
 
+    test('waits for a switch that appears, and is enabled, later', async ({ page }) => {
+        await page.evaluate(() => {
+            const toggle = document.querySelector('[data-testid=wrapped]')!;
+            const input = toggle.querySelector('input')!;
+            input.disabled = true;
+            toggle.remove();
+            setTimeout(() => document.body.append(toggle), 400);
+            setTimeout(() => (input.disabled = false), 900);
+        });
+        const switches = switchesOf(page);
+        await switches.waitUntilReady('wrapped');
+        expect(await page.locator('[data-testid=wrapped] input').isEnabled()).toBe(true);
+        await switches.turnOff('wrapped');
+        expect(await switches.isOn('wrapped')).toBe(false);
+    });
+
+    test('turns a slow switch on and off with its own wait', async ({ page }) => {
+        page.setDefaultTimeout(500);
+        await page.evaluate(() => {
+            const toggle = document.querySelector('[data-testid=label]')!;
+            toggle.remove();
+            setTimeout(() => document.body.append(toggle), 1500);
+        });
+        const switches = switchesOf(page);
+        await switches.turnOn('label', 10_000);
+        expect(await switches.isOn('label')).toBe(true);
+        await switches.turnOff('label', 10_000);
+        expect(await switches.isOn('label')).toBe(false);
+    });
+
+    test('says that the switch stays disabled, or is not shown', async ({ page }) => {
+        await page
+            .locator('[data-testid=wrapped] input')
+            .evaluate((input: HTMLInputElement) => (input.disabled = true));
+        const switches = switchesOf(page);
+        await expect(switches.waitUntilReady('wrapped', 500)).rejects.toThrow(/the switch "wrapped" is enabled/);
+        await expect(switches.waitUntilReady('missing', 500)).rejects.toThrow(/the switch "missing" is shown/);
+    });
+
     test('fails for a switch that is not there', async ({ page }) => {
         page.setDefaultTimeout(1_000);
         await expect(switchesOf(page).turnOff('missing')).rejects.toThrow(/missing/);

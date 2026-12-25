@@ -38,20 +38,38 @@ export class Switches {
     }
 
     /**
+     * Waits until the switch is shown and enabled.
+     *
+     * @param testId - its data-testid
+     * @param timeout - its own wait in ms, for each of the two; without it, the usual wait of `expect`
+     */
+    async waitUntilReady(testId: string, timeout?: number): Promise<void> {
+        const toggle = this.byTestId(testId);
+        await expect(toggle, `the switch "${testId}" is shown`).toBeVisible({ timeout });
+        await expect(await clickTarget(toggle), `the switch "${testId}" is enabled`).toBeEnabled({ timeout });
+    }
+
+    /**
      * Turns the switch on and checks it is; nothing is clicked if it is on already.
      *
+     * @param testId - its data-testid
+     * @param timeout - for a slow switch: how long to wait until it is ready, in ms ({@link waitUntilReady})
      * @throws Error if there is no such switch, or it stays off
      */
-    async turnOn(testId: string): Promise<void> {
+    async turnOn(testId: string, timeout?: number): Promise<void> {
+        if (timeout !== undefined) await this.waitUntilReady(testId, timeout);
         await this.turn(testId, true);
     }
 
     /**
      * Turns the switch off and checks it is; nothing is clicked if it is off already.
      *
+     * @param testId - its data-testid
+     * @param timeout - for a slow switch: how long to wait until it is ready, in ms ({@link waitUntilReady})
      * @throws Error if there is no such switch, or it stays on
      */
-    async turnOff(testId: string): Promise<void> {
+    async turnOff(testId: string, timeout?: number): Promise<void> {
+        if (timeout !== undefined) await this.waitUntilReady(testId, timeout);
         await this.turn(testId, false);
     }
 

@@ -2,6 +2,15 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-25: waiting for a switch
+
+| What | New or changed | File |
+|---|---|---|
+| `Switches.waitUntilReady(testId, timeout?)`: waits until the switch is shown and enabled | new | `src/pages/components/shared/Switches.ts` |
+| `Switches.turnOn(testId, timeout?)`, `turnOff(testId, timeout?)`: their own wait, for a slow switch | changed | same |
+| 3 tests | new | `src/pages/components/shared/Switches.test.ts` |
+| `waitUntilReady` in the list of shared components | changed | `docs/page-objects.md` |
+
 ## 2026-12-24: the open dialog
 
 | What | New or changed | File |
