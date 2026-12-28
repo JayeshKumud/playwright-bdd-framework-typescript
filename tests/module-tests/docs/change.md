@@ -16,6 +16,18 @@ The application builds these in two ways. The same functions now work on both.
 | 7 tests | new | `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts` |
 | the functions of `Checkbox` | changed | `docs/page-objects.md` |
 
+## 2026-12-28: clicks that close the window, and clearer loading failures
+
+| What | New or changed | File |
+|---|---|---|
+| `PageLoad.clickAndWaitForClose(element)`: clicks and waits until the window has closed | new | `src/pages/components/shared/PageLoad.ts` |
+| `PageLoad.waitUntilReady(timeout?)`: its failure names the loading indicators still visible, or says the window was closed | changed | same |
+| `Buttons.clickAndWaitForClose(text)`: the same, by the button's text | new | `src/pages/components/shared/Buttons.ts` |
+| 5 tests | new | `Buttons.test.ts`, `SharedComponents.test.ts` |
+| failed waits, a click that closes the window, date/time cells, icons with a tooltip | new | `docs/page-objects.md` |
+| `Target page, context or browser has been closed` | new | `docs/windows.md` |
+| comparing the texts first | changed | `docs/dropdown-problems.md` |
+
 ## 2026-12-25: switches inside a wrapper
 
 With the `data-testid` on an element around the switch, `Switches` always read "off": `turnOn` failed, and `turnOff` did

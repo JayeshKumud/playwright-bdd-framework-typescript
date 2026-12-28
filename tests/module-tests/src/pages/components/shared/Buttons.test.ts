@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { SharedComponents } from './SharedComponents';
 
 /** The Back button shows the list again after a loading indicator; the other button's name only starts with Back. */
@@ -25,4 +25,30 @@ test.describe('Buttons.goBack', () => {
             expect(await page.locator('.spinner').count(), 'loading indicators left').toBe(0);
         });
     }
+});
+
+test.describe('Buttons.clickAndWaitForClose', () => {
+    /** A popup whose Send button runs `onClick`. */
+    async function popupWithSend(page: Page, onClick: string): Promise<Page> {
+        const [popup] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => void window.open(''))]);
+        await popup.setContent(`<button onclick="${onClick}">Send</button>`);
+        return popup;
+    }
+
+    for (const [when, onClick] of [
+        ['at once', 'window.close()'],
+        ['a moment later', 'setTimeout(() => window.close(), 500)'],
+    ])
+        test(`waits until the click has closed the window ${when}`, async ({ page }) => {
+            const popup = await popupWithSend(page, onClick);
+            await new SharedComponents(popup).buttons().clickAndWaitForClose('Send');
+            expect(popup.isClosed()).toBe(true);
+        });
+
+    test('fails when the window stays open after the click', async ({ page }) => {
+        const popup = await popupWithSend(page, "document.title = 'Clicked'");
+        popup.setDefaultTimeout(1_000);
+        await expect(new SharedComponents(popup).buttons().clickAndWaitForClose('Send')).rejects.toThrow(/Timeout/);
+        expect(await popup.title()).toBe('Clicked');
+    });
 });

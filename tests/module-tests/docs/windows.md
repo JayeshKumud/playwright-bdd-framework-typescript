@@ -187,6 +187,27 @@ console.log('found:', await used.locator('YOUR_SELECTOR').count(), 'frames:', us
 | the right window, `found: 0`, `frames: 1` | the selector is wrong, or the page is still loading: call `verifyDisplayed()` first |
 | the right window, `found: 1` | the locator in the page object differs from the selector you tried |
 
+### `Target page, context or browser has been closed`
+
+The window closed while Playwright was still working in it. The call log shows how far it got: only `waiting for
+locator(...)` means the element had not been found yet. Print this right before the line that fails, and do not touch
+the browser during the run:
+
+```ts
+const now = windows.current().window();
+now.on('close', () => console.log('CLOSED: the current window'));
+now.on('crash', () => console.log('CRASHED: the current window'));
+now.context().browser()?.on('disconnected', () => console.log('BROWSER CLOSED'));
+for (const p of now.context().pages())
+    console.log(p === now ? 'CURRENT' : 'other', p.url(), 'found:', await p.locator('YOUR_SELECTOR').count());
+```
+
+| Output | Cause |
+|---|---|
+| `CURRENT` finds 0, another window finds 1 | the scenario is on the wrong window: `switchToWindow` first |
+| `CLOSED` only | the application or a step closed it: see [a click that closes the window](page-objects.md#a-click-that-closes-the-window) |
+| `CRASHED` or `BROWSER CLOSED` | the browser crashed, or it was closed by hand or by the run being stopped |
+
 ## The same page, opened from the dropdown or by a click
 
 Opening differs; using the page is the same, `pages.price()`.

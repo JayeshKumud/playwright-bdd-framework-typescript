@@ -22,7 +22,7 @@ add something. The framework parts that know nothing of the application are in `
 | `src/library/ui/` | the framework's building blocks, for any page | `aggrid/`: `AgGrid` (finds and reads data grids) with `AgGridColumns`, `AgGridFilters`, `AgGridSorting` and `AgGridRowActions` (act on them); `locators/`: `PageElements`, which reads its locator files; `browser/`: `maximize` |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `GenericPage` (a window with no page object of its own) |
 | `src/pages/components/` | the application's own components (one module's, like a zone picker) | |
-| `src/pages/components/shared/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Buttons` (text, help, back, goBack, keyboard shortcuts, log out, clickAndWait), `Dropdowns` (the menu: menuButton, option, select, selectAndWait; the filter dropdowns: filterInput, openFilter, filterValue; any dropdown field: selectByTestId, selectByLabel; a unit button's right-click list: selectUnit, selectUnitAndOpen with `OptionUnit`), `DateTimeFields` (enterTime, enterDate, waitUntilSettled, group, part), `Switches` (turnOn, turnOff, isOn, waitUntilReady, byTestId), `Checkbox` (check, uncheck, verifyChecked, verifyUnchecked, isChecked, byLabel), `Dialog` (waitUntilOpen, verifyTitle, verifyText, clickContinue, clickCancel, click, verifyClosed, root), `PageLoad` (waitUntilReady, clickAndWait) |
+| `src/pages/components/shared/` | what the application's windows share, reached through `shared()` | `SharedComponents`, `Buttons` (text, help, back, goBack, keyboard shortcuts, log out, clickAndWait, clickAndWaitForClose), `Dropdowns` (the menu: menuButton, option, select, selectAndWait; the filter dropdowns: filterInput, openFilter, filterValue; any dropdown field: selectByTestId, selectByLabel; a unit button's right-click list: selectUnit, selectUnitAndOpen with `OptionUnit`), `DateTimeFields` (enterTime, enterDate, waitUntilSettled, group, part), `Switches` (turnOn, turnOff, isOn, waitUntilReady, byTestId), `Checkbox` (check, uncheck, verifyChecked, verifyUnchecked, isChecked, byLabel), `Dialog` (waitUntilOpen, verifyTitle, verifyText, clickContinue, clickCancel, click, verifyClosed, root), `PageLoad` (waitUntilReady, clickAndWait) |
 | `src/pages/window/` | the windows | `Window` (every window and its page object), `WindowNavigator` (switching between windows) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
@@ -140,6 +140,45 @@ waits for that.
 
 `waitForLoadState('networkidle')` is not used: Playwright discourages it for tests, it never settles on apps that poll
 the server, it adds at least 500 ms to every page, and an app can still draw its screen after the network is quiet.
+
+### When it fails
+
+| Message | Means | Do |
+|---|---|---|
+| `has finished loading`, then `Loading indicators still visible` and a list | each line is an element still counted as a loader, with its visibility, opacity and size | see the next table |
+| `was closed while waiting for it to finish loading` | the window is gone, it was not slow | if the click closes the window, see [below](#a-click-that-closes-the-window) |
+| `shows something` | the page loaded but stayed blank | look at the page and its console |
+| `page.waitForLoadState: Timeout` | the `load` event never came | a slow or stuck request: look at the Network tab |
+
+| The listed element | Cause | Fix |
+|---|---|---|
+| `opacity=0` | the loader is invisible, but Playwright counts it as visible | leave such elements out in `PageLoad.indicators()` |
+| is always on the page and is no loader | an entry of `INDICATORS` is too broad for this page | narrow that entry |
+| a real spinner that ends later | the page is slow | raise `GUI_OPEN_TIMEOUT_MS` |
+| a real spinner that never ends | a request failed or hangs | an application or environment problem |
+
+`switchToWindow` checks the **current** window before it opens the next one. If the trace shows `openWindow` calling
+`verifyDisplayed`, the window that is not ready is the one the scenario was on, not the one being opened.
+
+### A click that closes the window
+
+`clickAndWait` waits for the same window to finish loading, so it fails when the click closes that window (a Send or
+Save in a popup). Wait for it to close instead; this fails if the window stays open, for example on an error in it:
+
+```ts
+await this.shared().buttons().clickAndWaitForClose('Send');               // by the button's text
+await this.shared().pageLoad().clickAndWaitForClose(this.sendButton());   // by a locator
+```
+
+| The click | Use |
+|---|---|
+| changes something on the same page | `click()` |
+| reloads the page or loads another in the same window | `clickAndWait` |
+| closes the window | `clickAndWaitForClose` |
+| opens a new window | `windows.open(...)`, see [windows.md](windows.md) |
+
+Home is the current window again after that. If the next step works in another window, go there first with
+`windows.switchToWindow(...)`.
 
 ## The `pages` fixture
 
@@ -406,6 +445,36 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `values(match, targetHeader)` | their trimmed texts, as `string[]` |
 | `elements(match, type)` | the elements of a type anywhere in those rows: `checkbox`, `radio`, `button`, `link`, `input`, `dropdown`, `image`, or a CSS selector |
 | `elements(match, type, targetHeader)` | the same, in column `targetHeader` |
+
+### A date/time cell, when only the date is known
+
+`rows` and `cells(header, value)` compare the whole cell, so they do not find it without the time. Find the row by the
+columns you know, then check that the cell contains the date. It keeps looking until the date is shown, also when the
+cell shows `-` at first:
+
+```ts
+const cell = (await grid.cells({ 'Header 1': 'Item A' }, 'Header 2')).first();
+await expect(cell).toContainText('25/12/2026', { timeout: 30_000 });
+```
+
+- `values(...)` reads the cells once and does not wait: use it only when the value is there already.
+- `.first()` checks one row only: add a column to the match if several rows match.
+- The row's place is looked up once. If the grid sorts itself again while waiting, another row may be checked.
+
+### An icon whose name shows only on hover
+
+Hover over it and check the tooltip:
+
+```ts
+await (await grid.cells({ 'Header 1': 'Item A' }, 'Header 2')).first().locator('img').first().hover();
+await expect(windows.current().window().getByRole('tooltip')).toHaveText('Valid');
+```
+
+- Use `toHaveText`, which compares the whole text. With `toContainText`, "Invalid" can pass a check for "valid".
+- A tooltip without `role="tooltip"` needs its own selector: `locator('.its-class')`. To see its HTML, run
+  `setTimeout(() => { debugger; }, 3000)` in the DevTools console and hover: the page freezes with the tooltip open.
+- If the name is an attribute (`title`, `alt`), no hover is needed: `await expect(icon).toHaveAttribute('alt', 'Valid')`.
+- Do not check an image's `src`: it is only the drawing, and changes when the icon is redrawn.
 
 ### Acting on a grid: `columns()`, `filters()`, `sorting()`, `rowActions()`
 

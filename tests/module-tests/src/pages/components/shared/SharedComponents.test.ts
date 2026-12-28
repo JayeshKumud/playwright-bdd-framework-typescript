@@ -62,6 +62,31 @@ test.describe('PageLoad.waitUntilReady', () => {
         await expect(new PageLoad(page).waitUntilReady(1_000)).rejects.toThrow(/has finished loading/);
     });
 
+    test('names the loaders still visible, not the hidden ones', async ({ page }) => {
+        await page.setContent(
+            '<h1>Page</h1><div class="spinner" style="width: 40px; height: 20px"></div>' +
+                '<div class="blockUI" style="display: none"></div>',
+        );
+        const error: Error = await new PageLoad(page).waitUntilReady(500).then(
+            () => new Error('it passed'),
+            (e) => e,
+        );
+        expect(error.message).toContain('<div class="spinner"');
+        expect(error.message).toContain('[visibility=visible opacity=1 size=40x20]');
+        expect(error.message).not.toContain('class="blockUI"');
+    });
+
+    test('says that the window was closed when the click closes it', async ({ page }) => {
+        const [popup] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => void window.open(''))]);
+        await popup.setContent(
+            '<div class="spinner" style="width: 9px; height: 9px"></div>' +
+                '<button onclick="setTimeout(() => window.close(), 300)">Send</button>',
+        );
+        await expect(new PageLoad(popup).clickAndWait(popup.locator('button'))).rejects.toThrow(
+            /was closed while waiting for it to finish loading/,
+        );
+    });
+
     test('fails when the page stays blank', async ({ page }) => {
         await page.setContent('<div id="app"></div>');
         await expect(new PageLoad(page).waitUntilReady(1_000)).rejects.toThrow(/shows something/);

@@ -10,7 +10,7 @@ The examples use the field `data-testid="type-dropdown"` and the value `Value A`
 | Message | Means |
 |---|---|
 | none, but the value did not change | the field showed that value already, so nothing was clicked |
-| `The dropdown "type-dropdown" has no value "Value A". It shows: [...]` | the list opened (or not) without that option; the list shows what it had |
+| `The dropdown "type-dropdown" has no value "Value A". It shows: [...]` | the list opened (or not) without that option; the list shows what it had. **Compare the two texts letter by letter first**: `Item a` is not `Item A` |
 | `strict mode violation` | more than one field or input matches |
 | a failed `toHaveValue` | the option was clicked, but the field shows another text afterwards |
 

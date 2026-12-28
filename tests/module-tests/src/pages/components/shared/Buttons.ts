@@ -65,6 +65,16 @@ export class Buttons {
         await new PageLoad(this.plainPage).clickAndWait(this.text(text));
     }
 
+    /**
+     * Clicks the button with this text, which closes the window, and waits until it has closed ({@link PageLoad}).
+     *
+     * @param text - the button's text
+     * @throws Error if the window stays open
+     */
+    async clickAndWaitForClose(text: string): Promise<void> {
+        await new PageLoad(this.plainPage).clickAndWaitForClose(this.text(text));
+    }
+
     /** Clicks the help button and returns the help window it opens, loaded. The current window stays current. */
     async openHelp(): Promise<Page> {
         const [helpPage] = await Promise.all([this.plainPage.waitForEvent('popup'), this.help().click()]);
