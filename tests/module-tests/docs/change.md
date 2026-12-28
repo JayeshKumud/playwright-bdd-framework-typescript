@@ -2,6 +2,8 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+The code of 2026-12-28, to copy into another project: [step by step](#how-to-make-the-changes-of-2026-12-28-in-another-project).
+
 ## 2026-12-28: second kinds of checkbox, dialog and date/time field
 
 The application builds these in two ways. The same functions now work on both.
@@ -282,3 +284,372 @@ If the app still loses digits, raise `KEY_DELAY_MS`, for example `KEY_DELAY_MS=3
 
 The pipeline runs `npm run bdd:ci:regression`. It needs `NAMESPACE` as an environment variable (dev-z is the default
 environment). Tag at least one scenario `@regression`, or the run fails with "No tests found".
+
+## How to make the changes of 2026-12-28 in another project
+
+The code to copy by hand, one file at a time. Each step works without the others. In every file keep your own imports
+and your own extra functions: change only what is shown.
+
+| Step | File | Fixes |
+|---|---|---|
+| 1 | `AgGridFilters.ts` | filtering by "Item" also ticks "ItemX"; a value further down a long list is not found |
+| 2 | `Dropdowns.ts` | a unit button with an icon is not found; `the list has no option ... It shows: []` |
+| 3 | `Checkbox.ts` | the second kind of checkbox; `intercepts pointer events` |
+| 4 | `Dialog.ts` | the modal box is not found |
+| 5 | `DateTimeFields.ts` | parts marked with `data-cy` are not found |
+| 6 | `PageLoad.ts`, `Buttons.ts` | a click that closes the window; loading failures that do not say why |
+| 7 | your steps | a new window with the same title as Home |
+
+### Step 1: `src/library/ui/aggrid/AgGridFilters.ts`
+
+In `verify(header, value)`, find these lines:
+
+```ts
+// a long list shows only the values that fit: the search box shows the wanted one
+if (search) await search.fill(value);
+const item = filterItem(popup, value);
+```
+
+Replace them with:
+
+```ts
+const item = filterItem(popup, value);
+// a long list shows only the values that fit: the search box, or scrolling, shows the wanted one
+if (search && !(await item.isVisible())) {
+    await search.fill(value);
+    await untickFound(popup);
+}
+if (!(await shownWithin(item, SETTLE_MS))) await scrollTo(popup, item);
+```
+
+Then add this below `const SELECT_ALL_TEXT = '(Select All)';`, outside the class:
+
+```ts
+/** How long an open filter gets to react to a search. */
+const SETTLE_MS = 700;
+
+/** How long a filter's list gets to draw its values after each scroll. */
+const DRAWN_MS = 150;
+
+/** Whether an element shows within the time, without failing. */
+async function shownWithin(item: Locator, timeout: number): Promise<boolean> {
+    return item.waitFor({ timeout }).then(
+        () => true,
+        () => false,
+    );
+}
+
+/**
+ * Unticks the values a search found, when typing ticked them: some grids filter while you type, by every value that
+ * holds the text (Item, ItemX and Item-2 for "Item").
+ */
+async function untickFound(popup: Locator | Page): Promise<void> {
+    const selectAll = await selectAllOf(popup);
+    const first = selectAll ?? filterItems(popup).first();
+    const tickedByTyping = await expect
+        .poll(async () => (await first.count()) > 0 && (await isTicked(first)), { timeout: SETTLE_MS })
+        .toBe(true)
+        .then(
+            () => true,
+            () => false,
+        );
+    if (!tickedByTyping) return;
+    if (selectAll) await setTicked(selectAll, false, SELECT_ALL_TEXT);
+    else if (!isWholeWindow(popup)) await untickAll(popup);
+}
+
+/** Scrolls an open filter's list down from its top until the value is drawn, or to its end if it never is. */
+async function scrollTo(popup: Locator | Page, item: Locator): Promise<void> {
+    if (!('page' in popup)) return;
+    let fromTop = true;
+    while (!(await item.isVisible()) && (await popup.evaluate(scrollList, fromTop))) {
+        fromTop = false;
+        await popup.page().waitForTimeout(DRAWN_MS);
+    }
+}
+
+/**
+ * In the browser: scrolls the filter's list to its top, or down by most of its height. False if there is no list to
+ * scroll, or it was at its end already.
+ */
+function scrollList(popup: Element, fromTop: boolean): boolean {
+    const list = [popup, ...popup.querySelectorAll('*')].find(
+        (e) =>
+            e.clientHeight > 0 &&
+            e.scrollHeight > e.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(e).overflowY),
+    );
+    if (!list) return false;
+    const before = list.scrollTop;
+    list.scrollTop = fromTop ? 0 : before + Math.max(list.clientHeight * 0.8, 1);
+    return fromTop || list.scrollTop > before;
+}
+```
+
+Check it with a value that is part of another one ("Item" and "ItemX"), and with a value at the end of a long list. The
+call stays the same: `await grid.filters().verify('Header 1', 'Item')`.
+
+### Step 2: `src/pages/components/shared/Dropdowns.ts`
+
+Add this constant above the class:
+
+```ts
+/** The options of a unit button's right-click list: AG Grid's menu, or the app's own list "Unit Menu". */
+const UNIT_OPTIONS = ".ag-menu-option, [role='menuitem'], [aria-label='Unit Menu'] [role='option']";
+```
+
+Add this function to the class, above `unitOption`:
+
+```ts
+/**
+ * The button with exactly this name, or with an element in it showing exactly this text: an icon beside the text
+ * adds its title to the button's name ("Status: unknown Value A"). Never healed: another unit must not replace it.
+ */
+private unitButton(buttonText: string): Locator {
+    const text = this.plainPage.getByText(buttonText, { exact: true });
+    return this.plainPage
+        .getByRole('button', { name: buttonText, exact: true })
+        .or(this.plainPage.getByRole('button').filter({ has: text }))
+        .locator('visible=true')
+        .first();
+}
+```
+
+In `unitOption`, replace the right click and the `const options = ...` line with:
+
+```ts
+await this.unitButton(buttonText).click({ button: 'right' });
+const options = this.plainPage.locator(UNIT_OPTIONS).locator('visible=true');
+```
+
+The rest of `unitOption` stays. The option must be in your `OptionUnit`, with exactly the text the list shows. Check it
+on a page with AG Grid's own menu and on one with the "Unit Menu" list.
+
+### Step 3: `src/pages/components/shared/Checkbox.ts`
+
+Nearly every function changed, so replace the whole file:
+
+```ts
+import { expect, Locator, Page } from '@playwright/test';
+import { plainPage } from '../../../library/healing/HealingPage';
+
+/**
+ * The app's checkboxes, of both kinds (React Aria's `data-v2="checkbox"` and `.checkbox-container`), found by the whole
+ * text of their label. The real input may be hidden, so its state is read from it but the visible label is clicked.
+ * Never healed: a similar checkbox must not replace another. Checkboxes in a grid's rows are found with
+ * `agGrid().elements(match, 'checkbox')` instead.
+ *
+ * @example
+ * await this.shared().checkbox().check('Item A');
+ * await this.shared().checkbox().verifyChecked('Item A');
+ */
+export class Checkbox {
+    private readonly plainPage: Page;
+
+    /**
+     * @param page - the window to search
+     */
+    constructor(page: Page) {
+        this.plainPage = plainPage(page);
+    }
+
+    /**
+     * The checkbox input itself, so Playwright's `isChecked()` and `toBeChecked()` work on it. To tick it use
+     * {@link check}, which also works when the input is hidden.
+     *
+     * @param label - the label's whole text, capitals included
+     */
+    byLabel(label: string): Locator {
+        return this.plainPage.getByLabel(label, { exact: true }).and(this.plainPage.locator('input[type="checkbox"]'));
+    }
+
+    /**
+     * Waits until the checkbox is ticked; never clicks.
+     *
+     * @throws Error if there is no such checkbox, or it stays unticked
+     */
+    async verifyChecked(label: string): Promise<void> {
+        await expect(this.byLabel(label), `the checkbox "${label}" is ticked`).toBeChecked();
+    }
+
+    /**
+     * Waits until the checkbox is there and not ticked; never clicks.
+     *
+     * @throws Error if there is no such checkbox, or it stays ticked
+     */
+    async verifyUnchecked(label: string): Promise<void> {
+        await expect(this.byLabel(label), `the checkbox "${label}" is not ticked`).toBeChecked({ checked: false });
+    }
+
+    /**
+     * Whether the checkbox is ticked now; waits only for the checkbox to be there.
+     *
+     * @throws Error if there is no such checkbox
+     */
+    async isChecked(label: string): Promise<boolean> {
+        return this.byLabel(label).isChecked();
+    }
+
+    /**
+     * Ticks the checkbox and checks it is; nothing is clicked if it is ticked already.
+     *
+     * @throws Error if there is no such checkbox, or it stays unticked
+     */
+    async check(label: string): Promise<void> {
+        await this.set(label, true);
+    }
+
+    /**
+     * Unticks the checkbox and checks it is; nothing is clicked if it is not ticked.
+     *
+     * @throws Error if there is no such checkbox, or it stays ticked
+     */
+    async uncheck(label: string): Promise<void> {
+        await this.set(label, false);
+    }
+
+    /**
+     * Clicks the label around the checkbox if it is not in the wanted state, then waits until it is. The label takes the
+     * click whether the input is hidden or lies, invisible, over the text.
+     */
+    private async set(label: string, checked: boolean): Promise<void> {
+        if ((await this.isChecked(label)) !== checked) {
+            await this.byLabel(label).locator('xpath=ancestor::label[1]').click();
+        }
+        await (checked ? this.verifyChecked(label) : this.verifyUnchecked(label));
+    }
+}
+```
+
+`byLabel(label)` now returns the input, no longer the element around it: check any code of yours that uses it.
+
+### Step 4: `src/pages/components/shared/Dialog.ts`
+
+Replace only `root()`:
+
+```ts
+root(): Locator {
+    return this.plainPage.locator('[role="dialog"][data-slot="dialog"], [data-testid="modal-box"].show');
+}
+```
+
+### Step 5: `src/pages/components/shared/DateTimeFields.ts`
+
+Replace only `part(groupId, type)`:
+
+```ts
+part(groupId: string, type: DateTimePart): Locator {
+    return this.group(groupId).locator(`[data-type="${type}"], [role="spinbutton"][data-cy="${type}"]`);
+}
+```
+
+When the id of the group is generated (`react-aria...`), pass the id of an element around that one field.
+
+### Step 6: `src/pages/components/shared/PageLoad.ts` and `Buttons.ts`
+
+In `PageLoad.ts`, add:
+
+```ts
+/**
+ * Clicks an element that closes this window (a Send in a popup) and waits until it has closed.
+ *
+ * @param element - what to click
+ * @throws Error if the window stays open
+ */
+async clickAndWaitForClose(element: Locator): Promise<void> {
+    await Promise.all([this.plainPage.waitForEvent('close'), element.click()]);
+}
+```
+
+In the same file, replace `waitUntilReady` with these three functions:
+
+```ts
+async waitUntilReady(timeout = env.guiOpenTimeoutMs): Promise<void> {
+    try {
+        await this.waitUntilLoaded(timeout);
+    } catch (error) {
+        if (!this.plainPage.isClosed() && !String(error).includes('has been closed')) throw error;
+        throw new Error(
+            `The window "${this.plainPage.url()}" was closed while waiting for it to finish loading. If the click ` +
+                'before it closes the window, use clickAndWaitForClose instead of clickAndWait',
+            { cause: error },
+        );
+    }
+}
+
+/** The three waits of {@link waitUntilReady}. */
+private async waitUntilLoaded(timeout: number): Promise<void> {
+    await this.plainPage.waitForLoadState('load', { timeout });
+    await expect(
+        this.plainPage.locator('body *').filter({ visible: true }).first(),
+        `the window "${this.plainPage.url()}" shows something`,
+    ).toBeVisible({ timeout });
+    try {
+        await expect(this.indicators(), `the window "${this.plainPage.url()}" has finished loading`).toHaveCount(
+            0,
+            { timeout },
+        );
+    } catch (error) {
+        if (this.plainPage.isClosed()) throw error;
+        const found = await this.visibleIndicators();
+        throw new Error(
+            `${(error as Error).message}\nLoading indicators still visible (PageLoad.INDICATORS):\n${found}`,
+            { cause: error },
+        );
+    }
+}
+
+/** The loading indicators visible now, one per line, for the failure message; never fails itself. */
+private async visibleIndicators(): Promise<string> {
+    try {
+        const found = await this.indicators().evaluateAll((elements) =>
+            elements.map((element) => {
+                const { visibility, opacity } = getComputedStyle(element);
+                const { width, height } = element.getBoundingClientRect();
+                const tag = (element.cloneNode(false) as Element).outerHTML.slice(0, 200);
+                const size = `${Math.round(width)}x${Math.round(height)}`;
+                return `${tag} [visibility=${visibility} opacity=${opacity} size=${size}]`;
+            }),
+        );
+        return found.join('\n') || 'none any more: it went away just after the wait ended';
+    } catch {
+        return 'not known: the window is loading another page';
+    }
+}
+```
+
+In `Buttons.ts`, add:
+
+```ts
+/**
+ * Clicks the button with this text, which closes the window, and waits until it has closed ({@link PageLoad}).
+ *
+ * @param text - the button's text
+ * @throws Error if the window stays open
+ */
+async clickAndWaitForClose(text: string): Promise<void> {
+    await new PageLoad(this.plainPage).clickAndWaitForClose(this.text(text));
+}
+```
+
+Use `clickAndWaitForClose` for a button that closes its window, and `clickAndWait` for one that loads a page.
+
+### Step 7: a new window with the same title as Home
+
+Nothing to change in the framework. Leave the title out, so that the next new window is taken whatever its title, and
+register the page object once:
+
+```ts
+const opened = await windows.current().shared().dropdowns().selectUnitAndOpen(windows, 'Value A', OptionUnit.VIEW);
+await windows.makeCurrent(opened, CustomersPage);
+```
+
+With the title, `WindowNavigator` can take Home for the new window, because both have it. `switchTo(title)` cannot tell
+them apart either. The page class must be one of the app's windows (`Window.ts`), or `pages.xxx()` does not find it later.
+
+### After copying
+
+1. Run the type check: `npm run bdd:typecheck`.
+2. Copy the new tests too, if your project has unit tests: `AgGridChecks.test.ts`, `Dropdowns.test.ts`,
+   `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts`, `Buttons.test.ts` and `SharedComponents.test.ts`.
+3. Run one scenario for each step you copied.
