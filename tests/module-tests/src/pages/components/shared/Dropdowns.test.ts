@@ -116,6 +116,21 @@ test.describe('Dropdowns.selectUnit', () => {
         await expect(page.locator('#picked')).toHaveText('Value A: Delete');
     });
 
+    test('finds a button whose icon adds its title to the name of the button', async ({ page }) => {
+        const withIcon = (text: string) =>
+            '<button><div title="Status: unknown" style="width: 9px; height: 9px"></div>' +
+            `<span>${text}</span></button>`;
+        await page.goto('about:blank'); // the script of the page loaded before cannot run twice
+        await page.setContent(
+            UNIT_LIST.replace('<button>Value A</button>', withIcon('Value B2')).replace(
+                '<button>Value B</button>',
+                withIcon('Value B'),
+            ),
+        );
+        await new Dropdowns(page).selectUnit('Value B', OptionUnit.EDIT);
+        await expect(page.locator('#picked')).toHaveText('Value B: Edit');
+    });
+
     test('fails at once naming the options and closes the list', async ({ page }) => {
         await expect(new Dropdowns(page).selectUnit('Value A', OptionUnit.COPY)).rejects.toThrow(
             'the list has no option "Copy". It shows: ["Edit","Edit all","Delete"]',

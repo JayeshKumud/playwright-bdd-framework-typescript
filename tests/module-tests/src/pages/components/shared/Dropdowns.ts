@@ -250,13 +250,22 @@ export class Dropdowns {
         return windows.open(() => item.click(), title);
     }
 
+    /**
+     * The button with exactly this name, or with an element in it showing exactly this text: an icon beside the text
+     * adds its title to the button's name ("Status: unknown Value A"). Never healed: another unit must not replace it.
+     */
+    private unitButton(buttonText: string): Locator {
+        const text = this.plainPage.getByText(buttonText, { exact: true });
+        return this.plainPage
+            .getByRole('button', { name: buttonText, exact: true })
+            .or(this.plainPage.getByRole('button').filter({ has: text }))
+            .locator('visible=true')
+            .first();
+    }
+
     /** Right-clicks the button and waits for the option in the list it opens (never healed). */
     private async unitOption(buttonText: string, option: OptionUnit): Promise<Locator> {
-        await this.page
-            .getByRole('button', { name: buttonText, exact: true })
-            .locator('visible=true')
-            .first()
-            .click({ button: 'right' });
+        await this.unitButton(buttonText).click({ button: 'right' });
         const options = this.plainPage.locator(".ag-menu-option, [role='menuitem']").locator('visible=true');
         const item = options.filter({ has: this.plainPage.getByText(option, { exact: true }) }).first();
         try {

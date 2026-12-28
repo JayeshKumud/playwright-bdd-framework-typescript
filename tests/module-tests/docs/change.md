@@ -16,6 +16,13 @@ The application builds these in two ways. The same functions now work on both.
 | 7 tests | new | `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts` |
 | the functions of `Checkbox` | changed | `docs/page-objects.md` |
 
+## 2026-12-28: unit buttons with an icon
+
+| What | New or changed | File |
+|---|---|---|
+| `Dropdowns.selectUnit`, `selectUnitAndOpen`: also find a button whose icon adds its title to the button's name; the button is no longer healed | changed | `src/pages/components/shared/Dropdowns.ts` |
+| 1 test | new | `src/pages/components/shared/Dropdowns.test.ts` |
+
 ## 2026-12-28: long grid filters, and values that are part of others
 
 Filtering by "Item" failed when the filter also listed "ItemX" and the grid filters while you type: every value holding
