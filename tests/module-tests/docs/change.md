@@ -16,6 +16,16 @@ The application builds these in two ways. The same functions now work on both.
 | 7 tests | new | `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts` |
 | the functions of `Checkbox` | changed | `docs/page-objects.md` |
 
+## 2026-12-28: long grid filters, and values that are part of others
+
+Filtering by "Item" failed when the filter also listed "ItemX" and the grid filters while you type: every value holding
+the text stayed ticked. A value further down a long list was not found.
+
+| What | New or changed | File |
+|---|---|---|
+| `AgGridFilters.verify(header, value)`: ticks only the whole value, and scrolls the filter's list to it | changed | `src/library/ui/aggrid/AgGridFilters.ts` |
+| 4 tests | new | `src/library/ui/aggrid/AgGridChecks.test.ts` |
+
 ## 2026-12-28: clicks that close the window, and clearer loading failures
 
 | What | New or changed | File |

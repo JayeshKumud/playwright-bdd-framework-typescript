@@ -39,8 +39,8 @@ export class AgGridFilters {
 
     /**
      * Filters a column by one of its values and checks the column then shows only that value: opens the column's
-     * filter, unticks every value ("(Select All)" if the filter has it), types the value in the filter's search box if
-     * it has one (a long list shows only some of its values), ticks it, and closes the filter. The filter stays on,
+     * filter, unticks every value ("(Select All)" if the filter has it), looks for a value not in view with the filter's
+     * search box or by scrolling its list, ticks only that value, and closes the filter. The filter stays on,
      * also when the check fails: take it off with {@link reset}. A filter already on this column is replaced; those of
      * other columns stay.
      *
@@ -67,9 +67,13 @@ export class AgGridFilters {
             } else if (!isWholeWindow(popup)) {
                 await untickAll(popup);
             }
-            // a long list shows only the values that fit: the search box shows the wanted one
-            if (search) await search.fill(value);
             const item = filterItem(popup, value);
+            // a long list shows only the values that fit: the search box, or scrolling, shows the wanted one
+            if (search && !(await item.isVisible())) {
+                await search.fill(value);
+                await untickFound(popup);
+            }
+            if (!(await shownWithin(item, SETTLE_MS))) await scrollTo(popup, item);
             await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
             await setTicked(item, true, value);
             // a tree list groups the column's values (the year 2024 holds 22/03/2024): a cell need only hold the value
@@ -296,6 +300,66 @@ const SELECT_ALL = /select all/i;
 
 /** How {@link SELECT_ALL} is named in failures. */
 const SELECT_ALL_TEXT = '(Select All)';
+
+/** How long an open filter gets to react to a search. */
+const SETTLE_MS = 700;
+
+/** How long a filter's list gets to draw its values after each scroll. */
+const DRAWN_MS = 150;
+
+/** Whether an element shows within the time, without failing. */
+async function shownWithin(item: Locator, timeout: number): Promise<boolean> {
+    return item.waitFor({ timeout }).then(
+        () => true,
+        () => false,
+    );
+}
+
+/**
+ * Unticks the values a search found, when typing ticked them: some grids filter while you type, by every value that
+ * holds the text (Item, ItemX and Item-2 for "Item").
+ */
+async function untickFound(popup: Locator | Page): Promise<void> {
+    const selectAll = await selectAllOf(popup);
+    const first = selectAll ?? filterItems(popup).first();
+    const tickedByTyping = await expect
+        .poll(async () => (await first.count()) > 0 && (await isTicked(first)), { timeout: SETTLE_MS })
+        .toBe(true)
+        .then(
+            () => true,
+            () => false,
+        );
+    if (!tickedByTyping) return;
+    if (selectAll) await setTicked(selectAll, false, SELECT_ALL_TEXT);
+    else if (!isWholeWindow(popup)) await untickAll(popup);
+}
+
+/** Scrolls an open filter's list down from its top until the value is drawn, or to its end if it never is. */
+async function scrollTo(popup: Locator | Page, item: Locator): Promise<void> {
+    if (!('page' in popup)) return;
+    let fromTop = true;
+    while (!(await item.isVisible()) && (await popup.evaluate(scrollList, fromTop))) {
+        fromTop = false;
+        await popup.page().waitForTimeout(DRAWN_MS);
+    }
+}
+
+/**
+ * In the browser: scrolls the filter's list to its top, or down by most of its height. False if there is no list to
+ * scroll, or it was at its end already.
+ */
+function scrollList(popup: Element, fromTop: boolean): boolean {
+    const list = [popup, ...popup.querySelectorAll('*')].find(
+        (e) =>
+            e.clientHeight > 0 &&
+            e.scrollHeight > e.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(e).overflowY),
+    );
+    if (!list) return false;
+    const before = list.scrollTop;
+    list.scrollTop = fromTop ? 0 : before + Math.max(list.clientHeight * 0.8, 1);
+    return fromTop || list.scrollTop > before;
+}
 
 /**
  * Returns a filter's values on screen: checkboxes, tree items (a tree list filter) and options (a list), in the order

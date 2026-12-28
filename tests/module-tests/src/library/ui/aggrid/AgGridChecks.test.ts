@@ -270,6 +270,74 @@ const SORTABLE_GRID = `
     }
   </script>`;
 
+/**
+ * A grid whose filter lists the values, and draws only the six in view.
+ *
+ * @param search - it has a search box
+ * @param typing - typing in it filters the grid at once by every value holding the text, ticking them all
+ */
+const longFilterGrid = (values: string[], search: boolean, typing: boolean) => `
+  <div class="ag-root-wrapper">
+    <div class="ag-header"><div class="ag-header-cell" col-id="code"><span class="ag-header-cell-text">Code</span><button class="ag-header-cell-filter-button">F</button></div></div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <div class="ag-filter" hidden></div>
+  <script>
+    const values = ${JSON.stringify(values)};
+    let chosen = new Set(values);
+    let searched = '';
+    const listed = () => values.filter((v) => v.includes(searched));
+    const render = () => {
+      document.querySelector('.ag-center-cols-container').innerHTML = values.filter((v) => chosen.has(v))
+        .map((v, i) => '<div class="ag-row" row-index="' + i + '"><div class="ag-cell" col-id="code">' + v + '</div></div>')
+        .join('');
+    };
+    const popup = document.querySelector('.ag-filter');
+    const draw = () => {
+      const list = popup.querySelector('.list');
+      const items = ['(Select All)', ...listed()];
+      const first = Math.floor(list.scrollTop / 24);
+      list.firstElementChild.style.height = items.length * 24 + 'px';
+      list.firstElementChild.innerHTML = items.slice(first, first + 6).map((v, i) =>
+        '<label style="position: absolute; height: 24px; top: ' + (first + i) * 24 + 'px"><input type="checkbox" data-v="' +
+        v + '">' + v + '</label>').join('');
+      for (const box of popup.querySelectorAll('input[type=checkbox]')) {
+        const ticked = listed().filter((v) => chosen.has(v)).length;
+        const all = box.dataset.v === '(Select All)';
+        box.checked = all ? ticked === listed().length : chosen.has(box.dataset.v);
+        box.indeterminate = all && ticked > 0 && ticked < listed().length;
+      }
+    };
+    document.querySelector('.ag-header-cell-filter-button').addEventListener('click', () => {
+      searched = '';
+      popup.innerHTML = (${search} ? '<div class="ag-mini-filter"><input placeholder="Search..."></div>' : '') +
+        '<div class="list" style="height: 120px; overflow-y: auto"><div style="position: relative"></div></div>';
+      popup.querySelector('.list').onscroll = draw;
+      popup.oninput = (e) => {
+        if (e.target.type === 'checkbox') return;
+        searched = e.target.value;
+        setTimeout(() => {
+          if (${typing}) chosen = new Set(listed());
+          popup.querySelector('.list').scrollTop = 0;
+          draw();
+          render();
+        }, 100);
+      };
+      popup.onchange = (e) => {
+        if (e.target.type !== 'checkbox') return;
+        for (const v of e.target.dataset.v === '(Select All)' ? listed() : [e.target.dataset.v]) {
+          if (e.target.checked) chosen.add(v); else chosen.delete(v);
+        }
+        draw();
+        render();
+      };
+      popup.hidden = false;
+      draw();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
+    render();
+  </script>`;
+
 async function agGrid(page: Page): Promise<AgGrid> {
     await page.setContent(AG_GRID);
     return new AgGrid(page).waitUntilLoaded();
@@ -520,6 +588,34 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
         // a value is still a whole word: 202 is in no cell as one
         await expect(grid.filters().verify('Created', '202')).rejects.toThrow('has no value "202"');
+    });
+
+    for (const [kind, search, typing] of [
+        ['a search box that filters while typing', true, true],
+        ['a search box', true, false],
+        ['no search box', false, false],
+    ] as const)
+        test(`a long filter with ${kind}: only the whole value, also at the end of its list`, async ({ page }) => {
+            const values = [...Array.from({ length: 40 }, (_, i) => `Item-${i + 1}`), 'ItemX', 'Item'];
+            await page.setContent(longFilterGrid(values, search, typing));
+            const grid = await new AgGrid(page).waitUntilLoaded();
+            await grid.filters().verify('Code', 'Item');
+            expect(await grid.columnValues('Code')).toEqual(['Item']);
+            await grid.filters().verify('Code', 'Item-2');
+            expect(await grid.columnValues('Code')).toEqual(['Item-2']);
+            await grid.filters().reset('Code');
+            expect(await grid.columnValues('Code')).toHaveLength(42);
+        });
+
+    test('a filter that filters while typing: the whole value, not the longer ones', async ({ page }) => {
+        // the search for "Item" shows it at once, and finds the others too; the one for "ItemX" finds only that
+        const values = ['A', 'B', 'C', 'D', 'E', 'F', 'Item', 'ItemX', 'I-Item', 'Item30'];
+        await page.setContent(longFilterGrid(values, true, true));
+        const grid = await new AgGrid(page).waitUntilLoaded();
+        await grid.filters().verify('Code', 'ItemX');
+        expect(await grid.columnValues('Code')).toEqual(['ItemX']);
+        await grid.filters().verify('Code', 'Item');
+        expect(await grid.columnValues('Code')).toEqual(['Item']);
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
