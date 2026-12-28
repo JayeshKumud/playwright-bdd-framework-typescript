@@ -16,12 +16,13 @@ The application builds these in two ways. The same functions now work on both.
 | 7 tests | new | `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts` |
 | the functions of `Checkbox` | changed | `docs/page-objects.md` |
 
-## 2026-12-28: unit buttons with an icon
+## 2026-12-28: unit buttons with an icon, and the "Unit Menu" list
 
 | What | New or changed | File |
 |---|---|---|
 | `Dropdowns.selectUnit`, `selectUnitAndOpen`: also find a button whose icon adds its title to the button's name; the button is no longer healed | changed | `src/pages/components/shared/Dropdowns.ts` |
-| 1 test | new | `src/pages/components/shared/Dropdowns.test.ts` |
+| the same functions: also work on the application's own list, `aria-label="Unit Menu"` with `role="option"` items | changed | same |
+| 2 tests | new | `src/pages/components/shared/Dropdowns.test.ts` |
 
 ## 2026-12-28: long grid filters, and values that are part of others
 

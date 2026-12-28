@@ -131,6 +131,20 @@ test.describe('Dropdowns.selectUnit', () => {
         await expect(page.locator('#picked')).toHaveText('Value B: Edit');
     });
 
+    test('works on a "Unit Menu" list, whose options underline a letter', async ({ page }) => {
+        const unitMenu = UNIT_LIST.replace('class="ag-menu"', 'role="listbox" aria-label="Unit Menu"')
+            .replaceAll('class="ag-menu-option"', 'role="option"')
+            .replace("'.ag-menu-option'", "'[role=option]'")
+            .replace('>Edit<', '><u>E</u>dit<');
+        await page.goto('about:blank'); // the script of the page loaded before cannot run twice
+        await page.setContent(unitMenu);
+        await new Dropdowns(page).selectUnit('Value B', OptionUnit.EDIT);
+        await expect(page.locator('#picked')).toHaveText('Value B: Edit');
+        await expect(new Dropdowns(page).selectUnit('Value A', OptionUnit.COPY)).rejects.toThrow(
+            'It shows: ["Edit","Edit all","Delete"]',
+        );
+    });
+
     test('fails at once naming the options and closes the list', async ({ page }) => {
         await expect(new Dropdowns(page).selectUnit('Value A', OptionUnit.COPY)).rejects.toThrow(
             'the list has no option "Copy". It shows: ["Edit","Edit all","Delete"]',

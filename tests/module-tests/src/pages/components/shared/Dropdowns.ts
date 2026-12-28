@@ -10,6 +10,9 @@ const log = Logger.of(__filename);
 /** How long the open list is given to show the option before the menu is reopened or the step fails. */
 const OPTION_TIMEOUT_MS = 5_000;
 
+/** The options of a unit button's right-click list: AG Grid's menu, or the app's own list "Unit Menu". */
+const UNIT_OPTIONS = ".ag-menu-option, [role='menuitem'], [aria-label='Unit Menu'] [role='option']";
+
 /**
  * The window's dropdowns: the dropdown menu and its options, the filter dropdowns, found by their label, and any
  * dropdown field (dropdownV2), by its data-testid or label, and a unit button's right-click list.
@@ -266,7 +269,7 @@ export class Dropdowns {
     /** Right-clicks the button and waits for the option in the list it opens (never healed). */
     private async unitOption(buttonText: string, option: OptionUnit): Promise<Locator> {
         await this.unitButton(buttonText).click({ button: 'right' });
-        const options = this.plainPage.locator(".ag-menu-option, [role='menuitem']").locator('visible=true');
+        const options = this.plainPage.locator(UNIT_OPTIONS).locator('visible=true');
         const item = options.filter({ has: this.plainPage.getByText(option, { exact: true }) }).first();
         try {
             await item.waitFor({ timeout: OPTION_TIMEOUT_MS });
