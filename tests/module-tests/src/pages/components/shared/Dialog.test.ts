@@ -33,6 +33,25 @@ const WITH_TEST_IDS = `
     document.querySelector('footer').addEventListener('click', e => { window.clicked = e.target.textContent; });
   </script>`;
 
+/** The other kind, a modal box: no dialog role, and an icon button to close it. */
+const modalBox = (close: string) => `
+  <h1>Page title</h1><button>Confirm</button>
+  <div tabindex="-1" data-testid="modal-box" class="modal-container show">
+    <div class="modal-component">
+      <div class="modal-component__header"><h6 class="label"></h6><h1>Title C</h1></div>
+      <button type="button" class="modal-component__close" data-testid="primary-action-btn">x</button>
+    </div>
+    <div class="modal-body false"><p>Text C</p></div>
+    <div class="modal-footer"><button type="button">Cancel</button><button type="button">Confirm</button></div>
+  </div>
+  <script>
+    const box = document.querySelector('.modal-container');
+    document.querySelector('.modal-footer').addEventListener('click', e => {
+      window.clicked = 'modal ' + e.target.textContent;
+      setTimeout(() => { ${close}; }, 300);
+    });
+  </script>`;
+
 const dialogOf = (page: Page) => new SharedComponents(page).dialog();
 const clicked = (page: Page) => page.evaluate(() => (window as unknown as { clicked?: string }).clicked);
 
@@ -65,6 +84,21 @@ test.describe('Dialog', () => {
         await dialog.clickCancel();
         expect(await clicked(page)).toBe('No, go back');
     });
+
+    for (const [kind, close] of [
+        ['removed', 'box.remove()'],
+        ['hidden', "box.classList.remove('show')"],
+    ])
+        test(`works on a modal box too, which is ${kind} when it closes`, async ({ page }) => {
+            await page.setContent(modalBox(close));
+            const dialog = dialogOf(page);
+            await dialog.waitUntilOpen();
+            await dialog.verifyTitle('Title C');
+            await dialog.verifyText('Text C');
+            await dialog.click('Confirm');
+            await dialog.verifyClosed();
+            expect(await clicked(page)).toBe('modal Confirm');
+        });
 
     test('waits for a dialog that appears later', async ({ page }) => {
         await page.evaluate(() => {

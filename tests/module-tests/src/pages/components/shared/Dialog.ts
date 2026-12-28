@@ -2,7 +2,8 @@ import { expect, Locator, Page } from '@playwright/test';
 import { plainPage } from '../../../library/healing/HealingPage';
 
 /**
- * The dialog that is open in the window (`role="dialog" data-slot="dialog"`), with a title (h1), a text (p) and buttons.
+ * The dialog that is open in the window, of either kind (`role="dialog" data-slot="dialog"`, or the modal box
+ * `data-testid="modal-box"` while it has the class `show`), with a title (h1), a text (p) and buttons.
  * Everything is looked for inside the dialog, so a Cancel button of the page behind it is never clicked. Never healed:
  * Continue must not replace Cancel.
  *
@@ -25,7 +26,7 @@ export class Dialog {
 
     /** The open dialog, for anything this class does not offer. */
     root(): Locator {
-        return this.plainPage.locator('[role="dialog"][data-slot="dialog"]');
+        return this.plainPage.locator('[role="dialog"][data-slot="dialog"], [data-testid="modal-box"].show');
     }
 
     /**

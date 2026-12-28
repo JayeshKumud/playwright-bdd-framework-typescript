@@ -2,6 +2,20 @@
 
 What changed in the framework, newest first: files, functions, and whether each is new or changed.
 
+## 2026-12-28: second kinds of checkbox, dialog and date/time field
+
+The application builds these in two ways. The same functions now work on both.
+
+| What | New or changed | File |
+|---|---|---|
+| `Checkbox`: also finds `.checkbox-container` checkboxes, and ticks one whose invisible input lies over its text | changed | `src/pages/components/shared/Checkbox.ts` |
+| `Checkbox.verifyChecked(label)`, `verifyUnchecked(label)`: wait for the state, never click | new | same |
+| `Checkbox.byLabel(label)`: the input itself, no longer the element around it | changed | same |
+| `Dialog.root()`: also the modal box, `data-testid="modal-box"` with the class `show` | changed | `src/pages/components/shared/Dialog.ts` |
+| `DateTimeFields.part(groupId, type)`: also parts marked with `data-cy`; `groupId` may be the id of an element around the group, when the group's own is generated | changed | `src/pages/components/shared/DateTimeFields.ts` |
+| 7 tests | new | `Checkbox.test.ts`, `Dialog.test.ts`, `DateTimeFields.test.ts` |
+| the functions of `Checkbox` | changed | `docs/page-objects.md` |
+
 ## 2026-12-25: switches inside a wrapper
 
 With the `data-testid` on an element around the switch, `Switches` always read "off": `turnOn` failed, and `turnOff` did

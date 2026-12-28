@@ -15,12 +15,13 @@ const SETTLE_MS = 1000;
 const STEADY_MS = 1000;
 const POLL_MS = 100;
 
-/** The parts of a date or time field: their data-type. */
+/** The parts of a date or time field: their data-type, or data-cy. */
 export type DateTimePart = 'hour' | 'minute' | 'day' | 'month' | 'year';
 
 /**
- * Date and time fields made of separate parts (React Aria: `data-type="hour"`, `"minute"`, `"day"` ...), found by the
- * id of the `role=group` element around the parts. Never healed: a similar part, like the minutes, must not replace
+ * Date and time fields made of separate parts (React Aria: `data-type="hour"` or `data-cy="hour"`, `"minute"`, `"day"`
+ * ...), found by the id of the `role=group` element around the parts, or of any element around that one field when the
+ * group's own id is generated (`react-aria...`). Never healed: a similar part, like the minutes, must not replace
  * another.
  *
  * @example
@@ -39,7 +40,7 @@ export class DateTimeFields {
     }
 
     /**
-     * The element around one field's parts.
+     * The element around one field's parts: the group, or an element around only that group.
      *
      * @param groupId - its id
      */
@@ -51,10 +52,10 @@ export class DateTimeFields {
      * One part of a field.
      *
      * @param groupId - the id of the group around the parts
-     * @param type - the part's data-type
+     * @param type - the part's data-type, or data-cy
      */
     part(groupId: string, type: DateTimePart): Locator {
-        return this.group(groupId).locator(`[data-type="${type}"]`);
+        return this.group(groupId).locator(`[data-type="${type}"], [role="spinbutton"][data-cy="${type}"]`);
     }
 
     /**

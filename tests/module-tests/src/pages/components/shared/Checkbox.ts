@@ -2,12 +2,14 @@ import { expect, Locator, Page } from '@playwright/test';
 import { plainPage } from '../../../library/healing/HealingPage';
 
 /**
- * Checkboxes (React Aria Checkbox, `data-v2="checkbox"`), found by the whole text of their label. The real input is
- * visually hidden, so its state is read from it but the visible label is clicked. Never healed: a similar checkbox must
- * not replace another. Checkboxes in a grid's rows are found with `agGrid().elements(match, 'checkbox')` instead.
+ * The app's checkboxes, of both kinds (React Aria's `data-v2="checkbox"` and `.checkbox-container`), found by the whole
+ * text of their label. The real input may be hidden, so its state is read from it but the visible label is clicked.
+ * Never healed: a similar checkbox must not replace another. Checkboxes in a grid's rows are found with
+ * `agGrid().elements(match, 'checkbox')` instead.
  *
  * @example
  * await this.shared().checkbox().check('Item A');
+ * await this.shared().checkbox().verifyChecked('Item A');
  */
 export class Checkbox {
     private readonly plainPage: Page;
@@ -20,15 +22,31 @@ export class Checkbox {
     }
 
     /**
-     * The checkbox: the element around the input and its label.
+     * The checkbox input itself, so Playwright's `isChecked()` and `toBeChecked()` work on it. To tick it use
+     * {@link check}, which also works when the input is hidden.
      *
      * @param label - the label's whole text, capitals included
      */
     byLabel(label: string): Locator {
-        const text = this.plainPage
-            .locator('[data-slot="label"]')
-            .and(this.plainPage.getByText(label, { exact: true }));
-        return this.plainPage.locator('[data-v2="checkbox"]').filter({ has: text });
+        return this.plainPage.getByLabel(label, { exact: true }).and(this.plainPage.locator('input[type="checkbox"]'));
+    }
+
+    /**
+     * Waits until the checkbox is ticked; never clicks.
+     *
+     * @throws Error if there is no such checkbox, or it stays unticked
+     */
+    async verifyChecked(label: string): Promise<void> {
+        await expect(this.byLabel(label), `the checkbox "${label}" is ticked`).toBeChecked();
+    }
+
+    /**
+     * Waits until the checkbox is there and not ticked; never clicks.
+     *
+     * @throws Error if there is no such checkbox, or it stays ticked
+     */
+    async verifyUnchecked(label: string): Promise<void> {
+        await expect(this.byLabel(label), `the checkbox "${label}" is not ticked`).toBeChecked({ checked: false });
     }
 
     /**
@@ -37,7 +55,7 @@ export class Checkbox {
      * @throws Error if there is no such checkbox
      */
     async isChecked(label: string): Promise<boolean> {
-        return this.input(label).isChecked();
+        return this.byLabel(label).isChecked();
     }
 
     /**
@@ -58,17 +76,14 @@ export class Checkbox {
         await this.set(label, false);
     }
 
-    /** Clicks the label if the checkbox is not in the wanted state, then waits until it is. */
+    /**
+     * Clicks the label around the checkbox if it is not in the wanted state, then waits until it is. The label takes the
+     * click whether the input is hidden or lies, invisible, over the text.
+     */
     private async set(label: string, checked: boolean): Promise<void> {
         if ((await this.isChecked(label)) !== checked) {
-            await this.byLabel(label).locator('[data-slot="label"]').click();
+            await this.byLabel(label).locator('xpath=ancestor::label[1]').click();
         }
-        const message = `the checkbox "${label}" is ${checked ? 'ticked' : 'not ticked'}`;
-        await expect(this.input(label), message).toBeChecked({ checked });
-    }
-
-    /** The hidden input that holds the state. */
-    private input(label: string): Locator {
-        return this.byLabel(label).locator('input[type="checkbox"]');
+        await (checked ? this.verifyChecked(label) : this.verifyUnchecked(label));
     }
 }

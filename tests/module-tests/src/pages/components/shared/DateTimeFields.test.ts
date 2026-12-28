@@ -13,6 +13,7 @@ const PAGE = `
   <div id="late_set" role="group"></div>
   <div id="slow_app" role="group"></div>
   <div id="start_date" role="group"></div>
+  <div id="start-time-input"><div>Start time</div><div id="react-aria1-:r0:" role="group"></div></div>
   <script>
     // parts: [type, highest value, value shown at first]
     // digits false: the parts ignore typed digits and change only with the arrow keys
@@ -26,7 +27,7 @@ const PAGE = `
         const length = String(max).length;
         const highest = () => {
           if (type !== 'day') return max;
-          const of = t => Number(group.querySelector('[data-type=' + t + ']').textContent);
+          const of = t => Number(group.querySelector('[data-type=' + t + '], [data-cy=' + t + ']').textContent);
           return new Date(of('year'), of('month'), 0).getDate();
         };
         let typed = '';
@@ -54,6 +55,14 @@ const PAGE = `
     field('end_time', [['hour', 23, '--'], ['minute', 59, '--']]);
     field('twelve_hour', [['hour', 12, '09'], ['minute', 59, '00']]);
     field('start_date', [['month', 12, '01'], ['day', 31, '31'], ['year', 9999, '2023']]);
+    // the other kind: a date and time in one field, a generated group id, and data-cy instead of data-type
+    field('react-aria1-:r0:', [['hour', 23, '11'], ['minute', 59, '28'], ['day', 31, '28'], ['month', 12, '12'],
+      ['year', 9999, '2026']]);
+    for (const part of document.getElementById('react-aria1-:r0:').children) {
+      part.dataset.cy = part.dataset.type;
+      part.removeAttribute('data-type');
+      part.setAttribute('role', 'spinbutton');
+    }
     // like an app that takes 00:00 as no time: a moment after the field shows 00:00, it draws it again as 00:00,
     // so minutes typed in between are lost
     field('midnight_reset', [['hour', 23, '09'], ['minute', 59, '00']]);
@@ -175,6 +184,14 @@ test.describe('DateTimeFields', () => {
         const fields = fieldsOf(page);
         await fields.enterDate('start_date', '16/12/2025');
         await expect(fields.group('start_date')).toHaveText('12 16 2025');
+    });
+
+    test('enters time and date in one field, by the id of an element around its group', async ({ page }) => {
+        const fields = fieldsOf(page);
+        await fields.waitUntilSettled('start-time-input');
+        await fields.enterTime('start-time-input', '17:02');
+        await fields.enterDate('start-time-input', '05/01/2027');
+        await expect(fields.group('react-aria1-:r0:')).toHaveText('17 02 05 01 2027');
     });
 
     test('enters the leap day', async ({ page }) => {
