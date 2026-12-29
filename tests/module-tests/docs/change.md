@@ -4,6 +4,70 @@ What changed in the framework, newest first: files, functions, and whether each 
 
 The code of 2026-12-28, to copy into another project: [step by step](#how-to-make-the-changes-of-2026-12-28-in-another-project).
 
+## 2026-12-29: `selectByLabel` on the button dropdowns
+
+Some dropdowns are a button with a list (`menu-container`), not an input (`dropdownV2`). `selectByLabel` now works on
+both, by the dropdown's own label or by the form label right before it. The Java framework has the same.
+
+| Function | New or changed | File |
+|---|---|---|
+| `Dropdowns.selectByLabel(label, value)` | changed: also button dropdowns; a `dropdownV2` is selected as before | `src/pages/components/shared/Dropdowns.ts` |
+| `Dropdowns.selectInMenu(menu, name, value)` | new, private: selects in a button dropdown | same |
+| 3 tests | new | `src/pages/components/shared/Dropdowns.test.ts` |
+
+```ts
+await this.shared().dropdowns().selectByLabel('Header 1', 'Value A');
+```
+
+It expects this of the application; the options were not seen in its HTML, so check them first if a select fails:
+
+- each option shows its text inside `<nav class="menu">`
+- the `<nav>` has the class `inactive` only while the list is closed
+- `.menu-trigger_title` in the button shows the chosen value
+
+`selectByTestId` works on `dropdownV2` only.
+
+**To copy it into another project**, in `Dropdowns.ts` replace `selectByLabel` and add `selectInMenu` below it. Both use
+`selectIn`, `wholeText` and `OPTION_TIMEOUT_MS`, which are in the file already.
+
+```ts
+async selectByLabel(label: string, value: string): Promise<void> {
+    const text = `:text-is(${JSON.stringify(label)})`;
+    const field = this.plainPage.locator(`.dropdownV2-container:has(p.dropdownV2-label${text})`);
+    const menu = this.plainPage.locator(`.menu-container:has(p.label${text}), label${text} + .menu-container`);
+    await field.or(menu).first().waitFor({ state: 'attached' });
+    if ((await field.count()) > 0) await this.selectIn(field, label, value);
+    else await this.selectInMenu(menu, label, value);
+}
+
+/**
+ * {@link selectIn} for a button dropdown: its button shows the value, and its list is always in the page, with the
+ * class "inactive" while closed. A missing value closes the list by the button: Escape could close the dialog
+ * around it.
+ */
+private async selectInMenu(menu: Locator, name: string, value: string): Promise<void> {
+    const button = menu.locator('button.menu-trigger');
+    const title = button.locator('.menu-trigger_title');
+    const list = menu.locator('nav.menu');
+    const shown = wholeText(value);
+    if (shown.test((await title.textContent()) ?? '')) return;
+    if ((await menu.locator('nav.menu.inactive').count()) > 0) await button.click();
+    const option = list.getByText(value, { exact: true }).locator('visible=true').first();
+    try {
+        await option.waitFor({ timeout: OPTION_TIMEOUT_MS });
+    } catch (cause) {
+        const texts = (await list.innerText()).split('\n').map((text) => text.trim());
+        await button.click();
+        throw new Error(
+            `The dropdown "${name}" has no value "${value}". It shows: ${JSON.stringify(texts.filter(Boolean))}`,
+            { cause },
+        );
+    }
+    await option.click();
+    await expect(title).toHaveText(shown);
+}
+```
+
 ## 2026-12-29: date and time fields without a usable id
 
 Some fields have only generated ids (`react-aria...`), which change. Every function of `DateTimeFields` now also takes

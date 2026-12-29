@@ -74,6 +74,77 @@ test.describe('Dropdowns: dropdown fields', () => {
     });
 });
 
+/**
+ * Two button dropdowns (menu-container) in a dialog that Escape closes, their values as list items or as buttons. A
+ * closed list stays in the page, hidden. `window.clicks` counts the clicks on their buttons.
+ */
+const BUTTON_DROPDOWNS = `
+  <style>nav.inactive { display: none; }</style>
+  <div id="dialog"><form onsubmit="return false">
+    <div><label class="title" for="itemDropdown">Header 1 of the form</label>
+      <div class="menu-container menu-container-closed" data-cy="menu-container"><p class="label">Header 1</p>
+        <button class="menu-trigger " data-testid="dropdown-btn"><span class="menu-trigger_title">Choose an option</span>
+          <span class="menu-trigger_icon"></span></button>
+        <nav class="menu inactive undefined" data-cy="item-list"><ul><li><span>Value A</span></li>
+          <li><span>Value A (new)</span></li><li><span>Value B</span></li></ul></nav></div></div>
+    <div><div class="menu-container menu-container-closed" data-cy="menu-container"><p class="label">Header 2</p>
+        <button class="menu-trigger " data-testid="dropdown-btn"><span class="menu-trigger_title">Choose an option</span>
+          <span class="menu-trigger_icon"></span></button>
+        <nav class="menu inactive undefined" data-cy="item-list"><button>Value A</button>
+          <button>Value B</button></nav></div></div>
+  </form></div>
+  <script>
+    window.clicks = 0;
+    for (const menu of document.querySelectorAll('.menu-container')) {
+      const nav = menu.querySelector('nav');
+      const toggle = () => {
+        nav.classList.toggle('inactive');
+        menu.classList.toggle('menu-container-closed');
+      };
+      menu.querySelector('.menu-trigger').onclick = () => { window.clicks++; toggle(); };
+      for (const item of nav.querySelectorAll('li, button')) {
+        item.onclick = () => {
+          menu.querySelector('.menu-trigger_title').textContent = item.textContent;
+          toggle();
+        };
+      }
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') document.getElementById('dialog').remove();
+    });
+  </script>`;
+
+test.describe('Dropdowns: button dropdowns', () => {
+    const titles = (page: Page) => page.locator('.menu-trigger_title');
+
+    test.beforeEach(({ page }) => page.setContent(BUTTON_DROPDOWNS));
+
+    test('selects a value by either label', async ({ page }) => {
+        const dropdowns = new Dropdowns(page);
+        await dropdowns.selectByLabel('Header 1', 'Value A');
+        await dropdowns.selectByLabel('Header 2', 'Value B');
+        await expect(titles(page)).toHaveText(['Value A', 'Value B']);
+        await dropdowns.selectByLabel('Header 1 of the form', 'Value A (new)');
+        await expect(titles(page)).toHaveText(['Value A (new)', 'Value B']);
+    });
+
+    test('clicks the button only when needed', async ({ page }) => {
+        const dropdowns = new Dropdowns(page);
+        await page.locator('.menu-trigger').first().click(); // open already
+        await dropdowns.selectByLabel('Header 1', 'Value A');
+        await dropdowns.selectByLabel('Header 1', 'Value A'); // shown already
+        expect(await clicks(page)).toBe(1);
+    });
+
+    test('fails when there is no such value, and closes only the list', async ({ page }) => {
+        await expect(new Dropdowns(page).selectByLabel('Header 1', 'Value')).rejects.toThrow(
+            'The dropdown "Header 1" has no value "Value". It shows: ["Value A","Value A (new)","Value B"]',
+        );
+        await expect(page.locator('nav.inactive')).toHaveCount(2);
+        await expect(titles(page)).toHaveText(['Choose an option', 'Choose an option']);
+    });
+});
+
 /** Two unit buttons in grid cells; a right click on either opens one list, and a click on an option writes it to #picked. */
 const UNIT_LIST = `
   <div class="ag-row">

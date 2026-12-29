@@ -15,7 +15,8 @@ const UNIT_OPTIONS = ".ag-menu-option, [role='menuitem'], [aria-label='Unit Menu
 
 /**
  * The window's dropdowns: the dropdown menu and its options, the filter dropdowns, found by their label, and any
- * dropdown field (dropdownV2), by its data-testid or label, and a unit button's right-click list.
+ * dropdown field (dropdownV2), by its data-testid or label, a button dropdown (menu-container), by its label, and a
+ * unit button's right-click list.
  *
  * @example
  * await windows.current().shared().dropdowns().select('Unique Window');
@@ -167,17 +168,47 @@ export class Dropdowns {
     }
 
     /**
-     * Like {@link selectByTestId}, for the dropdown field with this label above it.
+     * Like {@link selectByTestId}, for the dropdown field with this label above it: a dropdownV2, or a button dropdown
+     * (menu-container), by its own label or by the form label right before it.
      *
      * @param label - the dropdown's label, exactly as shown
      * @param value - its text, exactly as shown
      * @throws Error if the open list has no such value
      */
     async selectByLabel(label: string, value: string): Promise<void> {
-        const field = this.plainPage.locator(
-            `.dropdownV2-container:has(p.dropdownV2-label:text-is(${JSON.stringify(label)}))`,
-        );
-        await this.selectIn(field, label, value);
+        const text = `:text-is(${JSON.stringify(label)})`;
+        const field = this.plainPage.locator(`.dropdownV2-container:has(p.dropdownV2-label${text})`);
+        const menu = this.plainPage.locator(`.menu-container:has(p.label${text}), label${text} + .menu-container`);
+        await field.or(menu).first().waitFor({ state: 'attached' });
+        if ((await field.count()) > 0) await this.selectIn(field, label, value);
+        else await this.selectInMenu(menu, label, value);
+    }
+
+    /**
+     * {@link selectIn} for a button dropdown: its button shows the value, and its list is always in the page, with the
+     * class "inactive" while closed. A missing value closes the list by the button: Escape could close the dialog
+     * around it.
+     */
+    private async selectInMenu(menu: Locator, name: string, value: string): Promise<void> {
+        const button = menu.locator('button.menu-trigger');
+        const title = button.locator('.menu-trigger_title');
+        const list = menu.locator('nav.menu');
+        const shown = wholeText(value);
+        if (shown.test((await title.textContent()) ?? '')) return;
+        if ((await menu.locator('nav.menu.inactive').count()) > 0) await button.click();
+        const option = list.getByText(value, { exact: true }).locator('visible=true').first();
+        try {
+            await option.waitFor({ timeout: OPTION_TIMEOUT_MS });
+        } catch (cause) {
+            const texts = (await list.innerText()).split('\n').map((text) => text.trim());
+            await button.click();
+            throw new Error(
+                `The dropdown "${name}" has no value "${value}". It shows: ${JSON.stringify(texts.filter(Boolean))}`,
+                { cause },
+            );
+        }
+        await option.click();
+        await expect(title).toHaveText(shown);
     }
 
     /** Opens the field unless it is open, clicks the value and checks the field shows it. */
