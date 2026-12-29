@@ -4,6 +4,52 @@ What changed in the framework, newest first: files, functions, and whether each 
 
 The code of 2026-12-28, to copy into another project: [step by step](#how-to-make-the-changes-of-2026-12-28-in-another-project).
 
+## 2026-12-29: date and time fields without a usable id
+
+Some fields have only generated ids (`react-aria...`), which change. Every function of `DateTimeFields` now also takes
+a locator of the element around the field's parts. Calls with an id work as before. The Java framework has the same, as
+overloaded methods.
+
+| Function | New or changed | File |
+|---|---|---|
+| `DateTimeFields.group(field)` | changed: an id or a locator | `src/pages/components/shared/DateTimeFields.ts` |
+| `DateTimeFields.part(field, type)` | changed: an id or a locator | same |
+| `DateTimeFields.waitUntilSettled(field, timeout?)` | changed: an id or a locator | same |
+| `DateTimeFields.enterTime(field, time)` | changed: an id or a locator | same |
+| `DateTimeFields.enterDate(field, date)` | changed: an id or a locator | same |
+| 2 tests | new | `src/pages/components/shared/DateTimeFields.test.ts` |
+
+```ts
+const start = this.page.locator('.start-time-field');
+const fields = this.shared().dateTimeFields();
+await fields.waitUntilSettled(start);
+await fields.enterTime(start, '08:18');
+await fields.enterDate(start, '29/12/2026');
+```
+
+The locator must hold only that one field: with an end time inside too, there are two hours and Playwright fails.
+
+**To copy it into another project**, change `DateTimeFields.ts` only:
+
+1. Add the import:
+
+    ```ts
+    import { plainLocator } from '../../../library/healing/HealingLocator';
+    ```
+
+2. Replace `group`:
+
+    ```ts
+    group(field: string | Locator): Locator {
+        if (typeof field !== 'string') return plainLocator(field);
+        return this.plainPage.locator(`[id=${JSON.stringify(field)}]`);
+    }
+    ```
+
+3. In `part`, `waitUntilSettled`, `enterTime` and `enterDate`, replace the parameter `groupId: string` with
+   `field: string | Locator`, and `groupId` with `field` in their code. In the `log.info` of `waitUntilSettled`, write
+   `String(field)`.
+
 ## 2026-12-28: second kinds of checkbox, dialog and date/time field
 
 The application builds these in two ways. The same functions now work on both.

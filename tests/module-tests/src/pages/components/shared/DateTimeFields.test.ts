@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { env } from '../../../config/env';
+import { healingPage } from '../../../library/healing/HealingPage';
 import { SharedComponents } from './SharedComponents';
 
 /** Fields that take typed digits like the app's: "1" shows 01, then "7" shows 17 and the next part gets the focus. */
@@ -14,6 +15,7 @@ const PAGE = `
   <div id="slow_app" role="group"></div>
   <div id="start_date" role="group"></div>
   <div id="start-time-input"><div>Start time</div><div id="react-aria1-:r0:" role="group"></div></div>
+  <div class="start-time-field"><div data-slot="control"><div id="react-aria2-:r4p:" role="group"></div></div></div>
   <script>
     // parts: [type, highest value, value shown at first]
     // digits false: the parts ignore typed digits and change only with the arrow keys
@@ -63,6 +65,8 @@ const PAGE = `
       part.removeAttribute('data-type');
       part.setAttribute('role', 'spinbutton');
     }
+    field('react-aria2-:r4p:', [['hour', 23, '08'], ['minute', 59, '18'], ['day', 31, '29'], ['month', 12, '12'],
+      ['year', 9999, '2026']]);
     // like an app that takes 00:00 as no time: a moment after the field shows 00:00, it draws it again as 00:00,
     // so minutes typed in between are lost
     field('midnight_reset', [['hour', 23, '09'], ['minute', 59, '00']]);
@@ -192,6 +196,24 @@ test.describe('DateTimeFields', () => {
         await fields.enterTime('start-time-input', '17:02');
         await fields.enterDate('start-time-input', '05/01/2027');
         await expect(fields.group('react-aria1-:r0:')).toHaveText('17 02 05 01 2027');
+    });
+
+    test('enters time and date in a field given as a locator', async ({ page }) => {
+        const fields = fieldsOf(page);
+        const field = page.locator('.start-time-field');
+        await fields.waitUntilSettled(field);
+        await fields.enterTime(field, '17:02');
+        await fields.enterDate(field, '05/01/2027');
+        await expect(fields.group('react-aria2-:r4p:')).toHaveText('17 02 05 01 2027');
+        await expect(fields.group('react-aria1-:r0:')).toHaveText('11 28 28 12 2026');
+    });
+
+    test("takes a page object's healing locator too", async ({ page }) => {
+        const fields = fieldsOf(page);
+        const field = healingPage(page, 'TestPage').locator('.start-time-field');
+        expect(fields.group(field)).not.toBe(field); // the plain one inside
+        await fields.enterTime(field, '17:02');
+        await expect(fields.group('react-aria2-:r4p:')).toHaveText('17 02 29 12 2026');
     });
 
     test('enters the leap day', async ({ page }) => {

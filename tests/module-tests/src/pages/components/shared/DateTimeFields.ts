@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../../../config/env';
 import { Logger } from '../../../core/log';
+import { plainLocator } from '../../../library/healing/HealingLocator';
 import { plainPage } from '../../../library/healing/HealingPage';
 
 const log = Logger.of(__filename);
@@ -21,12 +22,13 @@ export type DateTimePart = 'hour' | 'minute' | 'day' | 'month' | 'year';
 /**
  * Date and time fields made of separate parts (React Aria: `data-type="hour"` or `data-cy="hour"`, `"minute"`, `"day"`
  * ...), found by the id of the `role=group` element around the parts, or of any element around that one field when the
- * group's own id is generated (`react-aria...`). Never healed: a similar part, like the minutes, must not replace
- * another.
+ * group's own id is generated (`react-aria...`). A field without a usable id is given as a locator of the element
+ * around its parts. Never healed: a similar part, like the minutes, must not replace another.
  *
  * @example
  * await this.shared().dateTimeFields().enterTime('start_time', '17:02');
  * await this.shared().dateTimeFields().enterDate('start_date', '16/12/2025');
+ * await this.shared().dateTimeFields().enterTime(this.page.locator('.item-field'), '17:02');
  */
 export class DateTimeFields {
     /** The window; its locators never heal. */
@@ -42,27 +44,28 @@ export class DateTimeFields {
     /**
      * The element around one field's parts: the group, or an element around only that group.
      *
-     * @param groupId - its id
+     * @param field - its id, or a locator of it (a healing one is used as a plain one)
      */
-    group(groupId: string): Locator {
-        return this.plainPage.locator(`[id=${JSON.stringify(groupId)}]`);
+    group(field: string | Locator): Locator {
+        if (typeof field !== 'string') return plainLocator(field);
+        return this.plainPage.locator(`[id=${JSON.stringify(field)}]`);
     }
 
     /**
      * One part of a field.
      *
-     * @param groupId - the id of the group around the parts
+     * @param field - the id of the group around the parts, or a locator of an element around them
      * @param type - the part's data-type, or data-cy
      */
-    part(groupId: string, type: DateTimePart): Locator {
-        return this.group(groupId).locator(`[data-type="${type}"], [role="spinbutton"][data-cy="${type}"]`);
+    part(field: string | Locator, type: DateTimePart): Locator {
+        return this.group(field).locator(`[data-type="${type}"], [role="spinbutton"][data-cy="${type}"]`);
     }
 
     /**
      * Waits until the field shows the same value for a second: for a field the app is still setting, for example just
      * after a switch changed how it is filled. Typing before that would mix the typed digits with the app's value.
      *
-     * @param groupId - the id of the group around the parts
+     * @param field - the id of the group around the parts, or a locator of an element around them
      * @param timeout - the longest wait, in ms (EXPECT_TIMEOUT_MS)
      * @throws Error if the field keeps changing
      *
@@ -70,8 +73,8 @@ export class DateTimeFields {
      * await fields.waitUntilSettled('start_time');
      * await fields.enterTime('start_time', '12:48');
      */
-    async waitUntilSettled(groupId: string, timeout = env.expectTimeoutMs): Promise<void> {
-        const group = this.group(groupId);
+    async waitUntilSettled(field: string | Locator, timeout = env.expectTimeoutMs): Promise<void> {
+        const group = this.group(field);
         await group.waitFor();
         const deadline = Date.now() + timeout;
         let shown = (await group.innerText()).trim();
@@ -79,13 +82,13 @@ export class DateTimeFields {
         while (Date.now() - steadySince < STEADY_MS) {
             if (Date.now() > deadline)
                 throw new Error(
-                    `The field "${groupId}" kept changing for ${timeout} ms (last showed "${shown}"): ` +
+                    `The field "${field}" kept changing for ${timeout} ms (last showed "${shown}"): ` +
                         'the app is still setting it',
                 );
             await this.plainPage.waitForTimeout(POLL_MS);
             const now = (await group.innerText()).trim();
             if (now !== shown) {
-                log.info('Field "{}" changed from "{}" to "{}" while settling', groupId, shown, now);
+                log.info('Field "{}" changed from "{}" to "{}" while settling', String(field), shown, now);
                 shown = now;
                 steadySince = Date.now();
             }
@@ -99,14 +102,14 @@ export class DateTimeFields {
      * after the hour's first digit, so its second one was lost. A part that still ignores typed digits is then stepped
      * to its number with the arrow keys.
      *
-     * @param groupId - the id of the group around the parts
+     * @param field - the id of the group around the parts, or a locator of an element around them
      * @param time - 24-hour `HH:mm`, like `17:02`
      * @throws Error if there is no such time, or the field does not show it
      */
-    async enterTime(groupId: string, time: string): Promise<void> {
+    async enterTime(field: string | Locator, time: string): Promise<void> {
         const [hour, minute] = parseTime(time);
-        const minutePart = this.part(groupId, 'minute');
-        const hourPart = this.part(groupId, 'hour');
+        const minutePart = this.part(field, 'minute');
+        const hourPart = this.part(field, 'hour');
         await type(minutePart, minute);
         await type(hourPart, hour);
         for (let round = 2; round <= TIME_ROUNDS; round++) {
@@ -126,17 +129,17 @@ export class DateTimeFields {
      * Enters a date and checks the field shows it, whatever order its parts are in. The day goes last: the month and
      * year decide how many days there are.
      *
-     * @param groupId - the id of the group around the parts
+     * @param field - the id of the group around the parts, or a locator of an element around them
      * @param date - `dd/MM/yyyy`, like `16/12/2025`
      * @throws Error if there is no such date, or the field does not show it
      */
-    async enterDate(groupId: string, date: string): Promise<void> {
+    async enterDate(field: string | Locator, date: string): Promise<void> {
         const [day, month, year] = parseDate(date);
-        await typePart(this.part(groupId, 'year'), year);
-        await typePart(this.part(groupId, 'month'), month);
-        await typePart(this.part(groupId, 'day'), day);
-        await verifyShows(this.part(groupId, 'month'), month); // still, after the day
-        await verifyShows(this.part(groupId, 'year'), year);
+        await typePart(this.part(field, 'year'), year);
+        await typePart(this.part(field, 'month'), month);
+        await typePart(this.part(field, 'day'), day);
+        await verifyShows(this.part(field, 'month'), month); // still, after the day
+        await verifyShows(this.part(field, 'year'), year);
     }
 }
 
