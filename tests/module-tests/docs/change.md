@@ -4,6 +4,42 @@ What changed in the framework, newest first: files, functions, and whether each 
 
 The code of 2026-12-28, to copy into another project: [step by step](#how-to-make-the-changes-of-2026-12-28-in-another-project).
 
+## 2026-12-30: switches by their label
+
+Some switches have no `data-testid`. They are now found by the text beside them. A click made before the app is ready
+does nothing, so the next step failed with "dialog not found" unless there was a hardcoded wait; these functions click
+again instead. The Java framework has the same.
+
+| Function | New or changed | File |
+|---|---|---|
+| `Switches.turnOnByLabel(label)`, `turnOffByLabel(label)` | new | `src/pages/components/shared/Switches.ts` |
+| `Switches.isOnByLabel(label)`, `byLabel(label)` | new | same |
+| `turnByLabel`, `openDialogs`, `showsOn`, `expectReady` | new, private | same |
+| `Switches.isOn`, `turnOn`, `turnOff`, `waitUntilReady` | work as before; their code is now shared with the new functions | same |
+| 4 tests | new | `src/pages/components/shared/Switches.test.ts` |
+| `Switches` in the list of shared components | changed | `docs/page-objects.md` |
+
+```ts
+await this.shared().switches().turnOnByLabel('Item A');
+await this.shared().dialog().waitUntilOpen(); // only if the switch opens a dialog
+```
+
+How it works:
+
+- After a click it waits up to 3 seconds for the switch to change or a dialog to open. If neither happens it clicks
+  again, up to 3 clicks, then fails.
+- The label must be the whole text: "Item A" does not match "Item A (new)".
+- A switch that is in the wanted state already is not clicked; the log says `is on already: not clicked`. If the app
+  sets the switch late, wait for its first state before the call.
+- An app that takes longer than 3 seconds to react may get a second click, which turns the switch back: raise
+  `REACTION_MS` then.
+
+The switch must look like this: `data-v2="switch"` around it, and its text in a `data-slot="label"` element.
+
+**To copy it into another project**, copy the whole `Switches.ts`. It needs only `Logger` (`src/core/log`) and
+`plainPage` (`src/library/healing/HealingPage`), no `Dialog`. If your project has a third kind of dialog, add it to
+`DIALOGS`.
+
 ## 2026-12-29: `selectByLabel` on the button dropdowns
 
 Some dropdowns are a button with a list (`menu-container`), not an input (`dropdownV2`). `selectByLabel` now works on

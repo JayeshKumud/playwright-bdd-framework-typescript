@@ -41,6 +41,36 @@ const WRAPPERS = `
     onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">Bold</button></div>
   <div data-testid="stuck"><label><input type="checkbox" onclick="event.preventDefault()">Stuck</label></div>`;
 
+const labelled = (text: string) => `
+  <div data-v2="switch"><label class="react-aria-SwitchButton">
+    <span style="${HIDDEN}"><input type="checkbox" role="switch"></span>
+    <span data-slot="container"><span data-slot="label">${text}</span></span></label></div>`;
+
+/**
+ * Switches without a data-testid, found by their text, the state only in the hidden input. The app ignores clicks for
+ * the first `window.busyMs` ms. "Item B" opens a dialog and stays off; "Item C" never reacts.
+ */
+const LABELLED = `
+  ${['Item A', 'Item B', 'Item C', 'Item A (new)'].map(labelled).join('')}
+  <div id="dialogs"></div>
+  <script>
+    window.busyMs = 0;
+    window.clicks = 0;
+    const start = performance.now();
+    for (const input of document.querySelectorAll('input')) {
+      const text = input.closest('label').innerText.trim();
+      input.addEventListener('click', e => {
+        window.clicks++;
+        if (text === 'Item C' || performance.now() - start < window.busyMs) return e.preventDefault();
+        if (text !== 'Item B') return;
+        e.preventDefault();
+        document.getElementById('dialogs').innerHTML =
+            '<div role="dialog" data-slot="dialog"><h1>Title A</h1></div>';
+      });
+    }
+  </script>`;
+
+const clicks = (page: Page) => page.evaluate(() => (window as unknown as { clicks: number }).clicks);
 const switchesOf = (page: Page) => new SharedComponents(page).switches();
 const changes = (page: Page) => page.evaluate(() => (window as unknown as { changes: Record<string, number> }).changes);
 
@@ -132,5 +162,48 @@ test.describe('Switches', () => {
     test('fails for a switch that is not there', async ({ page }) => {
         page.setDefaultTimeout(1_000);
         await expect(switchesOf(page).turnOff('missing')).rejects.toThrow(/missing/);
+    });
+});
+
+test.describe('Switches by their label', () => {
+    test.beforeEach(({ page }) => page.setContent(LABELLED));
+
+    test('turns a switch on and off by its whole label', async ({ page }) => {
+        const switches = switchesOf(page);
+        await switches.turnOnByLabel('Item A');
+        expect(await switches.isOnByLabel('Item A')).toBe(true);
+        expect(await switches.isOnByLabel('Item A (new)')).toBe(false);
+        await switches.turnOnByLabel('Item A'); // on already
+        await switches.turnOffByLabel('Item A');
+        expect(await switches.isOnByLabel('Item A')).toBe(false);
+        expect(await clicks(page)).toBe(2);
+    });
+
+    test('clicks again when the app was not ready for the first click', async ({ page }) => {
+        await page.evaluate(() => ((window as unknown as { busyMs: number }).busyMs = 2_500));
+        const switches = switchesOf(page);
+        await switches.turnOnByLabel('Item A');
+        expect(await switches.isOnByLabel('Item A')).toBe(true);
+        expect(await clicks(page)).toBe(2);
+    });
+
+    test('clicks a switch that opens a dialog once', async ({ page }) => {
+        await switchesOf(page).turnOnByLabel('Item B');
+        await new SharedComponents(page).dialog().verifyTitle('Title A');
+        expect(await clicks(page)).toBe(1);
+    });
+
+    test('says that a switch reacts to no click, also inside an open dialog', async ({ page }) => {
+        await page.evaluate(() => {
+            const dialog = document.createElement('div');
+            dialog.setAttribute('role', 'dialog');
+            dialog.dataset.slot = 'dialog';
+            dialog.append(...document.querySelectorAll('[data-v2=switch]'));
+            document.body.append(dialog);
+        });
+        await expect(switchesOf(page).turnOnByLabel('Item C')).rejects.toThrow(
+            'Expected the switch "Item C" to be on or to open a dialog, but 3 clicks did neither',
+        );
+        expect(await clicks(page)).toBe(3);
     });
 });
