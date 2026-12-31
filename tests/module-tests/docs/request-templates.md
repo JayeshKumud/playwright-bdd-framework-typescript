@@ -98,3 +98,13 @@ import { readJson } from '../../core/readJson';
 
 const items = readJson<Item[]>('items.json'); // testdata/items.json
 ```
+
+`readJson` returns plain objects. For objects with methods, give each one to a class's constructor, as the example
+[`User`](../src/core/User.ts) does with `testdata/users.json`:
+
+```ts
+import { User } from '../../core/User';
+
+const users = User.load();
+users[0].hasRole('Role A'); // true
+```
