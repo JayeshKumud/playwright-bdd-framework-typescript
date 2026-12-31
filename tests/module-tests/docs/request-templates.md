@@ -87,3 +87,14 @@ const request = RequestTemplate.load(data, 'create-item');
 request.set('status', 'inactive');
 await <items>Api.createResponse(request.body as <Item>Input);
 ```
+
+## Other JSON test data
+
+For JSON that is not a request body, use [`readJson`](../src/core/readJson.ts). The path starts at the test data folder,
+and placeholders are not filled in:
+
+```ts
+import { readJson } from '../../core/readJson';
+
+const items = readJson<Item[]>('items.json'); // testdata/items.json
+```
