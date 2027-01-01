@@ -129,7 +129,7 @@ export class AgGrid {
         return new AgGridColumns(this);
     }
 
-    /** This grid's header filters ({@link AgGridFilters}). */
+    /** This grid's column filters, in its Filters side panel or its headers ({@link AgGridFilters}). */
     filters(): AgGridFilters {
         return new AgGridFilters(this);
     }

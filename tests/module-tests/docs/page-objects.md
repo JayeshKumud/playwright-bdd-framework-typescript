@@ -510,8 +510,8 @@ await grid.rowActions().clickElement({ Header1: 'Header1Value' }, 'link', 'Heade
 | `sorting().sort(header, direction)` | clicks the header until the column is sorted `'asc'` or `'desc'` |
 | `sorting().verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
 | `sorting().verify(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
-| `filters().button(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
-| `filters().verify(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, and closes the filter; it stays on until `reset` |
+| `filters().button(header)` | what opens the column's filter: its **>** in the Filters side panel (opened first), or its header's filter button; click it with `.click()` |
+| `filters().verify(header, value)` | opens the column's filter, ticks only `value` (a checkbox, or a tree item in a tree list) or types it in a text filter, closes the filter, and checks the column then shows only `value`; it stays on until `reset` |
 | `filters().reset(header)` | takes the column's filter off |
 | `filters().verifyAll(columns)` | `verify`, then `reset`, for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
 | `rowActions().verifyValues(match, targetHeader, expected)` | **one cell**: every matching row shows `expected` in that column (`70` is `70.00`); fails if the rows show no such cell |
@@ -535,17 +535,25 @@ Then verify grid header filter feature
 
 Each column in turn:
 
-1. its filter button is clicked (`filters().button(header)`, then `.click()`);
-2. if the filter has a "(Select All)" checkbox (AG Grid's set filter, every value ticked at first), it is unticked,
+1. its filter is opened (`filters().button(header)`, then `.click()`): with the column's **>** in the side panel if the
+   grid's side bar has a **Filters** button, else with the filter button in the column's header. The grid is waited for
+   first, up to the expect timeout;
+2. its **Clear** button is clicked, if it has one; then, if the filter has a "(Select All)" checkbox (AG Grid's set filter, every value ticked at first), it is unticked,
    so no value is ticked;
 3. if the filter has a search box (`filterSearch`, AG Grid's `.ag-mini-filter input`), the value is typed in it: a
-   long list shows only the values that fit;
+   long list shows only the values that fit. In the side panel always, else if the value is not in view;
 4. the value whose name is exactly the value is ticked: a checkbox (`getByRole('checkbox', { name: value, exact: true })`),
    or, in a tree list filter, a tree item (`getByRole('treeitem', ...)`), or a list option; the checkbox inside it is
    clicked if it has one, else the item itself, and it must then be ticked (checked, or `aria-checked="true"`);
-5. every row the column then shows must be that value (at least one row);
+5. the filter is closed (and the side panel), and every row the column then shows must be that value (at least one row);
 6. the filter is put back: the search box emptied, "(Select All)" ticked again (or, without it, the value unticked),
-   and closed (Escape), so the next column starts from the whole grid.
+   and closed, so the next column starts from the whole grid.
+
+A **text filter** (an operator and a **Filter...** box) is cleared, set to **Equals** and given the value instead of
+steps 2 to 4, and emptied in step 6. If **Equals** is not offered the operator stays (such as **Contains**), and the
+cells need only contain the value.
+
+In the side panel the column must have the same name as in the grid's header.
 
 The checkboxes are found on the window's plain page, as the grid is (`PageComponent.plainPage`, never healed: a
 value missing from the filter must fail, not heal to another checkbox), inside the grid locator file's

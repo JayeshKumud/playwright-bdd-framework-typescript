@@ -179,10 +179,11 @@ Then('verify the grid headers sorting functionality', async ({ windows, data }, 
 });
 
 /*
- * Checks each column's header filter in turn: opens its filter, clicks the checkbox named the value, checks the
+ * Checks each column's filter in turn, in the Filters side panel if the grid has one, else by the button in its header:
+ * opens its filter, clicks the checkbox named the value, checks the
  * column then shows only that value. A filter with "(Select All)" has it unticked first and ticked again after; then
- * the filter is closed, so each column starts from the whole grid. Checks all, then fails once, naming every failure. Needs "headerFilterButton" in the grid's
- * locator file.
+ * the filter is closed, so each column starts from the whole grid. Checks all, then fails once, naming every failure. Needs
+ * "filterPanelButton" or "headerFilterButton" in the grid's locator file.
  */
 Then('verify grid header filter feature', async ({ windows, data }, table: DataTable) => {
     const current = await currentGrid(windows, data);

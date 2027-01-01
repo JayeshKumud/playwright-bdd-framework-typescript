@@ -338,12 +338,133 @@ const longFilterGrid = (values: string[], search: boolean, typing: boolean) => `
     render();
   </script>`;
 
-async function agGrid(page: Page): Promise<AgGrid> {
-    await page.setContent(AG_GRID);
+async function agGrid(page: Page, html = AG_GRID): Promise<AgGrid> {
+    await page.setContent(html);
     return new AgGrid(page).waitUntilLoaded();
 }
 
+/**
+ * A grid filtered in its side panel, as AG Grid builds it: a Filters button, a collapsed group per column, and in each a
+ * search box, a list of options with a checkbox inside, and a Clear button that, as in AG Grid 34, ticks the values but
+ * leaves the grid filtered. Code has a text filter instead, whose box is hidden for Blank. While the panel is open the
+ * grid does not show its Name column, as a grid too narrow for it.
+ */
+const PANEL_GRID = `
+  <style>.ag-hidden { display: none; }</style>
+  <div class="ag-root-wrapper">
+    <div class="ag-header"></div>
+    <div class="ag-center-cols-container"></div>
+    <div class="ag-side-bar">
+      <div class="ag-side-buttons">
+        <button class="ag-side-button-button" aria-expanded="false"><span class="ag-side-button-label">Columns</span></button>
+        <button class="ag-side-button-button" id="filters" aria-expanded="false"><span class="ag-side-button-label">Filters</span></button>
+      </div>
+      <div class="ag-filter-toolpanel ag-hidden"></div>
+    </div>
+  </div>
+  <script>
+    const rows = [['Item', 'Open', 'C1'], ['ItemX', 'Closed', 'C10'], ['Item-2', 'Open', 'C2']];
+    const headers = ['Name', 'Status', 'Code'];
+    let text = { operator: 'Contains', value: '' };
+    const valuesOf = (c) => [...new Set(rows.map((r) => r[c]))];
+    const chosen = headers.map((h, c) => new Set(valuesOf(c)));
+    const button = document.querySelector('#filters');
+    const panel = document.querySelector('.ag-filter-toolpanel');
+    const render = () => {
+      const columns = [0, 1, 2].filter((c) => c !== 0 || button.getAttribute('aria-expanded') !== 'true');
+      document.querySelector('.ag-header').innerHTML = columns.map((c) => '<div class="ag-header-cell" col-id="' + c +
+        '"><span class="ag-header-cell-text">' + headers[c] + '</span></div>').join('');
+      document.querySelector('.ag-center-cols-container').innerHTML = rows
+        .filter((r) => r.every((v, c) => chosen[c].has(v)) && (!text.value ||
+          (text.operator === 'Equals' ? r[2] === text.value : r[2].includes(text.value))))
+        .map((r, i) => '<div class="ag-row" row-index="' + i + '">' + columns.map((c) =>
+          '<div class="ag-cell" col-id="' + c + '">' + r[c] + '</div>').join('') + '</div>').join('');
+    };
+    button.onclick = () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', open);
+      panel.classList.toggle('ag-hidden', !open);
+      render();
+    };
+    headers.forEach((header, c) => {
+      const group = document.createElement('div');
+      group.className = 'ag-group ag-filter-toolpanel-group';
+      group.innerHTML = '<div class="ag-group-title-bar" aria-expanded="false">' +
+        '<span class="ag-group-title-bar-icon ag-hidden">v</span><span class="ag-group-title-bar-icon">&gt;</span>' +
+        '<span class="ag-group-title">' + header + '</span></div>' +
+        '<form class="ag-filter ag-hidden">' + (header === 'Code'
+          ? '<div class="ag-filter-select"><div role="combobox">Blank</div></div>' +
+            '<div class="ag-filter-from ag-hidden"><input placeholder="Filter..."></div>'
+          : '<div class="ag-mini-filter"><input placeholder="Search..."></div><div class="list" role="listbox"></div>') +
+        '<div class="ag-filter-apply-panel">' +
+        '<button type="button" data-ref="clearFilterButton">Clear</button></div></form>';
+      panel.appendChild(group);
+      const title = group.querySelector('.ag-group-title-bar');
+      const search = group.querySelector('.ag-mini-filter input');
+      const listed = () => valuesOf(c).filter((v) => v.includes(search.value));
+      const draw = () => {
+        const option = (text, on) => '<div role="option" aria-checked="' + on + '"><div>' + text +
+          '</div><input type="checkbox" data-v="' + text + '"' + (on ? ' checked' : '') + '></div>';
+        group.querySelector('.list').innerHTML = listed().length === 0 ? '' : option('(Select All)', listed().every((v) => chosen[c].has(v))) +
+          listed().map((v) => option(v, chosen[c].has(v))).join('');
+      };
+      for (const icon of group.querySelectorAll('.ag-group-title-bar-icon')) {
+        icon.onclick = () => {
+          title.setAttribute('aria-expanded', title.getAttribute('aria-expanded') !== 'true');
+          for (const e of group.querySelectorAll('.ag-group-title-bar-icon, form')) e.classList.toggle('ag-hidden');
+        };
+      }
+      if (header === 'Code') {
+        const operator = group.querySelector('[role=combobox]');
+        const from = group.querySelector('.ag-filter-from');
+        const box = from.querySelector('input');
+        const choose = (name) => { operator.textContent = name; from.classList.toggle('ag-hidden', name === 'Blank'); };
+        operator.onclick = () => {
+          const list = document.createElement('div');
+          list.className = 'ag-select-list';
+          list.innerHTML = ['Contains', 'Equals', 'Blank'].map((o) => '<div role="option"><span>' + o + '</span></div>').join('');
+          list.onclick = (e) => { choose(e.target.textContent); list.remove(); };
+          document.addEventListener('keydown', (e) => { if (e.key === 'Escape') list.remove(); }, { once: true });
+          document.body.appendChild(list);
+        };
+        box.oninput = () => setTimeout(() => {
+          text = { operator: operator.textContent, value: box.value };
+          render();
+        }, 500);
+        group.querySelector('button').onclick = () => { choose('Contains'); box.value = ''; };
+        return;
+      }
+      search.oninput = draw;
+      group.onchange = (e) => {
+        if (e.target.type !== 'checkbox') return;
+        for (const v of e.target.dataset.v === '(Select All)' ? listed() : [e.target.dataset.v]) {
+          if (e.target.checked) chosen[c].add(v); else chosen[c].delete(v);
+        }
+        draw();
+        render();
+      };
+      group.querySelector('button').onclick = () => {
+        search.value = '';
+        chosen[c] = new Set(valuesOf(c));
+        draw();
+      };
+      draw();
+    });
+    render();
+  </script>`;
+
 const ada = { Name: 'Ada Lovelace' };
+
+/** Covers the grid with its loading overlay, for some ms or (0) for good. */
+const cover = (page: Page, ms: number) =>
+    page.evaluate((time) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'ag-overlay-loading-wrapper';
+        overlay.style.cssText = 'position: fixed; inset: 0';
+        overlay.textContent = 'Loading...';
+        document.querySelector('.ag-root-wrapper')!.appendChild(overlay);
+        if (time > 0) setTimeout(() => overlay.remove(), time);
+    }, ms);
 
 test.describe('AgGrid columns, filters, sorting and rows', () => {
     test('columns: shown, or every missing one named once', async ({ page }) => {
@@ -628,6 +749,127 @@ test.describe('AgGrid columns, filters, sorting and rows', () => {
         await expect(grid.columns().resize('Name', 10)).rejects.toThrow(
             'has no "headerResize": its columns cannot be resized',
         );
+    });
+
+    test('filters: a grid with a Filters side panel is filtered there, and the panel closed', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID);
+        const panel = page.locator('.ag-filter-toolpanel');
+        await grid.filters().verify('Name', 'Item');
+        await expect(panel).toBeHidden();
+        expect(await grid.columnValues('Name')).toEqual(['Item']);
+        await grid.filters().reset('Name');
+        expect(await grid.columnValues('Name')).toEqual(['Item', 'ItemX', 'Item-2']);
+
+        // the step "I click the filter button of grid column": opens the panel and the column in it
+        await (await grid.filters().button('Status')).click();
+        await expect(page.getByPlaceholder('Search...').filter({ visible: true })).toHaveCount(1);
+        await grid.filters().verify('Status', 'Closed');
+        await expect(panel).toBeHidden();
+        expect(await grid.columnValues('Name')).toEqual(['ItemX']);
+    });
+
+    test('filters: a missing value or column in the side panel fails, and the panel is closed', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID);
+        const panel = page.locator('.ag-filter-toolpanel');
+        await expect(grid.filters().verify('Status', 'Other')).rejects.toThrow(
+            'the filter of the column "Status" of the grid has no value "Other" after searching for it',
+        );
+        await expect(panel).toBeHidden();
+        // the search that found nothing is still in the box: the next filter empties it
+        await grid.filters().reset('Status');
+        expect(await grid.columnValues('Name')).toEqual(['Item', 'ItemX', 'Item-2']);
+        await expect(grid.filters().verify('Phone', '1')).rejects.toThrow(
+            'the column "Phone" in the Filters side panel of the grid is shown',
+        );
+        await expect(panel).toBeHidden();
+    });
+
+    test('filters: a text filter is cleared, set to Equals and typed', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID);
+        // its operator is Blank at first, without a box to type in, until Clear
+        await grid.filters().verify('Code', 'C1');
+        expect(await grid.columnValues('Name')).toEqual(['Item']);
+        await grid.filters().reset('Code');
+        expect(await grid.columnValues('Name')).toEqual(['Item', 'ItemX', 'Item-2']);
+        // both kinds in one step
+        await grid.filters().verifyAll({ Code: 'C2', Status: 'Closed' });
+        expect(await grid.columnValues('Name')).toEqual(['Item', 'ItemX', 'Item-2']);
+        await expect(grid.filters().verify('Code', 'C3')).rejects.toThrow(
+            'the column "Code" of the grid shows no rows after filtering by "C3"',
+        );
+    });
+
+    test('filters: a text filter without Equals keeps its operator, and cells contain the value', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID.replace("'Equals', 'Blank'", "'Blank'"));
+        await grid.filters().verify('Code', 'C1');
+        expect(await grid.columnValues('Code')).toEqual(['C1', 'C10']);
+    });
+
+    // its locator is longer: nested or() on it once took all of Playwright's memory
+    for (const [by, pick] of [
+        ['column', () => 'Status'],
+        ['container', (page: Page) => ({ container: page.locator('body'), name: 'body' })],
+    ] as const) {
+        test(`filters: a grid picked by ${by}`, async ({ page }) => {
+            await page.setContent(PANEL_GRID);
+            const grid = await new AgGrid(page, undefined, pick(page)).waitUntilLoaded();
+            await grid.filters().verify('Status', 'Closed');
+            await grid.filters().reset('Status');
+            await grid.filters().verify('Code', 'C1');
+            await grid.filters().reset('Code');
+            expect(await grid.columnValues('Name')).toEqual(['Item', 'ItemX', 'Item-2']);
+        });
+    }
+
+    test('filters: a value with quotes or highlighted parts is found by its whole text', async ({ page }) => {
+        const html = PANEL_GRID.replace("['Item-2', 'Open', 'C2']", `['A "b" (c)\\'s', 'I_MAX_I', 'C2']`)
+            .replace(`'"><div>' + text +`, `'"><div>' + text.replace('I_MAX', '<b>I_MAX</b>') +`)
+            .replace(`data-v="' + text + '"'`, `data-v="' + text.replaceAll('"', '&quot;') + '"'`);
+        const grid = await agGrid(page, html);
+        await grid.filters().verify('Name', `A "b" (c)'s`);
+        await grid.filters().verify('Status', 'I_MAX_I');
+        expect(await grid.columnValues('Code')).toEqual(['C2']);
+    });
+
+    test('filters: a side panel or a loading overlay that comes and goes late is waited for', async ({ page }) => {
+        await page.setContent(PANEL_GRID);
+        const grid = new AgGrid(page, undefined, 'Status');
+        await page.evaluate(() => {
+            const bar = document.querySelector('.ag-side-bar')!;
+            const root = bar.parentElement!;
+            bar.remove();
+            setTimeout(() => root.appendChild(bar), 1_500);
+        });
+        await grid.filters().verify('Status', 'Closed');
+        expect(await grid.columnValues('Name')).toEqual(['ItemX']);
+        await cover(page, 1_500);
+        await grid.filters().verify('Status', 'Open');
+        await cover(page, 0);
+        await expect(grid.filters().verify('Status', 'Closed')).rejects.toThrow(
+            'Cannot filter the column "Status": the grid with the column "Status" was still loading after',
+        );
+    });
+
+    test('filters: a grid with neither kind of filter button names what its side bar has', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID.replace('>Filters<', '>Search<'));
+        const none = await grid
+            .filters()
+            .verify('Status', 'Closed')
+            .catch((error: Error) => error.message);
+        expect(none).toContain('The column "Status" of the grid has no filter button');
+        expect(none).toContain('its buttons: Columns, Search)');
+    });
+
+    test('filters: a window closed while filtering is reported, not hidden by closing the filter', async ({ page }) => {
+        const grid = await agGrid(page, PANEL_GRID);
+        await page.evaluate(() => document.addEventListener('change', () => console.log('ticked')));
+        page.on('console', () => void page.close());
+        const closed = await grid
+            .filters()
+            .verify('Name', 'Item')
+            .catch((error: Error) => error);
+        expect(closed).toBeInstanceOf(Error);
+        expect((closed as Error).stack).not.toContain('closeFilter');
     });
 
     test('rows: values, checkboxes and clicks in the rows matching', async ({ page }) => {
